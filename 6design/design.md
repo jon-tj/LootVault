@@ -183,8 +183,14 @@ OrderLines:
 
 ### 2.3 APIs (REST/gRPC/GraphQL)
 
-- Interface style and rationale.
-- Link to OpenAPI/Proto files, or list a few key endpoints/RPCs.
+RESTful API calls. Authorize endpoints using MS Identity claims in Bearer-token. See [OpenAPI](https://localhost:3000/openapi) for complete endpoint overview. Core endpoints include:
+
+- POST /oauth2/v2.0/authorize
+  - Body: ...
+  - Return codes:
+    - 200:
+    - ...
+
 
 ## 3. Technologies
 
