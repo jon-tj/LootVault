@@ -161,6 +161,7 @@ External dependencies:
 
 - Example records or schemas (link to files or include concise snippets).
 **Users**
+
 | UserId | Username | Email           | PasswordHash | Role     |
 |--------|----------|-----------------|--------------|----------|
 | 1      | kiran    | kiran@mail.com  | ...hash...   | Admin    |
@@ -218,16 +219,24 @@ List the cloud services, libraries, and tools you will use and why.
 
 Notes:
 
-- Languages & frameworks (e.g., Go, Node, Python; Gin, Fiber, Echo).
-- Cloud provider and managed services (compute, DB, storage, messaging).
-- CI/CD, IaC, containerization.
+- Languages & frameworks: C#, JS (TS)
+- Cloud provider and managed services (compute, DB, storage, messaging): TBD
+- CI/CD: GitHub Actions for build/test/deploy
+- Infrastructure as Code (IaC): Docker Compose for dev; may extend to Kubernetes for production scaling.  
 
 ## 4. Deployment
 
 Describe the deployment strategy and infrastructure requirements.
 
 - Environments: dev / staging / prod (if applicable).
+- **Development**: Local Docker Compose setup (frontend, backend, database).  
+- **Production**: Cloud-based deployment with managed PostgreSQL, container orchestration, and CI/CD pipeline.  
+
 - Runtime platform: Docker, Compose, Kubernetes, serverless, PaaS.
+- **Local**: Docker + Docker Compose.  
+- **Production**: Docker containers orchestrated via Kubernetes (AKS on Azure considered for integration with .NET and Microsoft Identity).  
+- **Serverless / PaaS**: Not used initially, but could be considered for email/queue processing.  
+
 - Infrastructure diagram (optional):
 
 ```mermaid
