@@ -1,8 +1,5 @@
 # Design Document
 
-> Keep this document brief (2–4 pages), clear, and up-to-date throughout the project.
-> You may use Mermaid diagrams for architecture visuals.
-
 | Field          | Value (fill in)                 |
 | -------------- | ------------------------------- |
 | Project Name   | Loot Vault                      |
@@ -11,44 +8,144 @@
 | Version        | v0.1                            |
 | Last Updated   | 2025-09-11                      |
 
-## How to use this template
-
-- Replace all placeholders with your project-specific content.
-- Keep explanations concise; link to code or docs when helpful.
-- Update this document as the design evolves to match the final implementation.
-
----
-
 ## 1. Overview
 
-Briefly describe the application and its purpose.
+Loot Vault is a RESTful e-commerce website for buying plushies, cheat codes and other game-related products. Technology stack used includes AspNet and React.
 
-- Problem statement: What problem are you solving?
-- Target users / personas: Who benefits from this?
-- Primary objectives: 3–5 bullet points.
-- Non-goals: What is explicitly out of scope?
-- Key features: Short bullet list of core functionality.
+- Problem statement: Collect game-related products into a single page and provide a fun way for customers to discover products, while also providing a whole-stack "shopping" experience online.
+- Target users / personas: People who: enjoy games, like collecting, want to support their favorite brands. See user-stories.md for specifics.
+- Primary objectives:
+  - Functional objectives:
+    - Product catalog with utility functions
+    - Checkout process with payment integration
+    - Admin management with metrics
+    - Email purchase receipt
+  - Non-functional objectives:
+    - Traversable website
+    - Universal design for high accessibility
+    - Real-time inventory status syncing with customer frontend
+
+- Non-goals:
+  - Recommendation engine
+  - Product reviews
+  - Content streaming
+
+- Key features:
+  - Add product to cart
+  - Checkout
+  - Admin CRUD ops for products
+  - Role-based access using Microsoft Identity
+  - Admin dashboard with sales and interaction metrics
+  - Logging
 
 ## 2. Architecture
 
-High-level architecture, main components, interactions, and data flow. Include a system diagram.
+### High-level architecture:
+Frontend:
+- React
+- SignalR for streaming
+
+Backend:
+- Model:
+  - ProductContext
+  - CartContext
+  - UserContext
+- Services
+  - ProductService
+  - CartService
+  - User service uses MS Identity
+  - PaymentService
+  - LoggingService
+
+################### main components, interactions, and data flows
 
 ### 2.1 System diagram
 
 ```mermaid
-flowchart LR
-  client[Client/UI] --> api[API Gateway / Web Server]
-  api --> svc1[Service A]
-  api --> svc2[Service B]
-  svc1 --> db[(Database)]
-  svc2 --> cache[(Cache)]
-  svc2 --> ext[(External API)]
+graph TB
+    subgraph "Frontend"
+        React[React App]
+        SignalR[SignalR Client]
+        React -.-> SignalR
+    end
+
+    subgraph "Backend"
+        subgraph "Services Layer"
+            PS[ProductService]
+            CS[CartService]
+            US[UserService]
+            PayS[PaymentService]
+            LS[LoggingService]
+        end
+        
+        subgraph "Data Layer"
+            PC[ProductContext]
+            CC[CartContext]
+            UC[UserContext]
+        end
+        
+        SHub[SignalR Hub]
+    end
+
+    subgraph "External Services"
+        MSI[Microsoft Identity]
+        PayGW[Payment Gateway]
+    end
+
+    %% Frontend to Backend connections
+    React -->|HTTP/API| PS
+    React -->|HTTP/API| CS
+    React -->|HTTP/API| US
+    React -->|HTTP/API| PayS
+    SignalR <-->|Real-time| SHub
+
+    %% Service to Context connections
+    PS --> PC
+    CS --> CC
+    US --> UC
+    PayS --> CC
+
+    %% External service connections
+    US --> MSI
+    PayS --> PayGW
+
+    %% Logging connections
+    PS -.-> LS
+    CS -.-> LS
+    US -.-> LS
+    PayS -.-> LS
+    React -.-> LS
+
+    %% SignalR Hub connections
+    SHub --> PS
+    SHub --> CS
+
 ```
 
-- Components and responsibilities: What does each box do?
-- Data flow: How does data move between components?
-- State management: Where is state stored (DB, cache, object store)?
-- External dependencies: APIs, third-party services, webhooks.
+Components:
+- ProductService: Manages product catalog operations (CRUD), inventory tracking, and product search/filtering functionality
+- CartService: Handles shopping cart operations - adding/removing items, updating quantities, cart persistence, and cart validation
+- UserService: Manages user authentication and authorization through Microsoft Identity, user profiles, and role-based access control
+- PaymentService: Processes payment transactions, integrates with payment gateways, handles order completion and receipt generation
+- React App: Frontend user interface providing product browsing, cart management, checkout flow, and admin dashboard for managing the e-commerce site
+
+Data flow:
+1. **User Authentication Flow**: React → UserService → Microsoft Identity → UserContext (stores user profile/roles)
+2. **Product Browsing Flow**: React → ProductService → ProductContext → Database (retrieves product catalog)
+3. **Cart Operations Flow**: React → CartService → CartContext → Database (persists cart state)
+4. **Real-time Updates Flow**: ProductService/CartService → SignalR Hub → React (inventory updates, cart changes)
+5. **Checkout Flow**: React → PaymentService → Payment Gateway + CartContext → Database (processes payment, creates order)
+6. **Admin Operations Flow**: React (admin) → ProductService → ProductContext → Database → SignalR Hub → All clients (CRUD operations broadcast)
+7. **Logging Flow**: All services → LoggingService → Database/Log files (audit trail and monitoring)
+  
+State management: Stored in database context.
+
+External dependencies: 
+- **Microsoft Identity Platform**: OAuth 2.0 Connect for user authentication and authorization
+- **Payment Gateway API**: Stripe for processing credit card transactions and handling payment webhooks
+- **Email Service**: SendGrid API for sending purchase receipts and notifications
+- **Database**: PostgreSQL for data persistence
+- **SignalR**: Real-time communication framework for live inventory and cart updates
 
 ### 2.2 Data model (if applicable)
 
