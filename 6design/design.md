@@ -10,7 +10,7 @@
 
 ## 1. Overview
 
-Loot Vault is a RESTful e-commerce website for buying plushies, cheat codes and other game-related products. Technology stack used includes AspNet and React.
+Loot Vault is a RESTful e-commerce website for buying plushies, cheat codes and other game-related products. Technology stack used includes ASP.NET and React.
 
 - Problem statement: Collect game-related products into a single page and provide a fun way for customers to discover products, while also providing a whole-stack "shopping" experience online.
 - Target users / personas: People who: enjoy games, like collecting, want to support their favorite brands. See user-stories.md for specifics.
@@ -203,6 +203,16 @@ List the cloud services, libraries, and tools you will use and why.
 
 | Technology / Service | Role / Where Used | Why chosen (brief) | Alternatives considered |
 | -------------------- | ----------------- | ------------------ | ----------------------- |
+| ASP.NET              |                   |                    |                         |
+| React                |                   |                    |                         |
+| Microsoft Identity   |                   |                    |                         |
+| Stripe.net           |                   |                    |                         |
+| SignalR              |                   |                    |                         |
+| Docker               |                   |                    |                         |
+| Kubernetes           |                   |                    |                         |
+| PostgreSQL           |                   |                    |                         |
+| Postman              |                   |                    |                         |
+| Playwright           |                   |                    |                         |
 |                      |                   |                    |                         |
 
 Notes:
