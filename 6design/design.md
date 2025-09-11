@@ -160,26 +160,31 @@ External dependencies:
   - LogEntry: LogId, Timestamp, Service, Message, Severity
 
 - Example records or schemas (link to files or include concise snippets).
-Users:
-1 | kiran  | kiran@mail.com  | ...hash... | Admin
+**Users**
+| UserId | Username | Email           | PasswordHash | Role     |
+|--------|----------|-----------------|--------------|----------|
+| 1      | kiran    | kiran@mail.com  | ...hash...   | Admin    |
+| 2      | deiv     | deiv@mail.com   | ...hash...   | Customer |
 
-2 | deiv   | deiv@mail.com   | ...hash... | Customer
+**Products**
 
-Products:
+| ProductId | Name          | Description              | Price | Stock | Category    |
+|-----------|---------------|--------------------------|-------|-------|-------------|
+| 1         | Plush Pikachu | Soft toy from Pokémon    | 19.99 | 120   | Plushies    |
+| 2         | Cheat Code X  | Unlock hidden levels     | 4.99  | 999   | Cheat Codes |
 
-1 | Plush Pikachu | Soft toy from Pokémon | 19.99 | 120 | Plushies
+**Orders**
 
-2 | Cheat Code X  | Unlock hidden levels  | 4.99  | 999 | Cheat Codes
+| OrderId | UserId | CreatedAt   | TotalAmount | PaymentStatus |
+|---------|--------|-------------|-------------|---------------|
+| 1       | 2      | 2025-09-11  | 24.98       | Paid          |
 
-Orders:
+**OrderLines**
 
-1 | UserId=2 | 2025-09-11 | 24.98 | Paid
-
-OrderLines:
-
-1 | OrderId=1 | ProductId=1 | 1 | 19.99
-
-2 | OrderId=1 | ProductId=2 | 1 | 4.99
+| OrderLineId | OrderId | ProductId | Quantity | PriceAtPurchase |
+|-------------|---------|-----------|----------|-----------------|
+| 1           | 1       | 1         | 1        | 19.99           |
+| 2           | 1       | 2         | 1        | 4.99            |
 
 ### 2.3 APIs (REST/gRPC/GraphQL)
 
