@@ -203,17 +203,18 @@ List the cloud services, libraries, and tools you will use and why.
 
 | Technology / Service | Role / Where Used | Why chosen (brief) | Alternatives considered |
 | -------------------- | ----------------- | ------------------ | ----------------------- |
-| ASP.NET              |                   |                    |                         |
-| React                |                   |                    |                         |
-| Microsoft Identity   |                   |                    |                         |
-| Stripe.net           |                   |                    |                         |
-| SignalR              |                   |                    |                         |
-| Docker               |                   |                    |                         |
-| Kubernetes           |                   |                    |                         |
-| PostgreSQL           |                   |                    |                         |
-| Postman              |                   |                    |                         |
-| Playwright           |                   |                    |                         |
-|                      |                   |                    |                         |
+| **ASP.NET**          | Backend framework for APIs and server-side logic | Mature, high-performance, secure, strong Microsoft ecosystem support | Node.js |
+| **React (TS)**       | Frontend framework for building interactive UIs with TypeScript | Popular, component-based, large ecosystem, strong typing with TS | Angular, Vue.js |
+| **Microsoft Identity** | Authentication and authorization provider | Easy integration with ASP.NET, enterprise-grade security, SSO support | Auth0, Okta, Firebase Auth |
+| **Stripe.net**       | Payment processing integration | Reliable, developer-friendly APIs, global support | PayPal |
+| **SignalR**          | Real-time inventory status syncing | Native ASP.NET support, low latency, WebSocket fallback | Socket.io, Firebase Realtime Database |
+| **Docker**           | Containerization for consistent environments | Simplifies deployment, portable, widely supported | |
+| **Kubernetes**       | Orchestration for containers in production | Scalable, resilient, industry standard for orchestration | |
+| **PostgreSQL**       | Relational database | Open-source, reliable, strong feature set (JSONB, indexing) | MySQL |
+| **Postman**          | API development & testing tool | Widely used, easy collaboration, good automation support | |
+| **Playwright**       | End-to-end testing framework | Cross-browser, fast, supports modern web features | Puppeteer |
+| **SendGrid**         | Email delivery service | Scalable, reliable, integrates easily with .NET | Mailgun |
+| **GitHub Actions**   | CI/CD for builds, tests, deployments | Integrated with GitHub, flexible workflows, good ecosystem | GitLab CI/CD, Azure DevOps Pipelines |
 
 Notes:
 
