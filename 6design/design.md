@@ -149,7 +149,17 @@ External dependencies:
 
 ### 2.2 Data model (if applicable)
 
-- Core entities and relationships (ER sketch or brief description).
+- Core entities and relationships (ER sketch or brief description):
+  - User : UserId, Username, Email, PasswordHash, Claims (role)
+  - Product: ProductId, Name, Description, Price, StockQuantity, Category
+  - Cart: CartId, UserId, CreatedAt, UpdatedAt
+  - CartItem: CartItemId, CartId, ProductId, Quantity
+  - Order: OrderId, UserId, CreatedAt, TotalAmount, PaymentStatus
+  - OrderLine: OrderLineId, OrderId, ProductId, Quantity, PriceAtPurchase
+  - Payment: PaymentId, OrderId, Amount, PaymentMethod, PaymentStatus, TransactionId
+
+- LogEntry (optional, for LoggingService): LogId, Timestamp, Service, Message, Severity
+
 - Example records or schemas (link to files or include concise snippets).
 
 ### 2.3 APIs (REST/gRPC/GraphQL)
