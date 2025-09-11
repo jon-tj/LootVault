@@ -77,13 +77,13 @@ graph TB
             PayS[PaymentService]
             LS[LoggingService]
         end
-        
+
         subgraph "Data Layer"
             PC[ProductContext]
             CC[CartContext]
             UC[UserContext]
         end
-        
+
         SHub[SignalR Hub]
     end
 
@@ -137,10 +137,10 @@ Data flow:
 5. **Checkout Flow**: React → PaymentService → Payment Gateway + CartContext → Database (processes payment, creates order)
 6. **Admin Operations Flow**: React (admin) → ProductService → ProductContext → Database → SignalR Hub → All clients (CRUD operations broadcast)
 7. **Logging Flow**: All services → LoggingService → Database/Log files (audit trail and monitoring)
-  
+
 State management: Stored in database context.
 
-External dependencies: 
+External dependencies:
 - **Microsoft Identity Platform**: OAuth 2.0 Connect for user authentication and authorization
 - **Payment Gateway API**: Stripe for processing credit card transactions and handling payment webhooks
 - **Email Service**: SendGrid API for sending purchase receipts and notifications
@@ -222,20 +222,20 @@ Notes:
 - Languages & frameworks: C#, JS (TS)
 - Cloud provider and managed services (compute, DB, storage, messaging): TBD
 - CI/CD: GitHub Actions for build/test/deploy
-- Infrastructure as Code (IaC): Docker Compose for dev; may extend to Kubernetes for production scaling.  
+- Infrastructure as Code (IaC): Docker Compose for dev; may extend to Kubernetes for production scaling.
 
 ## 4. Deployment
 
 Describe the deployment strategy and infrastructure requirements.
 
 - Environments: dev / staging / prod (if applicable).
-- **Development**: Local Docker Compose setup (frontend, backend, database).  
-- **Production**: Cloud-based deployment with managed PostgreSQL, container orchestration, and CI/CD pipeline.  
+- **Development**: Local Docker Compose setup (frontend, backend, database).
+- **Production**: Cloud-based deployment with managed PostgreSQL, container orchestration, and CI/CD pipeline.
 
 - Runtime platform: Docker, Compose, Kubernetes, serverless, PaaS.
-- **Local**: Docker + Docker Compose.  
-- **Production**: Docker containers orchestrated via Kubernetes (AKS on Azure considered for integration with .NET and Microsoft Identity).  
-- **Serverless / PaaS**: Not used initially, but could be considered for email/queue processing.  
+- **Local**: Docker + Docker Compose.
+- **Production**: Docker containers orchestrated via Kubernetes (AKS on Azure considered for integration with .NET and Microsoft Identity).
+- **Serverless / PaaS**: Not used initially, but could be considered for email/queue processing.
 
 - Infrastructure diagram (optional):
 
@@ -251,10 +251,12 @@ flowchart TB
   asg --> bucket
 ```
 
-- Configuration & secrets: Env vars, secret manager, .env files (never commit secrets).
-- Build & release: How artifacts are built; link to CI/CD if used.
-- Deployment steps: Summarize here; full, reproducible steps must be in report.md.
-- Scaling strategy: Horizontal/vertical scaling, autoscaling triggers.
+- Configuration & secrets: Env vars, .env files (never commit secrets).
+- Build & release: Github actions
+- Deployment steps:
+  - Developer pushes the code -> github action runs build and runs tests -> Builts docker image.
+- Scaling strategy:
+  - Horizontal: multiple container replicas
 
 ---
 
