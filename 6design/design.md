@@ -157,10 +157,23 @@ External dependencies:
   - Order: OrderId, UserId, CreatedAt, TotalAmount, PaymentStatus
   - OrderLine: OrderLineId, OrderId, ProductId, Quantity, PriceAtPurchase
   - Payment: PaymentId, OrderId, Amount, PaymentMethod, PaymentStatus, TransactionId
-
-- LogEntry (optional, for LoggingService): LogId, Timestamp, Service, Message, Severity
+  - LogEntry: LogId, Timestamp, Service, Message, Severity
 
 - Example records or schemas (link to files or include concise snippets).
+Users:
+1 | kiran  | kiran@mail.com  | ...hash... | Admin
+2 | deiv   | deiv@mail.com   | ...hash... | Customer
+
+Products:
+1 | Plush Pikachu | Soft toy from Pokémon | 19.99 | 120 | Plushies
+2 | Cheat Code X  | Unlock hidden levels  | 4.99  | 999 | Cheat Codes
+
+Orders:
+1 | UserId=2 | 2025-09-11 | 24.98 | Paid
+
+OrderLines:
+1 | OrderId=1 | ProductId=1 | 1 | 19.99
+2 | OrderId=1 | ProductId=2 | 1 | 4.99
 
 ### 2.3 APIs (REST/gRPC/GraphQL)
 
