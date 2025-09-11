@@ -3,13 +3,13 @@
 > Keep this document brief (2–4 pages), clear, and up-to-date throughout the project.
 > You may use Mermaid diagrams for architecture visuals.
 
-| Field          | Value (fill in)              |
-| -------------- | ---------------------------- |
-| Project Name   |                              |
-| Team Members   |                              |
-| Repository URL |                              |
-| Version        | v0.1 (update as you iterate) |
-| Last Updated   | YYYY-MM-DD                   |
+| Field          | Value (fill in)                 |
+| -------------- | ------------------------------- |
+| Project Name   | Loot Vault                      |
+| Team Members   | Deividas, Jon, Kiran            |
+| Repository URL | github.com/dat515-2025/Group-4/ |
+| Version        | v0.1                            |
+| Last Updated   | 2025-09-11                      |
 
 ## How to use this template
 
