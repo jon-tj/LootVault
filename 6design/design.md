@@ -15,47 +15,52 @@ Loot Vault is a RESTful e-commerce website for buying plushies, cheat codes and 
 - Problem statement: Collect game-related products into a single page and provide a fun way for customers to discover products, while also providing a whole-stack "shopping" experience online.
 - Target users / personas: People who: enjoy games, like collecting, want to support their favorite brands. See user-stories.md for specifics.
 - Primary objectives:
-  - Functional objectives:
-    - Product catalog with utility functions
-    - Checkout process with payment integration
-    - Admin management with metrics
-    - Email purchase receipt
-  - Non-functional objectives:
-    - Traversable website
-    - Universal design for high accessibility
-    - Real-time inventory status syncing with customer frontend
+
+- Functional objectives:
+- Product catalog with utility functions
+- Checkout process with payment integration
+- Admin management with metrics
+- Email purchase receipt
+- Non-functional objectives:
+- Traversable website
+- Universal design for high accessibility
+- Real-time inventory status syncing with customer frontend
 
 - Non-goals:
-  - Recommendation engine
-  - Product reviews
-  - Content streaming
+
+- Recommendation engine
+- Product reviews
+- Content streaming
 
 - Key features:
-  - Add product to cart
-  - Checkout
-  - Admin CRUD ops for products
-  - Role-based access using Microsoft Identity
-  - Admin dashboard with sales and interaction metrics
-  - Logging
+- Add product to cart
+- Checkout
+- Admin CRUD ops for products
+- Role-based access using Microsoft Identity
+- Admin dashboard with sales and interaction metrics
+- Logging
 
 ## 2. Architecture
 
 ### High-level architecture:
+
 Frontend:
+
 - React
 - SignalR for streaming
 
 Backend:
+
 - Model:
-  - ProductContext
-  - CartContext
-  - UserContext
+- ProductContext
+- CartContext
+- UserContext
 - Services
-  - ProductService
-  - CartService
-  - User service uses MS Identity
-  - PaymentService
-  - LoggingService
+- ProductService
+- CartService
+- User service uses MS Identity
+- PaymentService
+- LoggingService
 
 ################### main components, interactions, and data flows
 
@@ -123,6 +128,7 @@ graph TB
 ```
 
 Components:
+
 - ProductService: Manages product catalog operations (CRUD), inventory tracking, and product search/filtering functionality
 - CartService: Handles shopping cart operations - adding/removing items, updating quantities, cart persistence, and cart validation
 - UserService: Manages user authentication and authorization through Microsoft Identity, user profiles, and role-based access control
@@ -130,6 +136,7 @@ Components:
 - React App: Frontend user interface providing product browsing, cart management, checkout flow, and admin dashboard for managing the e-commerce site
 
 Data flow:
+
 1. **User Authentication Flow**: React → UserService → Microsoft Identity → UserContext (stores user profile/roles)
 2. **Product Browsing Flow**: React → ProductService → ProductContext → Database (retrieves product catalog)
 3. **Cart Operations Flow**: React → CartService → CartContext → Database (persists cart state)
@@ -141,6 +148,7 @@ Data flow:
 State management: Stored in database context.
 
 External dependencies:
+
 - **Microsoft Identity Platform**: OAuth 2.0 Connect for user authentication and authorization
 - **Payment Gateway API**: Stripe for processing credit card transactions and handling payment webhooks
 - **Email Service**: SendGrid API for sending purchase receipts and notifications
@@ -150,40 +158,41 @@ External dependencies:
 ### 2.2 Data model (if applicable)
 
 - Core entities and relationships (ER sketch or brief description):
-  - User : UserId, Username, Email, PasswordHash, Claims (role)
-  - Product: ProductId, Name, Description, Price, StockQuantity, Category
-  - Cart: CartId, UserId, CreatedAt, UpdatedAt
-  - CartItem: CartItemId, CartId, ProductId, Quantity
-  - Order: OrderId, UserId, CreatedAt, TotalAmount, PaymentStatus
-  - OrderLine: OrderLineId, OrderId, ProductId, Quantity, PriceAtPurchase
-  - Payment: PaymentId, OrderId, Amount, PaymentMethod, PaymentStatus, TransactionId
-  - LogEntry: LogId, Timestamp, Service, Message, Severity
+
+- User : UserId, Username, Email, PasswordHash, Claims (role)
+- Product: ProductId, Name, Description, Price, StockQuantity, Category
+- Cart: CartId, UserId, CreatedAt, UpdatedAt
+- CartItem: CartItemId, CartId, ProductId, Quantity
+- Order: OrderId, UserId, CreatedAt, TotalAmount, PaymentStatus
+- OrderLine: OrderLineId, OrderId, ProductId, Quantity, PriceAtPurchase
+- Payment: PaymentId, OrderId, Amount, PaymentMethod, PaymentStatus, TransactionId
+- LogEntry: LogId, Timestamp, Service, Message, Severity
 
 - Example records or schemas (link to files or include concise snippets).
 **Users**
 
-| UserId | Username | Email           | PasswordHash | Role     |
-|--------|----------|-----------------|--------------|----------|
-| 1      | kiran    | kiran@mail.com  | ...hash...   | Admin    |
-| 2      | deiv     | deiv@mail.com   | ...hash...   | Customer |
+| UserId | Username | Email          | PasswordHash | Role     |
+| ------ | -------- | -------------- | ------------ | -------- |
+| 1      | kiran    | kiran@mail.com | ...hash...   | Admin    |
+| 2      | deiv     | deiv@mail.com  | ...hash...   | Customer |
 
 **Products**
 
-| ProductId | Name          | Description              | Price | Stock | Category    |
-|-----------|---------------|--------------------------|-------|-------|-------------|
-| 1         | Plush Pikachu | Soft toy from Pokémon    | 19.99 | 120   | Plushies    |
-| 2         | Cheat Code X  | Unlock hidden levels     | 4.99  | 999   | Cheat Codes |
+| ProductId | Name          | Description           | Price | Stock | Category    |
+| --------- | ------------- | --------------------- | ----- | ----- | ----------- |
+| 1         | Plush Pikachu | Soft toy from Pokémon | 19.99 | 120   | Plushies    |
+| 2         | Cheat Code X  | Unlock hidden levels  | 4.99  | 999   | Cheat Codes |
 
 **Orders**
 
-| OrderId | UserId | CreatedAt   | TotalAmount | PaymentStatus |
-|---------|--------|-------------|-------------|---------------|
-| 1       | 2      | 2025-09-11  | 24.98       | Paid          |
+| OrderId | UserId | CreatedAt  | TotalAmount | PaymentStatus |
+| ------- | ------ | ---------- | ----------- | ------------- |
+| 1       | 2      | 2025-09-11 | 24.98       | Paid          |
 
 **OrderLines**
 
 | OrderLineId | OrderId | ProductId | Quantity | PriceAtPurchase |
-|-------------|---------|-----------|----------|-----------------|
+| ----------- | ------- | --------- | -------- | --------------- |
 | 1           | 1       | 1         | 1        | 19.99           |
 | 2           | 1       | 2         | 1        | 4.99            |
 
@@ -192,30 +201,29 @@ External dependencies:
 RESTful API calls. Authorize endpoints using MS Identity claims in Bearer-token. See [OpenAPI](https://localhost:3000/openapi) for complete endpoint overview. Core endpoints include:
 
 - POST /oauth2/v2.0/authorize
-  - Body: ...
-  - Return codes:
-    - 200:
-    - ...
-
+- Body: ...
+- Return codes:
+- 200:
+- ...
 
 ## 3. Technologies
 
 List the cloud services, libraries, and tools you will use and why.
 
-| Technology / Service | Role / Where Used | Why chosen (brief) | Alternatives considered |
-| -------------------- | ----------------- | ------------------ | ----------------------- |
-| **ASP.NET**          | Backend framework for APIs and server-side logic | Mature, high-performance, secure, strong Microsoft ecosystem support | Node.js |
-| **React (TS)**       | Frontend framework for building interactive UIs with TypeScript | Popular, component-based, large ecosystem, strong typing with TS | Angular, Vue.js |
-| **Microsoft Identity** | Authentication and authorization provider | Easy integration with ASP.NET, enterprise-grade security, SSO support | Auth0, Okta, Firebase Auth |
-| **Stripe.net**       | Payment processing integration | Reliable, developer-friendly APIs, global support | PayPal |
-| **SignalR**          | Real-time inventory status syncing | Native ASP.NET support, low latency, WebSocket fallback | Socket.io, Firebase Realtime Database |
-| **Docker**           | Containerization for consistent environments | Simplifies deployment, portable, widely supported | |
-| **Kubernetes**       | Orchestration for containers in production | Scalable, resilient, industry standard for orchestration | |
-| **PostgreSQL**       | Relational database | Open-source, reliable, strong feature set (JSONB, indexing) | MySQL |
-| **Postman**          | API development & testing tool | Widely used, easy collaboration, good automation support | |
-| **Playwright**       | End-to-end testing framework | Cross-browser, fast, supports modern web features | Puppeteer |
-| **SendGrid**         | Email delivery service | Scalable, reliable, integrates easily with .NET | Mailgun |
-| **GitHub Actions**   | CI/CD for builds, tests, deployments | Integrated with GitHub, flexible workflows, good ecosystem | GitLab CI/CD, Azure DevOps Pipelines |
+| Technology / Service   | Role / Where Used                                               | Why chosen (brief)                                                    | Alternatives considered               |
+| ---------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------- |
+| **ASP.NET**            | Backend framework for APIs and server-side logic                | Mature, high-performance, secure, strong Microsoft ecosystem support  | Node.js                               |
+| **React (TS)**         | Frontend framework for building interactive UIs with TypeScript | Popular, component-based, large ecosystem, strong typing with TS      | Angular, Vue.js                       |
+| **Microsoft Identity** | Authentication and authorization provider                       | Easy integration with ASP.NET, enterprise-grade security, SSO support | Auth0, Okta, Firebase Auth            |
+| **Stripe.net**         | Payment processing integration                                  | Reliable, developer-friendly APIs, global support                     | PayPal                                |
+| **SignalR**            | Real-time inventory status syncing                              | Native ASP.NET support, low latency, WebSocket fallback               | Socket.io, Firebase Realtime Database |
+| **Docker**             | Containerization for consistent environments                    | Simplifies deployment, portable, widely supported                     |                                       |
+| **Kubernetes**         | Orchestration for containers in production                      | Scalable, resilient, industry standard for orchestration              |                                       |
+| **PostgreSQL**         | Relational database                                             | Open-source, reliable, strong feature set (JSONB, indexing)           | MySQL                                 |
+| **Postman**            | API development & testing tool                                  | Widely used, easy collaboration, good automation support              |                                       |
+| **Playwright**         | End-to-end testing framework                                    | Cross-browser, fast, supports modern web features                     | Puppeteer                             |
+| **SendGrid**           | Email delivery service                                          | Scalable, reliable, integrates easily with .NET                       | Mailgun                               |
+| **GitHub Actions**     | CI/CD for builds, tests, deployments                            | Integrated with GitHub, flexible workflows, good ecosystem            | GitLab CI/CD, Azure DevOps Pipelines  |
 
 Notes:
 
@@ -254,9 +262,9 @@ flowchart TB
 - Configuration & secrets: Env vars, .env files (never commit secrets).
 - Build & release: Github actions
 - Deployment steps:
-  - Developer pushes the code -> github action runs build and runs tests -> Builts docker image.
+- Developer pushes the code -> github action runs build and runs tests -> Builts docker image.
 - Scaling strategy:
-  - Horizontal: multiple container replicas
+- Horizontal: multiple container replicas
 
 ---
 
@@ -266,11 +274,24 @@ Include the sections below as applicable to your project.
 
 ### Security
 
-- Authn/Authz model; data protection; TLS/HTTPS; secrets handling; dependency scanning.
+- Authn/Authz model:
+- Authentication handled by UserService with MS Identity (supports JWT tokens, OAuth2/OIDC).
+- Authorization via role- and claims-based policies applied at service layer (ProductService, CartService, PaymentService).
+- Data protection:
+- Sensitive fields (passwords, tokens, payment info) encrypted at rest using AES-256.
+- All PII data masked/redacted in logs. When a ToString() call is made on a PII, it should return '\*\*\*\*\*\*'.
+- TLS/HTTPS:
+- Mandatory TLS 1.2+ for all frontend–backend and backend–service communications (SignalR over WebSockets secured).
+- Dependency scanning:
+- CI/CD pipeline runs OWASP Dependency-Check / GitHub Dependabot.
+- Regular SAST scans to detect vulnerabilities using SonarQube and GitHub Code scanning/CodeQL.
 
 ### Scalability
 
-- Expected load; performance targets; bottlenecks; caching; rate limits.
+- Expected load: realistically around 100 concurrent users. Should tolerate a peak concurrent user count of upto 10k users.
+- performance targets: index page load time < 500ms. Some content (banners etc) may be excempted but with media and all < 1000ms.
+- bottlenecks
+- caching: product catalog and user sessions cached in Redis with TTL for high-read operations.
 
 ### Monitoring & Logging
 
