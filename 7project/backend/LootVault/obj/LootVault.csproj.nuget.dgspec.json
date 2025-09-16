@@ -1,25 +1,31 @@
 {
   "format": 1,
   "restore": {
-    "/home/jon-tj/Documents/GitHub/Group-4/7project/backend/LootVault/LootVault.csproj": {}
+    "C:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\LootVault.csproj": {}
   },
   "projects": {
-    "/home/jon-tj/Documents/GitHub/Group-4/7project/backend/LootVault/LootVault.csproj": {
+    "C:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\LootVault.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/home/jon-tj/Documents/GitHub/Group-4/7project/backend/LootVault/LootVault.csproj",
+        "projectUniqueName": "C:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\LootVault.csproj",
         "projectName": "LootVault",
-        "projectPath": "/home/jon-tj/Documents/GitHub/Group-4/7project/backend/LootVault/LootVault.csproj",
-        "packagesPath": "/home/jon-tj/.nuget/packages/",
-        "outputPath": "/home/jon-tj/Documents/GitHub/Group-4/7project/backend/LootVault/obj/",
+        "projectPath": "C:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\LootVault.csproj",
+        "packagesPath": "C:\\Users\\Jon\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "/home/jon-tj/.nuget/NuGet/NuGet.Config"
+          "C:\\Users\\Jon\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net9.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -62,7 +68,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/share/dotnet/sdk/9.0.305/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.302/PortableRuntimeIdentifierGraph.json"
         }
       }
     }
