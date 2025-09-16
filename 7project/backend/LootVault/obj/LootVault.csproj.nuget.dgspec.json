@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\LootVault.csproj": {}
+    "c:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\LootVault.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\LootVault.csproj": {
+    "c:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\LootVault.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\LootVault.csproj",
+        "projectUniqueName": "c:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\LootVault.csproj",
         "projectName": "LootVault",
-        "projectPath": "C:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\LootVault.csproj",
+        "projectPath": "c:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\LootVault.csproj",
         "packagesPath": "C:\\Users\\Jon\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\obj\\",
+        "outputPath": "c:\\Users\\Jon\\Documents\\GitHub\\Group-4\\7project\\backend\\LootVault\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -49,6 +49,12 @@
       "frameworks": {
         "net9.0": {
           "targetAlias": "net9.0",
+          "dependencies": {
+            "Microsoft.Extensions.Caching.StackExchangeRedis": {
+              "target": "Package",
+              "version": "[9.0.9, )"
+            }
+          },
           "imports": [
             "net461",
             "net462",
