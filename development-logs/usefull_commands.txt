@@ -3,10 +3,12 @@ COMMANDS (taken from dat240):
     RUN PROJECT:
         # Terminal 1
         cd backend/LootVault
+        # maybe build first
         dotnet run
 
         # Terminal 2
         cd frontend/lootvault-ui
+        npm run build
         npm start
 
     C#:
