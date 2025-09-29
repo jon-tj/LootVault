@@ -1,0 +1,50 @@
+COMMANDS (taken from dat240):
+
+    C#:
+        CREATE A NEW PROJECT:
+            dotnet new webapp -n YourProjectName            Web Application (Razor Pages)
+            dotnet new mvc -n YourProjectName (for MVC).    Web Application (MVC)
+            dotnet new console -n YourProjectName           Console Application (Basic files included)
+
+            dotnet new classlib -n YourLibraryName          <- we use this (Create the Class Library Project)
+            ((dotnet add package Microsoft.CSharp))
+
+        DATABASE SETUP with ENTITY FRAMEWORK:
+            dotnet add package Microsoft.EntityFrameworkCore
+            dotnet add package Microsoft.EntityFrameworkCore.Design
+            dotnet add package Microsoft.EntityFrameworkCore.SqlServer  # For SQL Server; adjust for other databases
+
+            dotnet add package Scrutor                                  # builder.Services-->.Scan<-- depends on this
+            dotnet add package FluentResults                            # Use Result from FluentResults: This allows you to return either a success or failure result, making error handling cleaner and more explicit.
+
+
+            Install-Package MediatR
+            Install-Package MediatR.Extensions.Microsoft.DependencyInjection
+
+            dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer    # Login session/cookie, but we use JWT (it's better)
+
+            dotnet add package BCrypt.Net-Next                                  # Hashing of passwords
+
+
+
+        ADD MIGRATIONS:
+            dotnet ef migrations add InitialCreate
+            dotnet ef database update
+
+            # WE NEED TO IT THIS WAY:
+            Pictify.Web> dotnet ef migrations add AddPasswordHashToUser --project ../Pictify --startup-project . --output-dir Features/Users/Data/Migrations
+            dotnet ef database update
+
+        RUN AND MANAGE THE PROJECT:
+            dotnet build
+            dotnet run
+
+        USEFULL:
+            dotnet new --list
+            dotnet ef migrations list
+            dotnet ef migrations remove
+
+    FRONTEND:
+        mkdir frontend
+        cd frontend
+        npx create-react-app lootvault-ui   # Create react frontend Razor/Pages are to be ignored or deleted
