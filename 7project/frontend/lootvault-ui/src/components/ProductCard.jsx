@@ -1,36 +1,39 @@
-import React from 'react';
 import { Link } from 'react-router-dom'; // for navigation
 
-const ProductCard = ({ title }) => {
+const ProductCard = ({ title, description, href, price, category, img, icon, selected }) => {
+
+    const styles = {
+
+        title: {
+            margin: 0,
+            fontSize: '1.4rem'
+        },
+        nav: {
+            display: 'flex',
+            gap: '15px'
+        },
+        image: {
+            width: '100%',
+            height: 'auto',
+            borderRadius: '8px'
+        }
+    };
+
     return (
-        <article style={styles.card}>
-            <h1 style={styles.title}>{title}</h1>
-        </article>
+        <Link to={href} style={styles.card}
+            className={`card noselect ${selected ? 'selected' : ''}`}
+        >
+            {img && <img src={img} alt={title} style={styles.image} />}
+            <h1 style={styles.title} className='noselect text-link'>
+                {icon && <span className={`icon-${icon}`} style={{ marginRight: '8px' }}>{icon}</span>}
+                {title}
+            </h1>
+            {description && <p style={styles.description}>{description}</p>}
+            {price && <p style={styles.price}>Price: {price}</p>}
+            {category && <p style={styles.category}>Category: {category}</p>}
+        </Link>
     );
 };
 
-const styles = {
-    card: {
-        border: '1px solid #ccc',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: '10px 20px',
-        borderRadius: '8px'
-    },
-    title: {
-        margin: 0,
-        fontSize: '1.8rem'
-    },
-    nav: {
-        display: 'flex',
-        gap: '15px'
-    },
-    link: {
-        color: 'white',
-        textDecoration: 'none',
-        fontWeight: 'bold'
-    }
-};
 
 export default ProductCard;

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useSearchParams } from "react-router-dom";
 import Header from "./components/Header";
 import Home from "./pages/Home";
 import Cart from "./pages/Cart";
@@ -7,108 +7,132 @@ import Admin from "./pages/Admin";
 import ProductCard from "./components/ProductCard";
 import "./App.css";
 
-function App() {
+function AppContent() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter = searchParams.get("filter") || "";
 
   const loadResourcesFromDatabase = async () => {
-    
-    fetch("/api/categories")
-    .then(async (data) => {
-      setCategories(await data.json());
-    })
-    .catch((error) => {
+    try {
+      const catRes = await fetch("/api/products/categories");
+      setCategories(await catRes.json());
+    } catch (error) {
       console.log("Error loading categories:", error);
-    });
+    }
 
-  // Fetch campaigns
-  fetch("/api/campaigns")
-    .then(async (data) => {
-      setCampaigns(await data.json());
-    })
-    .catch((error) => {
+    try {
+      const campRes = await fetch("/api/campaigns");
+      setCampaigns(await campRes.json());
+    } catch (error) {
       console.log("Error loading campaigns:", error);
-    });
+    }
 
-  // Fetch products
-  fetch("/api/products")
-    .then(async (data) => {
-      setProducts(await data.json());
-    })
-    .catch((error) => {
+    try {
+      const prodRes = await fetch(filter ? `/api/products?filter=${filter}` : "/api/products");
+      setProducts(await prodRes.json());
+    } catch (error) {
       console.log("Error loading products:", error);
-    });
+    }
   };
-  // Fetch products on initial render
+
+  // Re-fetch products whenever the `filter` query param changes
   useEffect(() => {
     loadResourcesFromDatabase();
-  }, []);
+  }, [filter]);
 
   return (
+    <div className="app">
+      <Header />
+
+      <section className="banner">
+        <h1>Welcome to LootVault</h1>
+        <p>Your one-stop shop for all things gaming!</p>
+      </section>
+
+      <main className="content">
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <section>
+                <div className="info">
+                  <h2>Categories</h2>
+                  {categories.length > 0 ? (
+                    <ul className="categories list">
+                      {categories.map((c, i) => (
+                        <ProductCard
+                          key={i}
+                          title={c.name}
+                          selected={c.name === filter}
+                          icon={c.icon}
+                          href={`/?filter=${c.name}`} // this updates the URL without reload
+                        />
+                      ))}
+                      
+                    {/* Show clear filter button if a filter is applied */}
+                    
+                      {filter && (
+                        <button className="card cancel"
+                          onClick={() => setSearchParams({})}
+                        >
+                          ❌ Clear Filter
+                        </button>
+                      )}
+                    </ul>
+                  ) : (
+                    <p className="fallback error">Could not find categories! :/ Please try again later.</p>
+                  )}
+                </div>
+
+                <div className="info">
+                  <h2>Campaigns</h2>
+                  {campaigns.length > 0 ? (
+                    <ul className="campaigns list">
+                      {campaigns.map((p, i) => (
+                        <ProductCard key={i} title={p.name} price={p.price} />
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="fallback error">Oops! No campaigns match your search. 😥</p>
+                  )}
+                </div>
+
+                <div className="info">
+                  <h2>Products</h2>
+                  {products.length > 0 ? (
+                    <ul className="product list">
+                      {products.map((p, i) => (
+                        <ProductCard
+                          key={i}
+                          title={p.name}
+                          price={p.price}
+                          href={`/products/${p.id}`}
+                          description={p.description}
+                          img={`api/images/${p.imageUrl}.png`}
+                        />
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="fallback error">Oops! No products match your search. 😥</p>
+                  )}
+                </div>
+              </section>
+            }
+          />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/admin" element={<Admin />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
+
+function App() {
+  return (
     <Router>
-      <div className="app">
-        <Header />
-
-        {/* Banner Section */}
-        <section className="banner">
-          <h1>Welcome to LootVault</h1>
-          <p>Your one-stop shop for all things gaming!</p>
-        </section>
-        <main className="content">
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <>
-
-                  {/* Info Cards */}
-                  <section>
-                    <div className="info">
-                      <h2>Categories</h2>
-                      {categories.length > 0 ? (
-                        <ul className="categories list">
-                          {categories.map((c, i) => (
-                            <ProductCard key={i} title={c.name}/>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="fallback error"> Could not find categories! :/ Please try again later. </p>
-                      )}
-                    </div>
-                    <div className="info">
-                      <h2>Campaigns</h2>
-                      {campaigns.length > 0 ? (
-                        <ul className="product list">
-                          {campaigns.map((p, i) => (
-                            <ProductCard key={i} title={p.name} price={p.price} />
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="fallback error"> Could not find products! :/ Please try again later. </p>
-                      )}
-                    </div>
-                    <div className="info">
-                      <h2>Products</h2>
-                      {products.length > 0 ? (
-                        <ul className="product list">
-                          {products.map((p, i) => (
-                            <ProductCard key={i} title={p.name} price={p.price} />
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="fallback error"> Could not find products! :/ Please try again later. </p>
-                      )}
-                    </div>
-                  </section>
-                </>
-              }
-            />
-            <Route path="/cart" element={<Cart />} />
-            <Route path="/admin" element={<Admin />} />
-          </Routes>
-        </main>
-      </div>
+      <AppContent />
     </Router>
   );
 }
