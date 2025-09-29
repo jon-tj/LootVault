@@ -2,8 +2,12 @@ Date,Name,Start,End,Tag,WorkingOn
 11.09.2025,jon-tj,12:15,15:15,Design Document,Setting up workflows and design specs
 16.09.2025,jon-tj,11:30,12:45,Design Document,Working on security features in GitHub and in design document
 16.09.2025,jon-tj,12:45,13:00,Reporting,Create summary of development hours log
+29.09.2025,jon-tj,16:00,16:45,Review,Reviewing code and project structure
+29.09.2025,jon-tj,16:45,17:30,Frontend,Writing minimal frontend for backend
+29.09.2025,jon-tj,17:30,19:30,Backend,Hooking index page up with backend
+29.09.2025,jon-tj,19:30,22:45,Frontend,Extending frontend with filters
 
 07.09.2025,vaakir,08:15,12:00,Education & recap,React tutorial tictactoe (https://react.dev/learn/tutorial-tic-tac-toe#setup-for-the-tutorial)
 11.09.2025,vaakir,12:15,15:30,Design Document,Setting up workflows and design specs
 29.09.2025,vaakir,08:30,10:00,Education & recap,C# recap. usefull_commands.txt. .NET v9 download
-29.09.2025,vaakir,10:00,12:15,Frontend setup,Added react frontend. connected backend to frontend.
+29.09.2025,vaakir,10:00,12:15,Frontend,Added react frontend. connected backend to frontend.
