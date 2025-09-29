@@ -1,3 +1,4 @@
+using LootVault.Model;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 
@@ -9,25 +10,26 @@ namespace LootVault.Controllers
     public class ProductsController : ControllerBase
     {
         // Simulate a product list (replace with DB later)
-        private static readonly List<ProductDto> Products = new()
+        private static readonly List<Product> Products = new()
         {
-            new ProductDto { Id = 1, Name = "Plush Pikachu", Price = 19.99m },
-            new ProductDto { Id = 2, Name = "Cheat Code X", Price = 4.99m }
+            new Product { Id = 1, Name = "Plush Pikachu", Price = 19.99m, Category = ProductCategory.Games },
+            new Product { Id = 2, Name = "Cheat Code X", Price = 4.99m, Category = ProductCategory.Accessories }
         };
 
         // GET /api/products
         [HttpGet]
         public IActionResult Get()
         {
-            return Ok(Products);
+            return Ok(Products.Select(p => new ProductDto { Name = p.Name, Price = p.Price, Category = p.Category }));
         }
     }
 
     // Simple DTO for product
     public class ProductDto
     {
-        public int Id { get; set; }
         public string Name { get; set; } = "";
         public decimal Price { get; set; }
+        public ProductCategory Category { get; set; }
     }
+
 }
