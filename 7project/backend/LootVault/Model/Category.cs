@@ -2,5 +2,5 @@ namespace LootVault.Model;
 
 public enum ProductCategory
 {
-    Games, Accessories, Consoles, Merchandise, Buffs, Unknown
+    Games, Accessories, Consoles, Merch, Buffs, Unknown
 }
