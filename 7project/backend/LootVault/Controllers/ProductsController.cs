@@ -22,6 +22,13 @@ namespace LootVault.Controllers
         {
             return Ok(Products.Select(p => new ProductDto { Name = p.Name, Price = p.Price, Category = p.Category }));
         }
+
+        // GET /api/products/categories
+        [HttpGet("categories")]
+        public IActionResult GetCategories()
+        {
+            return Ok(Enum.GetValues<ProductCategory>().Select(c => new { Name = c.ToString() }));
+        }
     }
 
     // Simple DTO for product

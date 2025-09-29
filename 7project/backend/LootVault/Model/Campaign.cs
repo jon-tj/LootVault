@@ -6,4 +6,5 @@ public class Campaign : BaseEntity
     public string ProductName { get; init; } = "";
     public decimal OriginalPrice { get; init; }
     public decimal DiscountedPrice { get; init; }
+    public ProductCategory Category { get; set; } = ProductCategory.Unknown;
 }
