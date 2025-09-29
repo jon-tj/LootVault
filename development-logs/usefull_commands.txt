@@ -1,4 +1,13 @@
 COMMANDS (taken from dat240):
+    
+    RUN PROJECT:
+        # Terminal 1
+        cd backend/LootVault
+        dotnet run
+
+        # Terminal 2
+        cd frontend/lootvault-ui
+        npm start
 
     C#:
         CREATE A NEW PROJECT:
@@ -45,6 +54,12 @@ COMMANDS (taken from dat240):
             dotnet ef migrations remove
 
     FRONTEND:
-        mkdir frontend
-        cd frontend
-        npx create-react-app lootvault-ui   # Create react frontend Razor/Pages are to be ignored or deleted
+        CREATE FRONTEND:
+            mkdir frontend
+            cd frontend
+            npx create-react-app lootvault-ui   # Create react frontend Razor/Pages are to be ignored or deleted
+
+        RUN FRONTEND:
+            npm run build
+            npm start
+
