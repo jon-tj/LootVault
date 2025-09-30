@@ -1,0 +1,16 @@
+version: '1.0'
+services:
+  postgres:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_USER: lootvault
+      POSTGRES_PASSWORD: lootvaultpass
+      POSTGRES_DB: lootvaultdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

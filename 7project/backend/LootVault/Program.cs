@@ -1,10 +1,29 @@
+using LootVault.Data;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers(); // For APIs
 // builder.Services.AddRazorPages(); // dont think we need this.
+
+builder.Services.AddDbContext<ProductContext>(options =>
+{
+    try
+    {
+        options.UseNpgsql(builder.Configuration.GetConnectionString("PostgresConnection"));
+        // Optional: test connection immediately
+        using var scope = builder.Services.BuildServiceProvider().CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ProductContext>();
+        context.Database.CanConnect(); // Throws if Postgres is down
+    }
+    catch (Exception)
+    {
+        options.UseSqlite(builder.Configuration.GetConnectionString("LocalConnection")); // Fallback to local SQLite
+    }
+});
+
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
