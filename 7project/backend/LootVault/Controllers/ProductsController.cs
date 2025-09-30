@@ -1,3 +1,4 @@
+using LootVault.Data;
 using LootVault.Model;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
@@ -9,12 +10,13 @@ namespace LootVault.Controllers
     [Route("api/[controller]")]
     public class ProductsController : ControllerBase
     {
-        // Simulate a product list (replace with DB later)
-        private static readonly List<Product> Products = new()
+        private IEnumerable<Product> Products => context.Products.AsEnumerable();
+
+        private ProductContext context;
+        public ProductsController(ProductContext context)
         {
-            new Product { Id = 1, Name = "Plush Pikachu", Price = 19.99m, Category = ProductCategory.Merch, Description = "A soft and cuddly Pikachu plush toy.", ImageUrl = "PikachuPlushie" },
-            new Product { Id = 2, Name = "Minecraft Cape Cheat", Price = 4.99m, Category = ProductCategory.Buffs, Description = "Unlock an exclusive Minecraft cape with this cheat.", ImageUrl = "MinecraftCode" }
-        };
+            this.context = context;
+        }
         private static readonly List<ProductCategoryDto> Categories = new()
         {
             new ProductCategoryDto("Games", "🎮"),
