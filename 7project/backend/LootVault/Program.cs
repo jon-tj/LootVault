@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddScoped<ProductService>();
 // Add services to the container.
 builder.Services.AddControllers(); // For APIs
 // builder.Services.AddRazorPages(); // dont think we need this.
