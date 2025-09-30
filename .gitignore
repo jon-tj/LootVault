@@ -1,3 +1,5 @@
 7project/backend/LootVault/bin/*
 7project/backend/LootVault/obj/*
 **/.DS_Store
+
+data.db
