@@ -8,6 +8,7 @@ Date,Name,Start,End,Tag,WorkingOn
 29.09.2025,jon-tj,19:30,22:45,Frontend,Extending frontend with filters
 30.09.2025,jon-tj,10:30,12:00,Backend,Trying to set up database in postgres. Failed to retrieve the products :(
 30.09.2025,jon-tj,18:00,19:00,Backend,Used Sqlite to set up database instead cus it was much easier :)
+30.09.2025,jon-tj,19:00,20:00,Backend,Set up CRUD for products
 
 07.09.2025,vaakir,08:15,12:00,Education & recap,React tutorial tictactoe (https://react.dev/learn/tutorial-tic-tac-toe#setup-for-the-tutorial)
 11.09.2025,vaakir,12:15,15:30,Design Document,Setting up workflows and design specs
