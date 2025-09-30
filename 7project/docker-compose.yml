@@ -1,5 +1,45 @@
-version: '1.0'
 services:
+  backend:
+    container_name: lootvault-backend
+    image: mcr.microsoft.com/dotnet/sdk:9.0
+    working_dir: /app
+    volumes:
+      - ./backend/LootVault:/app
+    command: dotnet run --urls http://0.0.0.0:5000
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Redis: redis:6379
+    ports:
+      - "5000:5000"
+    # Probably should add a healthcheck here too:
+    # healthcheck:
+    #   test: ["CMD-SHELL", "wget -qO- http://localhost:5000/health || exit 1"]
+    #   interval: 30s
+    #   timeout: 3s
+    #   retries: 3
+
+  frontend:
+    container_name: lootvault-frontend
+    build:
+      context: ./frontend/lootvault-ui
+      dockerfile: Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    # Probably should add a healthcheck here too:
+    # healthcheck:
+    #   test: ["CMD-SHELL", "wget -qO- http://localhost/health || exit 1"]
+    #   interval: 30s
+    #   timeout: 3s
+    #   retries: 3
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+
   postgres:
     image: postgres:16
     restart: always
@@ -13,4 +53,5 @@ services:
       - pgdata:/var/lib/postgresql/data
 
 volumes:
+  redis-data:
   pgdata:

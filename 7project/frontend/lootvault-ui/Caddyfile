@@ -1,0 +1,16 @@
+{
+  debug
+}
+
+:80 {
+  @api path /api/*
+  handle @api {
+    reverse_proxy backend:5000
+  }
+
+  handle {
+    root * /usr/share/caddy
+    try_files {path} /index.html
+    file_server
+  }
+}
