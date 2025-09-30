@@ -1,5 +1,11 @@
+# Large compiled binary files
 7project/backend/LootVault/bin/*
 7project/backend/LootVault/obj/*
+
+# Mac meta-data for folders
 **/.DS_Store
 
+# Local database
 data.db
+7project/backend/LootVault/data.db-shm
+7project/backend/LootVault/data.db-wal

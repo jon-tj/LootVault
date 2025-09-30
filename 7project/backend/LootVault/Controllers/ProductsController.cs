@@ -26,15 +26,19 @@ namespace LootVault.Controllers
             new ProductCategoryDto("Buffs", "⚡"),
             new ProductCategoryDto("Unknown", "❓")
         };
-        // GET /api/products?filter=Electronics
+        // GET /api/products?category=Electronics
         [HttpGet]
-        public IActionResult Get([FromQuery] string? filter)
+        public IActionResult Get([FromQuery] string? category, [FromQuery] string? name)
         {
             var query = Products.AsQueryable();
 
-            if (!string.IsNullOrEmpty(filter))
+            if (!string.IsNullOrEmpty(category))
             {
-                query = query.Where(p => p.Category.ToString() == filter);
+                query = query.Where(p => p.Category.ToString() == category);
+            }
+            if (!string.IsNullOrEmpty(name))
+            {
+                query = query.Where(p => p.Name.Replace(" ", "-").ToLower() == name);
             }
 
             var result = query.Select(p => new ProductDto

@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom'; // for navigation
 
 const Header = () => {
   return (
-    <header style={styles.header}>
-      <h1 style={styles.title}>Loot Vault</h1>
+    <header style={styles.header} className='noselect'>
+      <Link style={styles.link} to="/">
+        <h1 style={styles.title}>Loot Vault</h1>
+      </Link>
       <nav style={styles.nav}>
         <Link style={styles.link} to="/">Home</Link>
         <Link style={styles.link} to="/cart">Cart</Link>

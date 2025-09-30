@@ -173,14 +173,14 @@ div.info {
   cursor: pointer;
   text-decoration: none;
   color: inherit;
+  position: relative;
   /* transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`, */
 }
 
-.cancel {
+.unselect {
   position: absolute;
-  bottom: -3em;
-  left: 50%;
-  transform: translate(-50%, 0);
+  top: 0;
+  right: 0;
 }
 
 .card:hover {
@@ -190,4 +190,51 @@ div.info {
 
 .card.selected {
   background-color: #eee;
+}
+
+
+
+/* Product Detail */
+.product-detail {
+  display: flex;
+  gap: 40px;
+  padding: 20px;
+}
+
+.product-image-container {
+  flex: 1;
+}
+
+.detail-image {
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+}
+
+.product-info {
+  flex: 2;
+}
+
+.product-info h2 {
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.product-info p {
+  margin-bottom: 15px;
+}
+
+.add-to-cart {
+  background-color: #007bff;
+  color: #fff;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.add-to-cart:hover {
+  background-color: #0056b3;
 }

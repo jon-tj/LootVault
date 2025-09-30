@@ -29,8 +29,9 @@ const ProductCard = ({ title, description, href, price, category, img, icon, sel
                 {title}
             </h1>
             {description && <p style={styles.description}>{description}</p>}
-            {price && <p style={styles.price}>Price: {price}</p>}
+            {price && <p style={styles.price}>Price: {price}<span>&nbsp;kr</span></p>}
             {category && <p style={styles.category}>Category: {category}</p>}
+            {selected && <p className='unselect'>❌</p>}
         </Link>
     );
 };
