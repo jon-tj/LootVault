@@ -19,6 +19,11 @@ function AppContent() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filter = searchParams.get("filter") || "";
 
+
+  useEffect(() => {
+    document.title = 'LootVault';
+  }, []);
+
   const loadResourcesFromDatabase = async () => {
     try {
       const catRes = await fetch("/api/products/categories");
