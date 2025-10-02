@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'; // for navigation
+import { PriceTag } from './PriceTag';
 
-const ProductCard = ({ title, description, href, price, category, img, icon, selected }) => {
+const ProductCard = ({ title, description, href, price,priceBeforeCampaign=-1, category, img, icon, selected }) => {
 
     const styles = {
 
@@ -29,7 +30,7 @@ const ProductCard = ({ title, description, href, price, category, img, icon, sel
                 {title}
             </h1>
             {description && <p style={styles.description}>{description}</p>}
-            {price && <p style={styles.price}>Price: {price}<span>&nbsp;kr</span></p>}
+            {price && PriceTag({price,priceBeforeCampaign})}
             {category && <p style={styles.category}>Category: {category}</p>}
             {selected && <p className='unselect'>❌</p>}
         </Link>

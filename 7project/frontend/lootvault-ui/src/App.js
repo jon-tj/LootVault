@@ -93,7 +93,15 @@ function AppContent() {
                   {campaigns.length > 0 ? (
                     <ul className="campaigns list">
                       {campaigns.map((p, i) => (
-                        <ProductCard key={i} title={p.name} price={p.price} />
+                        <ProductCard
+                          key={i}
+                          title={p.name}
+                          price={p.originalPrice}
+                          priceBeforeCampaign={p.discountedPrice}
+                          href={`/product/${productNameToUrl(p.name)}?source=discount`}
+                          description={p.description}
+                          img={`api/images/${p.imageUrl}.png`}
+                        />
                       ))}
                     </ul>
                   ) : (
