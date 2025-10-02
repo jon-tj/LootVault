@@ -15,3 +15,8 @@ Date,Name,Start,End,Tag,WorkingOn
 11.09.2025,vaakir,12:15,15:30,Design Document,Setting up workflows and design specs
 29.09.2025,vaakir,08:30,10:00,Education & recap,C# recap. usefull_commands.txt. .NET v9 download
 29.09.2025,vaakir,10:00,12:15,Frontend,Added react frontend. connected backend to frontend.
+
+
+11.09.2025,mr_unknown,12:15,15:30,Design Document,Setting up workflows and design specs
+29.09.2025,mr_unknown,10:30,12:30,Docker,Setting up Docker for backend and frontend
+02.10.2025,mr_unknown,12:15,15:00,Backend,Setting up Mailgun email service
