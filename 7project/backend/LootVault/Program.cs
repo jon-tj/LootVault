@@ -22,6 +22,7 @@ builder.Services.AddHttpClient("Mailgun", client =>
 // End Mailgun
 
 builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<CampaignService>();
 // Add services to the container.
 builder.Services.AddControllers(); // For APIs
 // builder.Services.AddRazorPages(); // dont think we need this.

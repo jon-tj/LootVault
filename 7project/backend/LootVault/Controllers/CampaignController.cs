@@ -1,3 +1,4 @@
+using LootVault.Data;
 using LootVault.Model;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
@@ -15,27 +16,18 @@ namespace LootVault.Controllers
             new Campaign { ProductId = 1, OriginalPrice = 19.99m, DiscountedPrice = 14.99m },
         };
 
-        // GET /api/products
+        private CampaignService campaigns;
+        public CampaignsController(CampaignService campaigns)
+        {
+            this.campaigns = campaigns;
+        }
+
+        // GET /api/campaigns?category=Electronics
         [HttpGet]
-        public IActionResult Get()
+        public IActionResult Get([FromQuery] string? category, [FromQuery] string? name)
         {
-            return Ok(Campaigns.Select(p => new CampaignDto { Name = p.ProductId.ToString(), OriginalPrice = p.OriginalPrice, DiscountedPrice = p.DiscountedPrice }));
+            return Ok(campaigns.GetCampaigns(category, name));
         }
-
-        // GET /api/products/categories
-        [HttpGet("categories")]
-        public IActionResult GetCategories()
-        {
-            return Ok(Enum.GetValues<ProductCategory>().Select(c => new { Name = c.ToString() }));
-        }
-    }
-
-    // Simple DTO for product
-    public class CampaignDto
-    {
-        public string Name { get; set; } = "";
-        public decimal OriginalPrice { get; set; }
-        public decimal DiscountedPrice { get; set; }
     }
 
 }

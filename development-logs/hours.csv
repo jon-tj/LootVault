@@ -10,6 +10,7 @@ Date,Name,Start,End,Tag,WorkingOn
 30.09.2025,jon-tj,18:00,19:00,Backend,Used Sqlite to set up database instead cus it was much easier :)
 30.09.2025,jon-tj,19:00,20:00,Backend,Set up CRUD for products
 30.09.2025,jon-tj,12:30,13:30,Testing,Set up PlayWright
+30.09.2025,jon-tj,13:30,14:30,Backend,Make table for campaigns and such
 
 07.09.2025,vaakir,08:15,12:00,Education & recap,React tutorial tictactoe (https://react.dev/learn/tutorial-tic-tac-toe#setup-for-the-tutorial)
 11.09.2025,vaakir,12:15,15:30,Design Document,Setting up workflows and design specs
