@@ -4,6 +4,21 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Mailgun
+builder.Services.AddControllersWithViews();
+builder.Services.AddHttpClient("Mailgun", client =>
+{
+    // Grab values from the configuration
+    var apiKey = builder.Configuration.GetValue<string>("Mailgun:ApiKey");
+    var base64Auth = Convert.ToBase64String(Encoding.ASCII.GetBytes($"api:{apiKey}"));
+    var domain = builder.Configuration.GetValue<string>("Mailgun:Domain");
+
+    // Set default values on the HttpClient
+    client.BaseAddress = new Uri($"https://api.mailgun.net/v3/{domain}/messages");
+    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", base64Auth);
+});
+// End Mailgun
+
 builder.Services.AddScoped<ProductService>();
 // Add services to the container.
 builder.Services.AddControllers(); // For APIs
