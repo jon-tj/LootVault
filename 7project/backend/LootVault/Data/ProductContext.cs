@@ -6,6 +6,9 @@ namespace LootVault.Data;
 public class ProductContext : DbContext
 {
     public DbSet<Product> Products { get; set; }
+    public DbSet<Order> Orders { get; set; }
+    public DbSet<Campaign> Campaigns { get; set; }
+    public DbSet<User> User { get; set; }
 
     public ProductContext(DbContextOptions<ProductContext> options)
         : base(options)
@@ -15,7 +18,6 @@ public class ProductContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Example: configure Product entity
         modelBuilder.Entity<Product>(entity =>
         {
             entity.HasKey(p => p.Id);
@@ -26,10 +28,16 @@ public class ProductContext : DbContext
                   .IsRequired()
                   .HasMaxLength(300);
         });
+
         // Seed data
         modelBuilder.Entity<Product>().HasData(
-            new Product { Id = 1, Name = "Plush Pikachu", Price = 19.99m, Category = ProductCategory.Merch, Description = "A soft and cuddly Pikachu plush toy.", ImageUrl = "PikachuPlushie" },
+            new Product { Id = 1, Name = "Pikachu Plushie", Price = 19.99m, Category = ProductCategory.Merch, Description = "A soft and cuddly Pikachu plush toy.", ImageUrl = "PikachuPlushie" },
             new Product { Id = 2, Name = "Minecraft Cape Cheat", Price = 4.99m, Category = ProductCategory.Buffs, Description = "Unlock an exclusive Minecraft cape with this cheat.", ImageUrl = "MinecraftCode" }
+        );
+        
+        // Campaign for Pikachu Plushie
+        modelBuilder.Entity<Campaign>().HasData(
+            new Campaign { Id = 1, ProductId = 1, OriginalPrice = 19.99m, DiscountedPrice = 14.99m }
         );
     }
 }

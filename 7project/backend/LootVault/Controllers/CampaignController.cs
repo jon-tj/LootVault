@@ -12,15 +12,14 @@ namespace LootVault.Controllers
         // Simulate a product list (replace with DB later)
         private static readonly List<Campaign> Campaigns = new()
         {
-            new Campaign { Id = 1, ProductName = "Plush Pikachu", OriginalPrice = 19.99m, DiscountedPrice = 14.99m, Category = ProductCategory.Games },
-            new Campaign { Id = 2, ProductName = "Cheat Code X", OriginalPrice = 4.99m, DiscountedPrice = 2.99m, Category = ProductCategory.Accessories }
+            new Campaign { ProductId = 1, OriginalPrice = 19.99m, DiscountedPrice = 14.99m },
         };
 
         // GET /api/products
         [HttpGet]
         public IActionResult Get()
         {
-            return Ok(Campaigns.Select(p => new CampaignDto { Name = p.ProductName, OriginalPrice = p.OriginalPrice, DiscountedPrice = p.DiscountedPrice, Category = p.Category }));
+            return Ok(Campaigns.Select(p => new CampaignDto { Name = p.ProductId.ToString(), OriginalPrice = p.OriginalPrice, DiscountedPrice = p.DiscountedPrice }));
         }
 
         // GET /api/products/categories
@@ -37,7 +36,6 @@ namespace LootVault.Controllers
         public string Name { get; set; } = "";
         public decimal OriginalPrice { get; set; }
         public decimal DiscountedPrice { get; set; }
-        public ProductCategory Category { get; set; }
     }
 
 }
