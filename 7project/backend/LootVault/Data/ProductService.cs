@@ -38,7 +38,8 @@ public class ProductService
 
         if (!string.IsNullOrEmpty(category))
         {
-            query = query.Where(p => p.Category.ToString().Equals(category, StringComparison.OrdinalIgnoreCase));
+            category = category.ToLower();
+            query = query.Where(p => p.Category.ToString().ToLower()==category);
         }
 
         if (!string.IsNullOrEmpty(name))
