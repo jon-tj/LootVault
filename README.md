@@ -28,3 +28,4 @@ docker compose up
 | `dotnet run`                           | Start backend                                                            | `7project/backend/LootVault` |
 | `npm start`                            | Run all Playwright tests. Make sure backend is running first!            | `7project/frontend/lootvault-ui` |
 | `npx playwright test`                  | Run all Playwright tests. Make sure backend is running first!            | `7project/frontend/lootvault-ui` |
+| `docker compose up -d`                 | Run docker compose in the background                                     | `.` |
