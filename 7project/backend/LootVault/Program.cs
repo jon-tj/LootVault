@@ -1,6 +1,10 @@
 using LootVault.Data;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.EntityFrameworkCore;
+using LootVault.Model;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Net.Http.Headers;
 
@@ -25,12 +29,13 @@ builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<CampaignService>();
 // Add services to the container.
 builder.Services.AddControllers(); // For APIs
-// builder.Services.AddRazorPages(); // dont think we need this.
 
 builder.Services.AddDbContext<ProductContext>(options =>
-{
-    options.UseSqlite(builder.Configuration.GetConnectionString("LocalConnection"));
-});
+    options.UseSqlite(builder.Configuration.GetConnectionString("LocalConnection")));
+
+// builder.Services.AddDbContext<ApplicationDbContext>(options =>
+//     options.UseSqlite(builder.Configuration.GetConnectionString("LocalConnection")));
+
 
 builder.Services.AddCors(options =>
 {
@@ -41,6 +46,27 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod();
     });
 });
+
+builder.Services.AddIdentity<User, IdentityRole>()
+    .AddEntityFrameworkStores<ProductContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    // create symmetric key, signing, issuer, audience; or use IdentityServer
+    options.TokenValidationParameters = new TokenValidationParameters { /* ... */ };
+});
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("RequireAdmin", policy => policy.RequireRole("Admin"));
+});
+
 
 // Configure Redis for session state management
 var redisConnection = builder.Configuration.GetConnectionString("Redis");
@@ -84,6 +110,13 @@ app.UseCors();  // enable CORS so React can call APIs
 app.UseAuthorization();
 
 app.MapControllers(); // MAP API controllers
+
+// Seed roles and admin
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    await SeedRolesAndAdmin.Initialize(services);
+}
 
 // Not sure if we need this exactly.
 // app.MapStaticAssets();

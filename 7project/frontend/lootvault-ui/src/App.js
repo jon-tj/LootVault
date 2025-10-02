@@ -52,6 +52,21 @@ function AppContent() {
     loadResourcesFromDatabase();
   }, [filter]);
 
+  // inside a component after login
+  
+  /*const { fetchWithToken } = useApi();
+  const createProduct = async (product) => {
+  const res = await fetchWithToken("/api/fetchtest", {
+      method: "POST",
+      body: JSON.stringify(product)
+  });
+  if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`API error ${res.status}: ${txt}`);
+  }
+  return res.json();
+  };*/
+
   return (
     <div className="app">
       <Header />
