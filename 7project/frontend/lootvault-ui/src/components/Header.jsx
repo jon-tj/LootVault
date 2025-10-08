@@ -10,7 +10,7 @@ const Header = () => {
       <nav style={styles.nav}>
         <Link style={styles.link} to="/">Home</Link>
         <Link style={styles.link} to="/cart">Cart</Link>
-        <Link style={styles.link} to="/admin">Admin</Link>
+        <Link style={styles.link} to="/login">Login</Link>
       </nav>
     </header>
   );
