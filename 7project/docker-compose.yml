@@ -36,21 +36,34 @@ services:
 
   redis:
     image: redis:7-alpine
+    container_name: redis
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis-data:/data
 
   postgres:
     image: postgres:16
+    container_name: postgres
     restart: always
     environment:
-      POSTGRES_USER: lootvault
-      POSTGRES_PASSWORD: lootvaultpass
-      POSTGRES_DB: lootvaultdb
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus/:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    ports:
+      - "9090:9090"
 
 volumes:
   redis-data:
