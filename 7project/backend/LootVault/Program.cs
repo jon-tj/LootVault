@@ -19,7 +19,9 @@ builder.Services.AddHttpClient("Mailgun", client =>
     client.BaseAddress = new Uri($"https://api.mailgun.net/v3/{domain}/messages");
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", base64Auth);
 });
+builder.Services.AddScoped<IEmailService, EmailService>();
 // End Mailgun
+
 
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<CampaignService>();

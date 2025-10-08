@@ -1,0 +1,2 @@
+Welcome, {{Name}}!
+Thanks for registering with LootVault.
