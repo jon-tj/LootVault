@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import ProductCard from "../components/ProductCard";
 import { useSearchParams } from "react-router-dom";
 
-function productNameToUrl(name) {
+const productNameToUrl = (name) => {
     return name.toLowerCase().replaceAll(" ", "-")
 }
 
