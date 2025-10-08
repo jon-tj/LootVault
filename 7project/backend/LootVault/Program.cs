@@ -30,7 +30,7 @@ builder.Services.AddScoped<CampaignService>();
 // Add services to the container.
 builder.Services.AddControllers(); // For APIs
 
-builder.Services.AddDbContext<ProductContext>(options =>
+builder.Services.AddDbContext<LootContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("LocalConnection")));
 
 // builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -48,7 +48,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddIdentity<User, IdentityRole>()
-    .AddEntityFrameworkStores<ProductContext>()
+    .AddEntityFrameworkStores<LootContext>()
     .AddDefaultTokenProviders();
 
 builder.Services.AddAuthentication(options =>

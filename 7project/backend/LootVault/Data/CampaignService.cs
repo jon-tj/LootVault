@@ -5,9 +5,9 @@ namespace LootVault.Data;
 
 public class CampaignService
 {
-    private readonly ProductContext _context;
+    private readonly LootContext _context;
 
-    public CampaignService(ProductContext context)
+    public CampaignService(LootContext context)
     {
         _context = context;
     }

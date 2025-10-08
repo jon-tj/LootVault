@@ -5,7 +5,7 @@
 namespace LootVault.Migrations
 {
     /// <inheritdoc />
-    public partial class AuthenticateUserEntity : Migration
+    public partial class UserDbSet : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

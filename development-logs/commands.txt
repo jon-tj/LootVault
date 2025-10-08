@@ -38,19 +38,8 @@ COMMANDS (taken from dat240):
                 dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer
                 dotnet add package Microsoft.AspNetCore.Identity.EntityFrameworkCore
                 dotnet add package Microsoft.EntityFrameworkCore.SqlServer # (Sqlite) or Npgsql for Postgres
-
-                App roles & roles from Azure AD
-                    App roles in app registration: Define roles (Admin, Buyer) in the API app registration manifest. 
-                        Users or groups can be assigned to those app roles. The token will contain roles claim.
-
-                    Using app roles. Add roles to the app registration manifest in Azure AD (or in the UI). 
-                    Then your RequireRole("Admin") will work, provided the roles claim exists.
-                    
-                    App role example (Azure portal)
-                        In Azure AD → App registrations → your API app → "App roles" → Add Admin and Buyer.
-                        Assign users to the roles (Enterprise Applications → your app → Users and groups → Add user/group → select role).
-
-            Microsoft identity with azure (but It says I do not have access to create a new tenant.)
+                
+                dotnet add package Microsoft.EntityFrameworkCore.Tools
 
 
         ADD MIGRATIONS:

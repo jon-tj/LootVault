@@ -5,7 +5,7 @@ namespace LootVault.Data;
 
 public class ProductService
 {
-    private readonly ProductContext _context;
+    private readonly LootContext _context;
 
     // Predefined categories with icons
     private static readonly List<ProductCategoryDto> Categories = new()
@@ -18,7 +18,7 @@ public class ProductService
         new ProductCategoryDto("Unknown", "❓")
     };
 
-    public ProductService(ProductContext context)
+    public ProductService(LootContext context)
     {
         _context = context;
     }
