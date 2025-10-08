@@ -34,7 +34,7 @@ public class ProductContext : DbContext
             new Product { Id = 1, Name = "Pikachu Plushie", Price = 19.99m, Category = ProductCategory.Merch, Description = "A soft and cuddly Pikachu plush toy.", ImageUrl = "PikachuPlushie" },
             new Product { Id = 2, Name = "Minecraft Cape Cheat", Price = 4.99m, Category = ProductCategory.Buffs, Description = "Unlock an exclusive Minecraft cape with this cheat.", ImageUrl = "MinecraftCode" }
         );
-        
+
         // Campaign for Pikachu Plushie
         modelBuilder.Entity<Campaign>().HasData(
             new Campaign { Id = 1, ProductId = 1, OriginalPrice = 19.99m, DiscountedPrice = 14.99m }
