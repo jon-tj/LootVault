@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 const Register = () => {
     const [email, setEmail] = useState("");
-    cosnt [password, setPassword] = useState("");
+    const [password, setPassword] = useState("");
     const [confirm, setConfirm] = useState("");
     const [error, setError] = useState("");
     const navigate = useNavigate();
@@ -16,11 +16,53 @@ const Register = () => {
             setError("Passwords do not match");
             return;
         }
-        
+
         try {
             const res = await fetch("/api/auth/register", {
-                //..
+                method: "POST",
+                headers: { "Context-Type": "application/json" },
+                body: JSON.stringify({ email, password })
             })
+
+            if (!res.ok) {
+                const text = await res.text();
+                setError(text || "Registration failed");
+                return;
+            }
+
+            navigate("/login");
+        } catch {
+            setError("Network error");
         }
     }
+
+    return (
+        <div className="auth-container">
+            <h2>Register</h2>
+            <form onSubmit={handleSubmit}>
+                <input type="email"
+                    placeholder="Email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                />
+                <input type="password"
+                    placeholder="Password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                />
+                <input type="password"
+                    placeholder="Confirm Password"
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                    required
+                />
+                <button type="submit">Register</button>
+                {error && <p className="error">{error}</p>}
+            </form>
+        </div>
+    )
 }
+
+export default Register;
