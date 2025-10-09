@@ -26,7 +26,7 @@ const Register = () => {
             })
 
             if (!res.ok) {
-                const text = await res.text();
+                const text = await res.json();
                 setError(text || "Registration failed");
                 return;
             }
@@ -60,7 +60,7 @@ const Register = () => {
                     required
                 />
                 <button type="submit">Register</button>
-                {error && <p className="error">{error}</p>}
+                {error && <p className="error">{error.error}</p>}
             </form>
 
             <div className="auth-footer">
