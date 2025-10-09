@@ -1,0 +1,10 @@
+Order confirmation
+Hi {{Name}}, thanks for your purchase!
+Date: {{Date}}
+
+{{OrderItemsText}}
+{{ExtraItemsText}}
+
+Total: ${{Total}}
+
+{{ButtonText}}

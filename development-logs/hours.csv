@@ -28,3 +28,6 @@ Date,Name,Start,End,Tag,WorkingOn
 11.09.2025,mr_unknown,12:15,15:30,Design Document,Setting up workflows and design specs
 29.09.2025,mr_unknown,10:30,12:30,Docker,Setting up Docker for backend and frontend
 02.10.2025,mr_unknown,12:15,15:00,Backend,Setting up Mailgun email service
+04.10.2025,mr_unknown,13:00,16:00,Backend,Tried to figure out why it didn't sent email(s). Contacted Mailgun support and got it working.
+06.10.2025,mr_unknown,14:00,14:30,Docker,Added Prometheus to docker-compose and set up basic config for Prometheus.
+08.10.2025,mr_unknown,07:00,09:00,Backend,Added template(s) for email(s) and such (mailgun).

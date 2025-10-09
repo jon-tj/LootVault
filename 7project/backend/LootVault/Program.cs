@@ -1,4 +1,5 @@
 using LootVault.Data;
+using LootVault.Services;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.EntityFrameworkCore;
 using LootVault.Model;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Net.Http.Headers;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,7 +25,9 @@ builder.Services.AddHttpClient("Mailgun", client =>
     client.BaseAddress = new Uri($"https://api.mailgun.net/v3/{domain}/messages");
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", base64Auth);
 });
+builder.Services.AddScoped<IEmailService, EmailService>();
 // End Mailgun
+
 
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<CampaignService>();
