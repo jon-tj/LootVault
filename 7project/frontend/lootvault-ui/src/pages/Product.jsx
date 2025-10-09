@@ -13,14 +13,14 @@ const Product = () => {
 
     async function addToCart(){
         
-        let cartId = await fetch("/api/user/getCart",
+        let cartId = await fetch("/api/user/cart",
             { headers: { Authorization: `Bearer ${token}` } }
         )
-        .then(r=>r.text())
+        .then(r=>r.json())
         .then(r=>{
-            return r;
+            return r.id;
         });
-        fetch(`/api/cart/${cartId}/add/${productName}`)
+        fetch(`/api/user/cart/add/${productName}`,{method:"POST", headers: { Authorization: `Bearer ${token}` } })
     }
 
     useEffect(() => {

@@ -4,6 +4,7 @@ public enum OrderStatus
 {
     CartLike, // aka not paid
     PaymentReceived,
+    PaymentPending,
     Shipped,
     Complete,
     Broken,
@@ -14,17 +15,17 @@ public enum OrderStatus
 public class Order : BaseEntity
 {
     public DateTime OrderDate { get; set; }
-    public List<OrderLine> OrderLines { get; set; } = new();
-    public OrderStatus Status { get; set; } = OrderStatus.CartLike;
+    public List<OrderLine> OrderLines { get; set; }
+    public OrderStatus Status { get; set; }
+    public string UserId { get; set; }
 
-    // Relationship to Identity User
-    public string UserId { get; set; } = string.Empty;
-    public User? User { get; set; }
-    // public string UserId;
-    // public static implicit operator Order(string v)
-    // {
-    //     throw new NotImplementedException();
-    //}
+    public Order(string userId, OrderStatus status = OrderStatus.PaymentPending)
+    {
+        OrderDate = DateTime.Now;
+        OrderLines = new();
+        Status = status;
+        UserId = userId;
+    }
 }
 
 public class OrderLine : BaseEntity

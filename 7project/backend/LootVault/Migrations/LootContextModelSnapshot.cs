@@ -160,6 +160,9 @@ namespace LootVault.Migrations
                     b.Property<int?>("CartId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("CartId1")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("TEXT");
@@ -206,8 +209,7 @@ namespace LootVault.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CartId")
-                        .IsUnique();
+                    b.HasIndex("CartId1");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -368,9 +370,8 @@ namespace LootVault.Migrations
             modelBuilder.Entity("LootVault.Model.User", b =>
                 {
                     b.HasOne("LootVault.Model.Order", "Cart")
-                        .WithOne("User")
-                        .HasForeignKey("LootVault.Model.User", "CartId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .WithMany()
+                        .HasForeignKey("CartId1");
 
                     b.Navigation("Cart");
                 });
@@ -429,8 +430,6 @@ namespace LootVault.Migrations
             modelBuilder.Entity("LootVault.Model.Order", b =>
                 {
                     b.Navigation("OrderLines");
-
-                    b.Navigation("User");
                 });
 #pragma warning restore 612, 618
         }

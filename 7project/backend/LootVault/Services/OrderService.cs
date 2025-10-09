@@ -1,62 +1,62 @@
 using Microsoft.AspNetCore.Identity;
 using LootVault.Model;
+using LootVault.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace LootVault.Services;
+
 public class OrderService
 {
-    private readonly UserManager<User> _userManager;
-    private readonly SignInManager<User> _signInManager;
-    private readonly IEmailService _emailService;
+    private readonly LootContext _context;
     private ILogger<UserService> _logger;
+    private readonly ProductService _productService;
 
-    public OrderService(UserManager<User> userManager, SignInManager<User> signInManager, IEmailService emailService, ILogger<UserService> logger)
+    public OrderService(LootContext context, ILogger<UserService> logger, ProductService productService)
     {
-        _userManager = userManager;
-        _signInManager = signInManager;
-        _emailService = emailService;
         _logger = logger;
+        _context = context;
+        _productService = productService;
     }
-    public async Task<Result> Register(string email, string password)
+    public async Task<int> CreateNewOrder(string userId)
     {
-        var existingUser = await _userManager.FindByEmailAsync(email);
-        if (existingUser != null)
-            return Result.Failure("Email already exists");
+        var o = new Order(userId, OrderStatus.PaymentPending);
+        _context.Orders.Add(o);
+        await _context.SaveChangesAsync();
+        return o.Id;
+    }
+    public async Task<int> CreateCart(string userId)
+    {
+        var user = await _context.User.Where(u => u.Id == userId).FirstOrDefaultAsync();
+        if (user is null) return -1;
 
-        var user = new User { UserName = email, Email = email };
-        var creationResult = await _userManager.CreateAsync(user, password);
+        var o = new Order(userId, OrderStatus.CartLike);
+        _context.Orders.Add(o);
+        await _context.SaveChangesAsync();
+        user.Cart = o;
+        user.CartId = o.Id;
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Created cart for user " + userId + " with id " + o.Id + ". User has now cart id " + user.CartId);
+        return o.Id;
+    }
 
-        if (!creationResult.Succeeded)
+    public async Task<Result> AddToCart(int cartId, string productName)
+    {
+        var cart = await _context.Orders.Where(o => o.Id == cartId).FirstOrDefaultAsync();
+        if (cart is null || cart.Status != OrderStatus.CartLike) return Result.Failure("Cart is not open");
+
+        var product = _productService.GetProducts(name: productName).FirstOrDefault();
+        if (product is null) return Result.Failure("Product not available");
+
+        cart.OrderLines.Add(new OrderLine()
         {
-            // Join all error messages into a single string
-            var errors = string.Join(", ", creationResult.Errors.Select(e => e.Description));
-            return Result.Failure(errors);
-        }
+            ProductId = product.Id,
+            ProductName = product.Name,
+            UnitPrice = product.Price,
+            Quantity = 1
+        });
+        
+        await _context.SaveChangesAsync();
 
-        try
-        {
-            await _emailService.SendWelcomeEmailAsync(user.Email, user.UserName, verifierUrl: "https://link_to_verification.com/verify?token=abc123");
-        } catch (InvalidOperationException) {
-            _logger.LogWarning($"Failed to send welcome email to '{user.Email}'");
-        }
-
-        return Result.Success("User created");
-    }
-
-    public async Task<Result> ValidateLogin(string email, string password)
-    {
-        var user = await _userManager.FindByEmailAsync(email);
-        if (user == null)
-            return Result.Failure("Invalid credentials");
-
-        var signInResult = await _signInManager.CheckPasswordSignInAsync(user, password, false);
-        if (!signInResult.Succeeded)
-            return Result.Failure("Invalid credentials");
-
-        return Result.Success();
-    }
-
-    public async Task<User?> GetUserByEmail(string email)
-    {
-        return await _userManager.FindByEmailAsync(email);
+        return Result.Success($"Added {productName} to cart");
     }
 }
