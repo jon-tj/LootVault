@@ -8,6 +8,11 @@
     reverse_proxy backend:5000
   }
 
+  @grafana path /grafana*
+  handle @grafana {
+    reverse_proxy grafana:3000
+  }
+
   handle {
     root * /usr/share/caddy
     try_files {path} /index.html

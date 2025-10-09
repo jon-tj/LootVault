@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Net.Http.Headers;
+using Prometheus;
+using Microsoft.AspNetCore.Routing;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -127,10 +129,20 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseMetricServer();
+app.UseHttpMetrics(options =>
+{
+    options.AddCustomLabel("route", ctx =>
+        (ctx.GetEndpoint() as RouteEndpoint)?.RoutePattern?.RawText
+        ?? ctx.Request.Path.Value
+        ?? "unknown");
+});
+
 app.UseRouting();
 app.UseSession(); // <-- Enable saving user sessions in Redis cache
 app.UseCors();  // enable CORS so React can call APIs
 app.UseAuthorization();
+
 
 app.MapControllers(); // MAP API controllers
 
@@ -148,5 +160,8 @@ using (var scope = app.Services.CreateScope())
 
 // health check
 app.MapGet("/api/health", () => Results.Ok("Healthy"));
+
+// Prometheus metrics endpoint
+app.MapMetrics();
 
 app.Run();

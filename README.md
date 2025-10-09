@@ -1,6 +1,9 @@
 # LootVault
 
 ## Replication
+NOTE: Don't forget to change change_me parts in the appsettings.json and appsettings.Development.json
+NOTE: Don't forget to change .env file content.
+
 Without docker:
 ```bash
 # Run backend
@@ -19,6 +22,8 @@ With docker:
 docker compose build
 docker compose up
 ```
+Home page: http://localhost:8080/
+Grafana page: http://localhost:8080/grafana
 
 ## Commands
 

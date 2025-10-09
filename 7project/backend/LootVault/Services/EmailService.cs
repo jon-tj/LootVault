@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace LootVault.Services;
 
 public sealed class EmailService : IEmailService
@@ -94,7 +96,7 @@ public sealed class EmailService : IEmailService
             .Replace("{{ButtonText}}", buttonText);
 
         var subject = subjectOverride ?? "Your LootVault order confirmation";
-        await SendAsync(toEmail, subject, html, text);
+        await SendAsync(toEmail, subject, html, text, templateName: "order_confirmation");
     }
 
     public async Task SendWelcomeEmailAsync(string toEmail, string customerName, string verifierUrl, string? subjectOverride = null)
@@ -114,36 +116,46 @@ public sealed class EmailService : IEmailService
 
 
         var subject = subjectOverride ?? "Welcome to LootVault!";
-        await SendAsync(toEmail, subject, html, text);
+        await SendAsync(toEmail, subject, html, text, templateName: "welcome");
     }
 
-    private async Task SendAsync(string toEmail, string subject, string html, string text)
+    private async Task SendAsync(string toEmail, string subject, string html, string text, string templateName)
     {
         var attempts = new List<IEmailTransport>();
-
         if (_primary.IsConfigured) attempts.Add(_primary);
         if (_secondary.IsConfigured) attempts.Add(_secondary);
 
         if (attempts.Count == 0)
             throw new InvalidOperationException("No email transport is configured (Mailgun nor Gmail).");
 
-        Exception? lastError = null;
+        Exception? last = null;
 
         foreach (var t in attempts)
         {
+            var status = "failure";
+            var sw = Stopwatch.StartNew();
             try
             {
                 await t.SendAsync(toEmail, subject, html, text, FromName);
+                status = "success";
+                EmailMetrics.EmailsSentTotal.WithLabels(templateName, t.Name, status).Inc();
                 _logger.LogInformation("Email sent via {Transport}", t.Name);
                 return;
             }
             catch (Exception ex)
             {
-                lastError = ex;
-                _logger.LogWarning(ex, "Send via {Transport} failed, trying next if available.", t.Name);
+                EmailMetrics.EmailsSentTotal.WithLabels(templateName, t.Name, status).Inc();
+                _logger.LogWarning(ex, "Send via {Transport} failed; trying next if available.", t.Name);
+            }
+            finally
+            {
+                sw.Stop();
+                EmailMetrics.EmailSendDurationSeconds
+                    .WithLabels(templateName, t.Name, status)
+                    .Observe(sw.Elapsed.TotalSeconds);
             }
         }
 
-        throw new InvalidOperationException("All email transports failed.", lastError);
+        throw new InvalidOperationException("All email transports failed.", last);
     }
 }
