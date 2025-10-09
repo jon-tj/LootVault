@@ -22,7 +22,7 @@ const Login = () => {
             })
 
             if (!res.ok) {
-                const text = await res.text();
+                const text = await res.json();
                 setError(text || "Login failed");
                 return;
             }
@@ -55,7 +55,7 @@ const Login = () => {
                     required
                 />
                 <button type="submit">Login</button>
-                {error && <p className="error">{error}</p>}
+                {error && <p className="error">{error.error}</p>}
             </form>
 
             <div className="auth-footer">
