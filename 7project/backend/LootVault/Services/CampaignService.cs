@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using LootVault.Model;
+using LootVault.Data;
 
-namespace LootVault.Data;
+namespace LootVault.Services;
 
 public class CampaignService
 {

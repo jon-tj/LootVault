@@ -7,7 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using LootVault.Model;
 
-namespace LootVault.Data;
+namespace LootVault.Services;
 
 public sealed class EmailService : IEmailService
 {
