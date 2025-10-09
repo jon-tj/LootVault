@@ -45,7 +45,7 @@ namespace LootVault.Controllers
             {
                 // You need to fetch the user to generate the token
                 var user = await _userService.GetUserByEmail(request.Email);
-                var token = GenerateJwtToken(user);
+                var token = GenerateJwtToken(user!);
                 return Ok(new { token, email = request.Email });
             }
             return Unauthorized(new { error = res.Error });
