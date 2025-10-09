@@ -22,13 +22,9 @@ namespace LootVault.Controllers
         [HttpGet("getCart")]
         public async Task<IActionResult> GetCart()
         {
-            var userId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-
-            if (userId == null)
-                return Unauthorized("User ID not found in token.");
-
-            var res = await _userService.GetUserById(userId);
-            return Ok(res);
+            //var userId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            return Ok(userId);
         }
     }
 }

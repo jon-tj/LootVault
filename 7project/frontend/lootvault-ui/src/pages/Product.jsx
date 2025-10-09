@@ -1,20 +1,27 @@
+import { useContext } from "react";
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { AuthContext } from "../js/AuthContext";
 
 
-async function addToCart(product){
-    await fetch("/api/user/getCart")
-    .then(r=>r.text())
-    .then(r=>{
-        console.log("getCart output:",r);
-    });
-    let cartId = await fetch("/api/user/getCart").then(r=>r.json()).then(r=>r["cartId"]);
-    fetch(`/api/cart/${cartId}/add/${product}`)
-}
 const Product = () => {
+    const { token, logout } = useContext(AuthContext);
     const { productName } = useParams(); // read from URL
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
+
+
+    async function addToCart(){
+        
+        let cartId = await fetch("/api/user/getCart",
+            { headers: { Authorization: `Bearer ${token}` } }
+        )
+        .then(r=>r.text())
+        .then(r=>{
+            return r;
+        });
+        fetch(`/api/cart/${cartId}/add/${productName}`)
+    }
 
     useEffect(() => {
         async function fetchProduct() {
