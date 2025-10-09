@@ -1,5 +1,6 @@
 using LootVault.Services;
 using LootVault.Model;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 
@@ -32,5 +33,9 @@ namespace LootVault.Controllers
             // return Ok(Enum.GetValues<ProductCategory>().Select(c => new { Name = c.ToString() }));
             return Ok(products.GetCategories());
         }
+
+        // [Authorize(Roles = "Admin")]
+        // [HttpPost]
+        // public IActionResult Create([FromBody] ProductDto dto) => CreatedAtAction(nameof(GetPublic), new { id = 2 }, dto);
     }
 }

@@ -1,0 +1,60 @@
+import { useState } from "react"
+import { useNavigate } from "react-router-dom";
+
+const Login = () => {
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [error, setError] = useState("");
+    const navigate = useNavigate();
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError("");
+
+        try {
+            const res = await fetch("/api/auth/login", {
+                method: "POST",
+                headers: { "Context-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            })
+
+            if (!res.ok) {
+                const text = await res.text();
+                setError(text || "Login failed");
+                return;
+            }
+
+            const data = await res.json();
+            // Example: save token in localStorage
+            localStorage.setItem("token", data.token);
+            navigate("/")
+        } catch (err) {
+            setError("Network error");
+        }
+    }
+
+    return (
+        <div className="auth-container">
+            <h2>Login</h2>
+            <form onSubmit={handleSubmit}>
+                <input
+                    type="email"
+                    placeholder="Email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                />
+                <input
+                    type="password"
+                    placeholder="Password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                />
+                <button type="submit">Login</button>
+                {error && <p className="error">{error}</p>}
+            </form>
+        </div>
+    );
+}
+export default Login;

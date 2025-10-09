@@ -1,0 +1,32 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "7project", "7project", "{6EF6F354-4AB1-3E0D-D7CB-A0EE3083DA50}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "backend", "backend", "{6D693E8B-F2BC-7F35-439D-94BE71367F35}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LootVault", "7project\backend\LootVault\LootVault.csproj", "{2B24EF9B-6C2D-C01D-5D7D-9AAED4F5A260}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{2B24EF9B-6C2D-C01D-5D7D-9AAED4F5A260}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2B24EF9B-6C2D-C01D-5D7D-9AAED4F5A260}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2B24EF9B-6C2D-C01D-5D7D-9AAED4F5A260}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2B24EF9B-6C2D-C01D-5D7D-9AAED4F5A260}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{6D693E8B-F2BC-7F35-439D-94BE71367F35} = {6EF6F354-4AB1-3E0D-D7CB-A0EE3083DA50}
+		{2B24EF9B-6C2D-C01D-5D7D-9AAED4F5A260} = {6D693E8B-F2BC-7F35-439D-94BE71367F35}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {E9759F55-7372-4CF5-A245-DC7A972EE1BC}
+	EndGlobalSection
+EndGlobal

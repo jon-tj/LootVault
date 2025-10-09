@@ -1,16 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 using LootVault.Model;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+
 
 namespace LootVault.Data;
 
-public class ProductContext : DbContext
+public class LootContext : IdentityDbContext<User>
 {
     public DbSet<Product> Products { get; set; }
     public DbSet<Order> Orders { get; set; }
     public DbSet<Campaign> Campaigns { get; set; }
     public DbSet<User> User { get; set; }
 
-    public ProductContext(DbContextOptions<ProductContext> options)
+    public LootContext(DbContextOptions<LootContext> options)
         : base(options)
     {
     }

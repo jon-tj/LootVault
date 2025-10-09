@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 
-export function ProductPage() {
+const Product = () => {
     const { productName } = useParams(); // read from URL
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -45,3 +45,5 @@ export function ProductPage() {
         </div>
     );
 }
+
+export default Product;

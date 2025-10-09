@@ -28,14 +28,18 @@ COMMANDS (taken from dat240):
             dotnet add package Scrutor                                  # builder.Services-->.Scan<-- depends on this
             dotnet add package FluentResults                            # Use Result from FluentResults: This allows you to return either a success or failure result, making error handling cleaner and more explicit.
 
-
             Install-Package MediatR
             Install-Package MediatR.Extensions.Microsoft.DependencyInjection
 
             dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer    # Login session/cookie, but we use JWT (it's better)
-
             dotnet add package BCrypt.Net-Next                                  # Hashing of passwords
 
+            Microsoft Identity 
+                dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer
+                dotnet add package Microsoft.AspNetCore.Identity.EntityFrameworkCore
+                dotnet add package Microsoft.EntityFrameworkCore.SqlServer # (Sqlite) or Npgsql for Postgres
+                
+                dotnet add package Microsoft.EntityFrameworkCore.Tools
 
 
         ADD MIGRATIONS:
@@ -46,6 +50,11 @@ COMMANDS (taken from dat240):
             Pictify.Web> dotnet ef migrations add AddPasswordHashToUser --project ../Pictify --startup-project . --output-dir Features/Users/Data/Migrations
             dotnet ef database update
 
+            # MS Core identity
+            dotnet ef migrations add InitialIdentity --context ApplicationDbContext -o Migrations/Identity
+            dotnet ef database update --context ApplicationDbContext
+
+
         RUN AND MANAGE THE PROJECT:
             dotnet build
             dotnet run
@@ -55,6 +64,7 @@ COMMANDS (taken from dat240):
             dotnet ef migrations list
             dotnet ef migrations remove
 
+        
     FRONTEND:
         CREATE FRONTEND:
             mkdir frontend
@@ -64,4 +74,8 @@ COMMANDS (taken from dat240):
         RUN FRONTEND:
             npm run build
             npm start
+
+        Microsoft identity:
+            npm install @azure/msal-browser @azure/msal-react
+
 

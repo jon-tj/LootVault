@@ -51,11 +51,15 @@ Frontend:
 
 Backend:
 
-- Model:
-- ProductContext
-- CartContext
-- UserContext
-- Services
+Context:
+- LootContext
+
+Models:
+- Product
+- Cart 
+- User
+
+Services:
 - ProductService
 - CartService
 - User service uses MS Identity
@@ -84,7 +88,7 @@ graph TB
         end
 
         subgraph "Data Layer"
-            PC[ProductContext]
+            PC[LootContext]
             CC[CartContext]
             UC[UserContext]
         end
@@ -138,11 +142,11 @@ Components:
 Data flow:
 
 1. **User Authentication Flow**: React → UserService → Microsoft Identity → UserContext (stores user profile/roles)
-2. **Product Browsing Flow**: React → ProductService → ProductContext → Database (retrieves product catalog)
+2. **Product Browsing Flow**: React → ProductService → LootContext → Database (retrieves product catalog)
 3. **Cart Operations Flow**: React → CartService → CartContext → Database (persists cart state)
 4. **Real-time Updates Flow**: ProductService/CartService → SignalR Hub → React (inventory updates, cart changes)
 5. **Checkout Flow**: React → PaymentService → Payment Gateway + CartContext → Database (processes payment, creates order)
-6. **Admin Operations Flow**: React (admin) → ProductService → ProductContext → Database → SignalR Hub → All clients (CRUD operations broadcast)
+6. **Admin Operations Flow**: React (admin) → ProductService → LootContext → Database → SignalR Hub → All clients (CRUD operations broadcast)
 7. **Logging Flow**: All services → LoggingService → Database/Log files (audit trail and monitoring)
 
 State management: Stored in database context.

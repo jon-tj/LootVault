@@ -17,7 +17,13 @@ Date,Name,Start,End,Tag,WorkingOn
 11.09.2025,vaakir,12:15,15:30,Design Document,Setting up workflows and design specs
 29.09.2025,vaakir,08:30,10:00,Education & recap,C# recap. usefull_commands.txt. .NET v9 download
 29.09.2025,vaakir,10:00,12:15,Frontend,Added react frontend. connected backend to frontend.
-
+01.10.2025,vaakir,08:00,12:00,Backend,MS Identity (azure) (as per design.md why chosen "enterprise-grade security")
+02.10.2025,vaakir,12:30,14:30,Backend,MS Identity (azure backtrack) -> (core)
+08.10.2025,vaakir,08:00,09:00,Backend,Debugging
+08.10.2025,vaakir,09:00,10:00,Backend,MS core Identity added
+08.10.2025,vaakir,10:00,11:00,Frontend,Cleanup
+08.10.2025,vaakir,11:00,12:00,Frontend,Login/Register page
+08.10.2025,vaakir,12:30,13:00,Backend,Jwt Login/Register page
 
 11.09.2025,mr_unknown,12:15,15:30,Design Document,Setting up workflows and design specs
 29.09.2025,mr_unknown,10:30,12:30,Docker,Setting up Docker for backend and frontend

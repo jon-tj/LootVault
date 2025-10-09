@@ -16,7 +16,15 @@ public class Order : BaseEntity
     public DateTime OrderDate { get; set; }
     public List<OrderLine> OrderLines { get; set; } = new();
     public OrderStatus Status { get; set; } = OrderStatus.CartLike;
-    public string UserId;
+
+    // Relationship to Identity User
+    public string UserId { get; set; } = string.Empty;
+    public User? User { get; set; }
+    // public string UserId;
+    // public static implicit operator Order(string v)
+    // {
+    //     throw new NotImplementedException();
+    //}
 }
 
 public class OrderLine : BaseEntity
