@@ -1,6 +1,16 @@
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 
+
+async function addToCart(product){
+    await fetch("/api/user/getCart")
+    .then(r=>r.text())
+    .then(r=>{
+        console.log("getCart output:",r);
+    });
+    let cartId = await fetch("/api/user/getCart").then(r=>r.json()).then(r=>r["cartId"]);
+    fetch(`/api/cart/${cartId}/add/${product}`)
+}
 const Product = () => {
     const { productName } = useParams(); // read from URL
     const [product, setProduct] = useState(null);
@@ -40,7 +50,7 @@ const Product = () => {
                 <h2>{product.name}</h2>
                 <p>{product.description}</p>
                 <p className="price">{product.price}<span>&nbsp;kr</span></p>
-                <button className="add-to-cart">Add to Cart</button>
+                <button className="add-to-cart" onClick={addToCart}>Add to Cart</button>
             </div>
         </div>
     );
