@@ -1,0 +1,62 @@
+using Microsoft.AspNetCore.Identity;
+using LootVault.Model;
+
+namespace LootVault.Services;
+public class OrderService
+{
+    private readonly UserManager<User> _userManager;
+    private readonly SignInManager<User> _signInManager;
+    private readonly IEmailService _emailService;
+    private ILogger<UserService> _logger;
+
+    public OrderService(UserManager<User> userManager, SignInManager<User> signInManager, IEmailService emailService, ILogger<UserService> logger)
+    {
+        _userManager = userManager;
+        _signInManager = signInManager;
+        _emailService = emailService;
+        _logger = logger;
+    }
+    public async Task<Result> Register(string email, string password)
+    {
+        var existingUser = await _userManager.FindByEmailAsync(email);
+        if (existingUser != null)
+            return Result.Failure("Email already exists");
+
+        var user = new User { UserName = email, Email = email };
+        var creationResult = await _userManager.CreateAsync(user, password);
+
+        if (!creationResult.Succeeded)
+        {
+            // Join all error messages into a single string
+            var errors = string.Join(", ", creationResult.Errors.Select(e => e.Description));
+            return Result.Failure(errors);
+        }
+
+        try
+        {
+            await _emailService.SendWelcomeEmailAsync(user.Email, user.UserName, verifierUrl: "https://link_to_verification.com/verify?token=abc123");
+        } catch (InvalidOperationException) {
+            _logger.LogWarning($"Failed to send welcome email to '{user.Email}'");
+        }
+
+        return Result.Success("User created");
+    }
+
+    public async Task<Result> ValidateLogin(string email, string password)
+    {
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user == null)
+            return Result.Failure("Invalid credentials");
+
+        var signInResult = await _signInManager.CheckPasswordSignInAsync(user, password, false);
+        if (!signInResult.Succeeded)
+            return Result.Failure("Invalid credentials");
+
+        return Result.Success();
+    }
+
+    public async Task<User?> GetUserByEmail(string email)
+    {
+        return await _userManager.FindByEmailAsync(email);
+    }
+}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 const Register = () => {
     const [email, setEmail] = useState("");
@@ -25,7 +26,7 @@ const Register = () => {
             })
 
             if (!res.ok) {
-                const text = await res.text();
+                const text = await res.json();
                 setError(text || "Registration failed");
                 return;
             }
@@ -59,8 +60,12 @@ const Register = () => {
                     required
                 />
                 <button type="submit">Register</button>
-                {error && <p className="error">{error}</p>}
+                {error && <p className="error">{error.error}</p>}
             </form>
+
+            <div className="auth-footer">
+                <p>Already have an account? <Link className="auth-link" to="/login">Login</Link></p>
+            </div>
         </div>
     )
 }
