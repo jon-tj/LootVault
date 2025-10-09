@@ -12,3 +12,5 @@ data.db
 
 7project/backend/LootVault/LootVault.sln
 LootVault.sln
+
+7project/prometheus/data/*

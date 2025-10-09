@@ -142,4 +142,7 @@ using (var scope = app.Services.CreateScope())
 // app.MapRazorPages()
 //    .WithStaticAssets();
 
+// health check
+app.MapGet("/api/health", () => Results.Ok("Healthy"));
+
 app.Run();

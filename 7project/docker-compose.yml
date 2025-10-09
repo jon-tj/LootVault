@@ -11,12 +11,11 @@ services:
       ConnectionStrings__Redis: redis:6379
     ports:
       - "5000:5000"
-    # Probably should add a healthcheck here too:
-    # healthcheck:
-    #   test: ["CMD-SHELL", "wget -qO- http://localhost:5000/health || exit 1"]
-    #   interval: 30s
-    #   timeout: 3s
-    #   retries: 3
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5000/api/health || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
 
   frontend:
     container_name: lootvault-frontend
