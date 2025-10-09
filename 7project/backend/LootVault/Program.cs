@@ -22,9 +22,12 @@ builder.Services.AddHttpClient("Mailgun", client =>
     var domain = builder.Configuration.GetValue<string>("Mailgun:Domain");
 
     // Set default values on the HttpClient
-    client.BaseAddress = new Uri($"https://api.mailgun.net/v3/{domain}/messages");
-    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", base64Auth);
+    if (!string.IsNullOrWhiteSpace(domain) && !domain.StartsWith("change_me")) client.BaseAddress = new Uri($"https://api.mailgun.net/v3/{domain}/messages");
+    if (!string.IsNullOrWhiteSpace(base64Auth) && !base64Auth.StartsWith("change_me")) client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", base64Auth);
 });
+
+builder.Services.AddSingleton<MailgunTransport>();
+builder.Services.AddSingleton<GmailTransport>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 // End Mailgun
 

@@ -2,20 +2,28 @@ namespace LootVault.Services;
 
 public sealed class EmailService : IEmailService
 {
-    private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _config;
     private readonly ILogger<EmailService> _logger;
     private readonly string _templatesPath;
 
-    private string Domain => _config.GetValue<string>("Mailgun:Domain")
-        ?? throw new InvalidOperationException("Mailgun:Domain is not configured.");
+    private readonly IEmailTransport _primary; // Mailgun
+    private readonly IEmailTransport _secondary; // Gmail
 
-    public EmailService(IHttpClientFactory httpClientFactory, IConfiguration config, ILogger<EmailService> logger, IWebHostEnvironment env)
+    private string FromName => _config.GetValue<string>("Email:FromName") ?? "LootVault";
+
+    public EmailService(
+        IHttpClientFactory httpClientFactory,
+        IConfiguration config,
+        ILogger<EmailService> logger,
+        IWebHostEnvironment env,
+        MailgunTransport mailgun,
+        GmailTransport gmail)
     {
-        _httpClientFactory = httpClientFactory;
         _config = config;
         _logger = logger;
         _templatesPath = Path.Combine(env.ContentRootPath, "Templates");
+        _primary = mailgun;
+        _secondary = gmail;
     }
 
     public async Task SendOrderConfirmationAsync(
@@ -111,25 +119,31 @@ public sealed class EmailService : IEmailService
 
     private async Task SendAsync(string toEmail, string subject, string html, string text)
     {
-        var client = _httpClientFactory.CreateClient("Mailgun");
-        var from = $"LootVault <no-reply@{Domain}>";
+        var attempts = new List<IEmailTransport>();
 
-        var form = new Dictionary<string, string>
+        if (_primary.IsConfigured) attempts.Add(_primary);
+        if (_secondary.IsConfigured) attempts.Add(_secondary);
+
+        if (attempts.Count == 0)
+            throw new InvalidOperationException("No email transport is configured (Mailgun nor Gmail).");
+
+        Exception? lastError = null;
+
+        foreach (var t in attempts)
         {
-            ["from"] = from,
-            ["to"] = toEmail,
-            ["subject"] = subject,
-            ["text"] = text,
-            ["html"] = html
-        };
-
-        var response = await client.PostAsync("", new FormUrlEncodedContent(form));
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var error = await response.Content.ReadAsStringAsync();
-            _logger.LogError("Mailgun send failed ({Status}): {Body}", response.StatusCode, error);
-            throw new InvalidOperationException($"Mail send failed: {response.StatusCode}");
+            try
+            {
+                await t.SendAsync(toEmail, subject, html, text, FromName);
+                _logger.LogInformation("Email sent via {Transport}", t.Name);
+                return;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                _logger.LogWarning(ex, "Send via {Transport} failed, trying next if available.", t.Name);
+            }
         }
+
+        throw new InvalidOperationException("All email transports failed.", lastError);
     }
 }
