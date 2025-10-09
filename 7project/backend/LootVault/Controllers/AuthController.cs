@@ -6,7 +6,7 @@ using LootVault.Model;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-
+using LootVault.Services;
 
 /* 
 by da way: "Protect routes with Authorize"
@@ -22,62 +22,52 @@ namespace LootVault.Controllers
     [Route("api/[controller]")]
     public class AuthController : ControllerBase
     {
-        private readonly UserManager<User> _userManager;
-        private readonly SignInManager<User> _signInManager;
-        private readonly IConfiguration _config;
+        private readonly UserService _userService;
 
-        public AuthController(UserManager<User> userManager, SignInManager<User> signInManager, IConfiguration config)
+        public AuthController(UserService userService)
         {
-            _userManager = userManager;
-            _signInManager = signInManager;
-            _config = config;
+            _userService = userService;
         }
-
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request)
         {
-            var existingUser = await _userManager.FindByEmailAsync(request.Email);
-            if (existingUser != null) return BadRequest("Email already exissts");
-
-            var user = new User { UserName = request.Email, Email = request.Email };
-            var result = await _userManager.CreateAsync(user, request.Password);
-
-            if (!result.Succeeded) return BadRequest(result.Errors);
-
-            return Ok("User created");
+            var res = await _userService.Register(request.Email, request.Password);
+            if (res.isSuccess)
+                return Ok(new { message = res.Message });
+            return BadRequest(new { error = res.Error });
         }
 
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
-            var user = await _userManager.FindByEmailAsync(request.Email);
-            if (user == null) return Unauthorized("Invalid credentials");
-
-            var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, false);
-            if (!result.Succeeded) return Unauthorized("Invalid credentials");
-
-            var token = GenerateJwtToken(user);
-
-            return Ok(new { token = "temp-dummy-token", email = request.Email });
+            var res = await _userService.ValidateLogin(request.Email, request.Password);
+            if (res.isSuccess)
+            {
+                // You need to fetch the user to generate the token
+                var user = await _userService.GetUserByEmail(request.Email);
+                var token = GenerateJwtToken(user);
+                return Ok(new { token, email = request.Email });
+            }
+            return Unauthorized(new { error = res.Error });
         }
 
         private string GenerateJwtToken(User user)
         {
-            var jwtKey = _config["Jwt:Key"];
-            var jwtIssuer = _config["Jwt:Issuer"];
-            var jwtAudience = _config["Jwt:Audience"];
+            var jwtKey = HttpContext.RequestServices.GetService<IConfiguration>()?["Jwt:Key"];
+            var jwtIssuer = HttpContext.RequestServices.GetService<IConfiguration>()?["Jwt:Issuer"];
+            var jwtAudience = HttpContext.RequestServices.GetService<IConfiguration>()?["Jwt:Audience"];
 
             var claims = new[]
             {
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id),
-                new Claim(JwtRegisteredClaimNames.Email, user.Email),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                new System.Security.Claims.Claim(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub, user.Id),
+                new System.Security.Claims.Claim(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Email, user.Email),
+                new System.Security.Claims.Claim(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
-            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+            var key = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwtKey));
+            var creds = new Microsoft.IdentityModel.Tokens.SigningCredentials(key, Microsoft.IdentityModel.Tokens.SecurityAlgorithms.HmacSha256);
 
-            var token = new JwtSecurityToken(
+            var token = new System.IdentityModel.Tokens.Jwt.JwtSecurityToken(
                 issuer: jwtIssuer,
                 audience: jwtAudience,
                 claims: claims,
@@ -85,7 +75,7 @@ namespace LootVault.Controllers
                 signingCredentials: creds
             );
 
-            return new JwtSecurityTokenHandler().WriteToken(token);
+            return new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().WriteToken(token);
         }
 
         public class RegisterRequest
