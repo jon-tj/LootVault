@@ -1,7 +1,9 @@
-import { useState } from "react"
+import { useContext, useState } from "react"
 import { useNavigate } from "react-router-dom";
+import { AuthContext } from "../js/AuthContext";
 
 const Login = () => {
+    const { login } = useContext(AuthContext);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
@@ -26,8 +28,8 @@ const Login = () => {
 
             const data = await res.json();
             // Example: save token in localStorage
-            localStorage.setItem("token", data.token);
-            navigate("/")
+            login(data.token);
+            navigate("/");
         } catch (err) {
             setError("Network error");
         }
