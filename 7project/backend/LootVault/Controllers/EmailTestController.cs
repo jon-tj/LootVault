@@ -29,7 +29,7 @@ namespace LootVault.Controllers
             };
 
             await _emailService.SendOrderConfirmationAsync(
-                toEmail: "piehunter123@gmail.com",
+                toEmail: "imply-judge-fondly@duck.com",
                 customerName: "Avery",
                 items: items,
                 totalPrice: 74.97m,
@@ -44,6 +44,7 @@ namespace LootVault.Controllers
         {
             await _emailService.SendWelcomeEmailAsync(
                 toEmail: "imply-judge-fondly@duck.com",
+                verifierUrl: "https://link_to_verification.com/verify?token=abc123",
                 customerName: "Avery"
             );
 

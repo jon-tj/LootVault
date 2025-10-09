@@ -40,7 +40,7 @@ namespace LootVault.Services
                 return Result.Failure(errors);
             }
 
-            await _emailService.SendWelcomeEmailAsync(user.Email, user.UserName);
+            await _emailService.SendWelcomeEmailAsync(user.Email, user.UserName, verifierUrl: "https://link_to_verification.com/verify?token=abc123");
 
             return Result.Success("User created");
         }
@@ -62,7 +62,7 @@ namespace LootVault.Services
         {
             return await _userManager.FindByEmailAsync(email);
         }
-    
+
     // ...existing code...
 }
 }

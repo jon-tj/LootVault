@@ -1,12 +1,3 @@
-using System.Net.Http;
-using System.Text;
-using System.IO;
-using System.Linq;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
-using LootVault.Model;
-
 namespace LootVault.Services;
 
 public sealed class EmailService : IEmailService
@@ -98,7 +89,7 @@ public sealed class EmailService : IEmailService
         await SendAsync(toEmail, subject, html, text);
     }
 
-    public async Task SendWelcomeEmailAsync(string toEmail, string customerName, string? subjectOverride = null)
+    public async Task SendWelcomeEmailAsync(string toEmail, string customerName, string verifierUrl, string? subjectOverride = null)
     {
         var htmlTemplate = File.ReadAllText(Path.Combine(_templatesPath, "Welcome.html"));
         var textTemplate = File.ReadAllText(Path.Combine(_templatesPath, "Welcome.txt"));
@@ -106,10 +97,13 @@ public sealed class EmailService : IEmailService
 
         string html = htmlTemplate
             .Replace("{{Name}}", customerName)
+            .Replace("{{VerifierUrl}}", verifierUrl)
             .Replace("{{Year}}", year.ToString());
 
         string text = textTemplate
-            .Replace("{{Name}}", customerName);
+            .Replace("{{Name}}", customerName)
+            .Replace("{{VerifierUrl}}", verifierUrl);
+
 
         var subject = subjectOverride ?? "Welcome to LootVault!";
         await SendAsync(toEmail, subject, html, text);

@@ -13,6 +13,7 @@ public interface IEmailService
     Task SendWelcomeEmailAsync(
         string toEmail,
         string customerName,
+        string verifierUrl,
         string? subjectOverride = null);
 }
 
