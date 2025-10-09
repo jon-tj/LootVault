@@ -1,6 +1,7 @@
 import { useContext, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../js/AuthContext";
+import { Link } from "react-router-dom";
 
 const Login = () => {
     const { login } = useContext(AuthContext);
@@ -56,6 +57,10 @@ const Login = () => {
                 <button type="submit">Login</button>
                 {error && <p className="error">{error}</p>}
             </form>
+
+            <div className="auth-footer">
+                <p>Don't have an account? <Link className="auth-link" to="/register">Register</Link></p>
+            </div>
         </div>
     );
 }
