@@ -56,13 +56,23 @@ namespace LootVault.Controllers
             var jwtKey = HttpContext.RequestServices.GetService<IConfiguration>()?["Jwt:Key"];
             var jwtIssuer = HttpContext.RequestServices.GetService<IConfiguration>()?["Jwt:Issuer"];
             var jwtAudience = HttpContext.RequestServices.GetService<IConfiguration>()?["Jwt:Audience"];
+            var userManager = HttpContext.RequestServices.GetService<UserManager<User>>();
 
-            var claims = new[]
+            var roles = userManager!.GetRolesAsync(user).Result;
+
+            var claims = new List<Claim>
             {
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email ?? ""),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                // new Claim(ClaimTypes.Role, "Admin") // give everyone admin :) haha, watch the world burn |:>
             };
+
+            // add role claims
+            foreach (var role in roles)
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
