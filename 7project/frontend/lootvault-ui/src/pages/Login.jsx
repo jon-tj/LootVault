@@ -19,7 +19,7 @@ const Login = () => {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, password })
-            })
+            });
 
             if (!res.ok) {
                 const text = await res.json();
@@ -28,6 +28,7 @@ const Login = () => {
             }
 
             const data = await res.json();
+            
             // Example: save token in localStorage
             login(data.token);
             navigate("/");
@@ -59,7 +60,9 @@ const Login = () => {
             </form>
 
             <div className="auth-footer">
-                <p>Don't have an account? <Link className="auth-link" to="/register">Register</Link></p>
+                <p>Don't have an account?
+                    <Link className="auth-link" to="/register">Register</Link>
+                </p>
             </div>
         </div>
     );

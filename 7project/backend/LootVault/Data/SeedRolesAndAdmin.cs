@@ -24,6 +24,7 @@ namespace LootVault.Data
 
             // Admin user
             string adminEmail = "admin@lootvault.com";
+            string adminPassword = "AdminPassword123!";
             var adminUser = await userManager.FindByEmailAsync(adminEmail);
             if (adminUser == null)
             {
@@ -31,36 +32,14 @@ namespace LootVault.Data
                 {
                     UserName = adminEmail,
                     Email = adminEmail,
-                    // DisplayName = "Administrator"
                 };
-                await userManager.CreateAsync(adminUser, "AdminPassword123!");
+                var result = await userManager.CreateAsync(adminUser, adminPassword);
+                if (!result.Succeeded)
+                {
+                    throw new Exception("Failed to create admin user: " + string.Join(", ", result.Errors));
+                }
                 await userManager.AddToRoleAsync(adminUser, "Admin");
             }
         }
     }
 }
-
-
-/*
-public static async Task SeedRolesAndAdmin(IServiceProvider services)
-{
-    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-    var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-
-    string[] roles = new[] { "Admin", "Buyer" };
-
-    foreach (var role in roles)
-        if (!await roleManager.RoleExistsAsync(role))
-            await roleManager.CreateAsync(new IdentityRole(role));
-
-    var adminEmail = "kiran@mail.com";
-    var adminUser = await userManager.FindByEmailAsync(adminEmail);
-    if (adminUser == null)
-    {
-        adminUser = new ApplicationUser { UserName = "kiran", Email = adminEmail, EmailConfirmed = true };
-        await userManager.CreateAsync(adminUser, "P@ssw0rd123"); // dev only
-        await userManager.AddToRoleAsync(adminUser, "Admin");
-    }
-}
-
-*/

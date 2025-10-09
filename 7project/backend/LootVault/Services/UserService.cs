@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using LootVault.Model;
+using Microsoft.EntityFrameworkCore;
+using LootVault.Data;
 
 namespace LootVault.Services;
 public class UserService
@@ -7,13 +9,15 @@ public class UserService
     private readonly UserManager<User> _userManager;
     private readonly SignInManager<User> _signInManager;
     private readonly IEmailService _emailService;
+    private readonly LootContext _context;
     private ILogger<UserService> _logger;
 
-    public UserService(UserManager<User> userManager, SignInManager<User> signInManager, IEmailService emailService, ILogger<UserService> logger)
+    public UserService(UserManager<User> userManager, SignInManager<User> signInManager, IEmailService emailService, LootContext context, ILogger<UserService> logger)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _emailService = emailService;
+        _context = context;
         _logger = logger;
     }
     public async Task<Result> Register(string email, string password)
@@ -62,6 +66,8 @@ public class UserService
 
     public async Task<User?> GetUserById(string userId)
     {
-        return await _userManager.FindByIdAsync(userId);
+        return await _context.User
+            .Include(u => u.Cart)
+            .FirstOrDefaultAsync(u => u.Id == userId);
     }
 }

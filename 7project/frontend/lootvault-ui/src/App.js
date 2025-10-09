@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "./js/AuthContext";
+import { AuthProvider, AuthContext } from "./js/AuthContext";
+import { ProtectedRoute } from "./js/ProtectedRoute";
 import Header from "./components/Header";
 import Home from "./pages/Home";
 import Cart from "./pages/Cart";
@@ -9,8 +10,12 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import "./App.css";
 import "./styles/Auth.css";
+import { useContext } from "react";
 
 function AppContent() {
+  const { user } = useContext(AuthContext);
+  console.log("User from context:", user);
+
   return (
     <div className="app">
       <Header />
@@ -26,7 +31,13 @@ function AppContent() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/admin" element={<Admin />} />
+          <Route path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={["Admin"]}>
+                <Admin />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/product/:productName" element={<Product />} />
         </Routes>
       </main>
