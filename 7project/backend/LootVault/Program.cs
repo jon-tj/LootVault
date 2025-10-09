@@ -31,6 +31,7 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<CampaignService>();
+builder.Services.AddScoped<UserService>();
 // Add services to the container.
 builder.Services.AddControllers(); // For APIs
 
