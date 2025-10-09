@@ -31,6 +31,12 @@ public class LootContext : IdentityDbContext<User>
                   .HasMaxLength(300);
         });
 
+        modelBuilder.Entity<User>()
+            .HasOne(u => u.Cart)
+            .WithOne(o => o.User)
+            .HasForeignKey<User>(u => u.CartId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         // Seed data
         modelBuilder.Entity<Product>().HasData(
             new Product { Id = 1, Name = "Pikachu Plushie", Price = 19.99m, Category = ProductCategory.Merch, Description = "A soft and cuddly Pikachu plush toy.", ImageUrl = "PikachuPlushie" },

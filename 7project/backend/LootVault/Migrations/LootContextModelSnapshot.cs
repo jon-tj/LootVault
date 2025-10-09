@@ -66,9 +66,6 @@ namespace LootVault.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId")
-                        .IsUnique();
-
                     b.ToTable("Orders");
                 });
 
@@ -160,6 +157,9 @@ namespace LootVault.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("CartId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("TEXT");
@@ -205,6 +205,9 @@ namespace LootVault.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CartId")
+                        .IsUnique();
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -355,22 +358,21 @@ namespace LootVault.Migrations
                     b.Navigation("Product");
                 });
 
-            modelBuilder.Entity("LootVault.Model.Order", b =>
-                {
-                    b.HasOne("LootVault.Model.User", "User")
-                        .WithOne("Cart")
-                        .HasForeignKey("LootVault.Model.Order", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("LootVault.Model.OrderLine", b =>
                 {
                     b.HasOne("LootVault.Model.Order", null)
                         .WithMany("OrderLines")
                         .HasForeignKey("OrderId");
+                });
+
+            modelBuilder.Entity("LootVault.Model.User", b =>
+                {
+                    b.HasOne("LootVault.Model.Order", "Cart")
+                        .WithOne("User")
+                        .HasForeignKey("LootVault.Model.User", "CartId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Cart");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -427,11 +429,8 @@ namespace LootVault.Migrations
             modelBuilder.Entity("LootVault.Model.Order", b =>
                 {
                     b.Navigation("OrderLines");
-                });
 
-            modelBuilder.Entity("LootVault.Model.User", b =>
-                {
-                    b.Navigation("Cart");
+                    b.Navigation("User");
                 });
 #pragma warning restore 612, 618
         }

@@ -16,13 +16,15 @@ namespace LootVault.Services
         private readonly SignInManager<User> _signInManager;
         private readonly IConfiguration _config;
         private readonly IEmailService _emailService;
+        private ILogger<UserService> _logger;
 
-        public UserService(UserManager<User> userManager, SignInManager<User> signInManager, IConfiguration config, IEmailService emailService)
+        public UserService(UserManager<User> userManager, SignInManager<User> signInManager, IConfiguration config, IEmailService emailService, ILogger<UserService> logger)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _config = config;
             _emailService = emailService;
+            _logger = logger;
         }
         public async Task<Result> Register(string email, string password)
         {
@@ -40,7 +42,12 @@ namespace LootVault.Services
                 return Result.Failure(errors);
             }
 
-            await _emailService.SendWelcomeEmailAsync(user.Email, user.UserName, verifierUrl: "https://link_to_verification.com/verify?token=abc123");
+            try
+            {
+                await _emailService.SendWelcomeEmailAsync(user.Email, user.UserName, verifierUrl: "https://link_to_verification.com/verify?token=abc123");
+            } catch (InvalidOperationException) {
+                _logger.LogWarning($"Failed to send welcome email to '{user.Email}'");
+            }
 
             return Result.Success("User created");
         }
