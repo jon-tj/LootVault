@@ -1,2 +1,4 @@
 Welcome, {{Name}}!
 Thanks for registering with LootVault.
+Please verify your email by clicking the link below:
+{{VerifierUrl}}
