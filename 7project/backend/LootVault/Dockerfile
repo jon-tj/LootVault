@@ -11,5 +11,5 @@ COPY data.db /app/data.db
 COPY --from=build /app/publish .
 ENV ASPNETCORE_URLS=http://0.0.0.0:5000
 EXPOSE 5000
-# HEALTHCHECK CMD wget -qO- http://localhost:5000/health || exit 1
+
 ENTRYPOINT ["dotnet", "LootVault.dll"]
