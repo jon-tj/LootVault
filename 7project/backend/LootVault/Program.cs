@@ -2,6 +2,7 @@ using LootVault.Data;
 using LootVault.Services;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using LootVault.Model;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -10,11 +11,19 @@ using System.Text;
 using System.Net.Http.Headers;
 using Prometheus;
 using Microsoft.AspNetCore.Routing;
+using Npgsql;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Npgsql.Internal;
 
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Mailgun
+/*
+----------------------------------------------------
+====        Mail setup - Mailgun, Gmail         ====
+----------------------------------------------------
+*/
+
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient("Mailgun", client =>
 {
@@ -31,7 +40,11 @@ builder.Services.AddHttpClient("Mailgun", client =>
 builder.Services.AddSingleton<MailgunTransport>();
 builder.Services.AddSingleton<GmailTransport>();
 builder.Services.AddScoped<IEmailService, EmailService>();
-// End Mailgun
+/*
+----------------------------------------------------
+====              End Mail setup                ====
+----------------------------------------------------
+*/
 
 
 builder.Services.AddScoped<ProductService>();
@@ -41,12 +54,76 @@ builder.Services.AddScoped<OrderService>();
 // Add services to the container.
 builder.Services.AddControllers(); // For APIs
 
+/*
+----------------------------------------------------
+==== Database setup - either Postgres or SQLite ====
+----------------------------------------------------
+*/
+
+
+// Load Postgres connection details from environment variables
+string? pgHost = Environment.GetEnvironmentVariable("POSTGRES_HOST");
+string? pgPort = Environment.GetEnvironmentVariable("POSTGRES_PORT");
+string? pgUser = Environment.GetEnvironmentVariable("POSTGRES_USER");
+string? pgPass = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD");
+string? pgDb = !builder.Environment.IsDevelopment() ? Environment.GetEnvironmentVariable("POSTGRES_DB") : Environment.GetEnvironmentVariable("POSTGRES_DEV_DB");
+// -----------------------------------------------------------
+
+string? sqliteConn = builder.Configuration.GetConnectionString("LocalConnection") ?? "Data Source=data.db";
+
+string? temp_pgConn = null;
+string? pgConn = null;
+
+if (!string.IsNullOrEmpty(pgHost) && !string.IsNullOrEmpty(pgUser) && !string.IsNullOrEmpty(pgPass) && !string.IsNullOrEmpty(pgDb)) temp_pgConn = $"Host={pgHost};Port={pgPort ?? "5432"};Database={pgDb};Username={pgUser};Password={pgPass}";
+
+bool usePostgres = false;
+
+if (!string.IsNullOrWhiteSpace(temp_pgConn)) {
+    try {
+        Console.WriteLine("> postgresql: connection and migration test");
+        var opt = new DbContextOptionsBuilder<LootContext>()
+            .UseNpgsql(temp_pgConn, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3))
+            .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
+            .Options;
+
+        using var testCtx = new LootContext(opt);
+
+        // this will connect and apply any migrations
+        testCtx.Database.Migrate();
+
+        Console.WriteLine("> postgresql succeeded (migrated).");
+        pgConn = temp_pgConn;
+        usePostgres = true;
+    } catch (Exception ex) {
+        Console.WriteLine($"> postgresql failed: {ex.Message}");
+    }
+} else {
+    Console.WriteLine("> postgresql connection details not fully provided. Falling back to SQLite.");
+}
+
 builder.Services.AddDbContext<LootContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("LocalConnection")));
+{
+    if (usePostgres)
+    {
+        options.UseNpgsql(pgConn!, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3));
+    } else {
+        options.UseSqlite(sqliteConn);
+        Console.WriteLine("> using SQLite database.");
+    }
+});
+
+// builder.Services.AddDbContext<LootContext>(options =>
+//     options.UseSqlite(builder.Configuration.GetConnectionString("LocalConnection")));
 
 // builder.Services.AddDbContext<ApplicationDbContext>(options =>
 //     options.UseSqlite(builder.Configuration.GetConnectionString("LocalConnection")));
 
+
+/*
+----------------------------------------------------
+====           End Database setup             ======
+----------------------------------------------------
+*/
 
 builder.Services.AddCors(options =>
 {
@@ -58,14 +135,20 @@ builder.Services.AddCors(options =>
     });
 });
 
+/*
+----------------------------------------------------
+====           Identity setup                   ====
+----------------------------------------------------
+*/
+
 builder.Services.AddIdentity<User, IdentityRole>()
     .AddEntityFrameworkStores<LootContext>()
     .AddDefaultTokenProviders();
 
 
-var jwtKey = builder.Configuration["Jwt:Key"];
-var jwtIssuer = builder.Configuration["Jwt:Issuer"];
-var jwtAudience = builder.Configuration["Jwt:Audience"];
+var jwtKey = builder.Configuration.GetValue<string>("Jwt:Key") ?? "supersecretkey_for_dev_only_replace_in_prod_bro_bro";
+var jwtIssuer = builder.Configuration.GetValue<string>("Jwt:Issuer");
+var jwtAudience = builder.Configuration.GetValue<string>("Jwt:Audience");
 
 builder.Services.AddAuthentication(options =>
 {
@@ -92,6 +175,11 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("RequireAdmin", policy => policy.RequireRole("Admin"));
 });
 
+/*
+----------------------------------------------------
+====         End Identity setup                ====
+----------------------------------------------------
+*/
 
 // Configure Redis for session state management
 var redisConnection = builder.Configuration.GetConnectionString("Redis");
@@ -141,6 +229,7 @@ app.UseHttpMetrics(options =>
 app.UseRouting();
 app.UseSession(); // <-- Enable saving user sessions in Redis cache
 app.UseCors();  // enable CORS so React can call APIs
+app.UseAuthentication();
 app.UseAuthorization();
 
 
@@ -150,6 +239,7 @@ app.MapControllers(); // MAP API controllers
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
+
     await SeedRolesAndAdmin.Initialize(services);
 }
 

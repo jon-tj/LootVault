@@ -9,6 +9,12 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Redis: redis:6379
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DEV_DB: ${POSTGRES_DEV_DB}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "5000:5000"
     healthcheck:
@@ -16,6 +22,8 @@ services:
       interval: 30s
       timeout: 3s
       retries: 3
+    depends_on:
+      - postgres
 
   frontend:
     container_name: lootvault-frontend
@@ -47,7 +55,9 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_DB: ${POSTGRES_DEV_DB}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT}
     ports:
       - "5432:5432"
     volumes:
