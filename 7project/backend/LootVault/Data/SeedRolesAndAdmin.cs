@@ -22,24 +22,21 @@ namespace LootVault.Data
                     await roleManager.CreateAsync(new IdentityRole(role));
             }
 
-            // Admin user
-            string adminEmail = "admin@lootvault.com";
-            string adminPassword = "AdminPassword123!";
-            var adminUser = await userManager.FindByEmailAsync(adminEmail);
-            if (adminUser == null)
+            async Task CreateUser(string email, string password, string role)
             {
-                adminUser = new User
+                var user = await userManager.FindByEmailAsync(email);
+                if (user == null)
                 {
-                    UserName = adminEmail,
-                    Email = adminEmail,
-                };
-                var result = await userManager.CreateAsync(adminUser, adminPassword);
-                if (!result.Succeeded)
-                {
-                    throw new Exception("Failed to create admin user: " + string.Join(", ", result.Errors));
+                    user = new User { UserName = email, Email = email };
+                    var result = await userManager.CreateAsync(user, password);
+                    if (!result.Succeeded)
+                        throw new Exception("Failed to create admin user: " + string.Join(", ", result.Errors));
+                    await userManager.AddToRoleAsync(user, role);
                 }
-                await userManager.AddToRoleAsync(adminUser, "Admin");
             }
+
+            await CreateUser("Admin69@lootvault.com", "Admin69@lootvault.com", "Admin");
+            await CreateUser("PerBob69@PerBob.com", "PerBob69@PerBob.com", "");
         }
     }
 }

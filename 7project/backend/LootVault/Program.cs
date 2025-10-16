@@ -129,9 +129,11 @@ builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        policy.AllowAnyOrigin()   // during dev; in prod, set frontend URL
+        policy.WithOrigins("http://localhost:3000")
+              //.AllowAnyOrigin()   // during dev; in prod, set frontend URL
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              .AllowCredentials(); // required for cookies/auth
     });
 });
 
@@ -228,7 +230,7 @@ app.UseHttpMetrics(options =>
 
 app.UseRouting();
 app.UseSession(); // <-- Enable saving user sessions in Redis cache
-app.UseCors();  // enable CORS so React can call APIs
+app.UseCors();  // enable CORS so React can call APIs, must be called before auth and authorization
 app.UseAuthentication();
 app.UseAuthorization();
 

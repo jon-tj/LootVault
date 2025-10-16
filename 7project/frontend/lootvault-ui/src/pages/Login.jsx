@@ -10,6 +10,22 @@ const Login = () => {
     const [error, setError] = useState("");
     const navigate = useNavigate();
 
+    const adminLogin = () => {
+        setEmail("Admin69@lootvault.com");
+        setPassword("Admin69@lootvault.com");
+        setTimeout(() => {
+            document.getElementById("loginButton").click();
+        }, 30);
+    }
+
+    const perBobLogin = () => {
+        setEmail("PerBob69@PerBob.com");
+        setPassword("PerBob69@PerBob.com");
+        setTimeout(() => {
+            document.getElementById("loginButton").click();
+        }, 30);
+    }
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
@@ -28,7 +44,7 @@ const Login = () => {
             }
 
             const data = await res.json();
-            
+
             // Example: save token in localStorage
             login(data.token);
             navigate("/");
@@ -55,9 +71,17 @@ const Login = () => {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                 />
-                <button type="submit">Login</button>
+                <button type="submit" id="loginButton">Login</button>
                 {error && <p className="error">{error.error}</p>}
             </form>
+
+            <button type="button" onClick={perBobLogin} style={{ marginTop: "10px" }}>
+                Ola nordmann Login (Test)
+            </button>
+            
+            <button type="button" onClick={adminLogin} style={{ marginTop: "10px" }}>
+                Admin Login (Test)
+            </button>
 
             <div className="auth-footer">
                 <p>Don't have an account?

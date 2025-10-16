@@ -2,15 +2,21 @@ import { useContext } from "react";
 import { Navigate } from "react-router-dom";
 import { AuthContext } from "./AuthContext";
 
-export const ProtectedRoute = ({ children, allowedRoles }) => {
-    const { user } = useContext(AuthContext);
+export const ProtectedRoute = ({ children, allowedRoles = [] }) => {
+  const { user, token } = useContext(AuthContext);
 
-    if (user === null) return <div>Loading...</div> // or a spinner
+  if (token && user === null) {
+    console.log("Still loading user...");
+    return <div>Loading...</div>;
+  }
 
-    return allowedRoles.some(role => user.roles.includes(role)) ? (
-        children
-    ) : (
-        <Navigate to="/" />
-    );
-}
+  if (!token || user === null) {
+    console.log("Not logged in, redirecting to /login");
+    return <Navigate to="/login" replace />;
+  }
 
+  const roles = Array.isArray(user.roles) ? user.roles : [];
+  const hasAccess = allowedRoles.length === 0 || allowedRoles.some((r) => roles.includes(r));
+
+  return hasAccess ? children : <Navigate to="/" replace />;
+};

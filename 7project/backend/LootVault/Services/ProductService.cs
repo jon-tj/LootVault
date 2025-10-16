@@ -1,12 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using LootVault.Model;
 using LootVault.Data;
+using Microsoft.Extensions.Logging;
 
 namespace LootVault.Services;
 
 public class ProductService
 {
     private readonly LootContext _context;
+    private readonly ILogger<ProductService> _logger;
 
     // Predefined categories with icons
     private static readonly List<ProductCategoryDto> Categories = new()
@@ -19,18 +21,42 @@ public class ProductService
         new ProductCategoryDto("Unknown", "❓")
     };
 
-    public ProductService(LootContext context)
+    public ProductService(LootContext context,  ILogger<ProductService> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     // CREATE
-    public async Task<Product> CreateProductAsync(Product product)
+    public async Task<Product> CreateProductAsync(Product product, IFormFile? file)
     {
+        if (file != null)
+        {
+
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "CardImages","Compiled");
+            Directory.CreateDirectory(uploadsFolder);
+
+            var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+            var filePath = Path.Combine(uploadsFolder, fileName);
+            
+            _logger.LogInformation("Saving uploaded image to: {FilePath}", filePath);
+
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            // Save relative URL (React-friendly)
+            product.ImageUrl = $"{fileName}";
+        }
+
         _context.Products.Add(product);
         await _context.SaveChangesAsync();
+
         return product;
     }
+
 
     // READ ALL with optional filters
     public IEnumerable<ProductDto> GetProducts(string? category = null, string? name = null)
@@ -40,7 +66,7 @@ public class ProductService
         if (!string.IsNullOrEmpty(category))
         {
             category = category.ToLower();
-            query = query.Where(p => p.Category.ToString().ToLower()==category);
+            query = query.Where(p => p.Category.ToString().ToLower() == category);
         }
 
         if (!string.IsNullOrEmpty(name))
@@ -69,7 +95,7 @@ public class ProductService
     }
 
     // UPDATE
-    public async Task<bool> UpdateProductAsync(Product product)
+    public async Task<bool> UpdateProductAsync(Product product, IFormFile? file)
     {
         var existingProduct = await _context.Products.FindAsync(product.Id);
         if (existingProduct == null) return false;
@@ -79,6 +105,22 @@ public class ProductService
         existingProduct.Price = product.Price;
         existingProduct.Category = product.Category;
         existingProduct.ImageUrl = product.ImageUrl;
+
+        if (file != null)
+        {
+            var uploadsFolder = Path.Combine("wwwroot", "api", "images");
+            Directory.CreateDirectory(uploadsFolder);
+
+            var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+            var filePath = Path.Combine(uploadsFolder, fileName);
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            existingProduct.ImageUrl = Path.GetFileNameWithoutExtension(fileName);
+        }
 
         await _context.SaveChangesAsync();
         return true;
