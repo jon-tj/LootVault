@@ -32,6 +32,7 @@ public class ProductService
     {
         if (file != null)
         {
+            _logger.LogInformation("Test");
 
             var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "CardImages","Compiled");
             Directory.CreateDirectory(uploadsFolder);
@@ -41,14 +42,12 @@ public class ProductService
             
             _logger.LogInformation("Saving uploaded image to: {FilePath}", filePath);
 
-
             using (var stream = new FileStream(filePath, FileMode.Create))
             {
                 await file.CopyToAsync(stream);
             }
 
-            // Save relative URL (React-friendly)
-            product.ImageUrl = $"{fileName}";
+            product.ImageUrl = Path.GetFileNameWithoutExtension(fileName);
         }
 
         _context.Products.Add(product);
@@ -108,7 +107,7 @@ public class ProductService
 
         if (file != null)
         {
-            var uploadsFolder = Path.Combine("wwwroot", "api", "images");
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "CardImages","Compiled");
             Directory.CreateDirectory(uploadsFolder);
 
             var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";

@@ -1,7 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
 import AdminCardComponent from "../components/AdminCardComponent";
+import { AuthContext } from "../js/AuthContext";
 
 const Admin = () => {
+  const { token } = useContext(AuthContext);
   const [products, setProducts] = useState([]);
   const [newProduct, setNewProduct] = useState({
     name: "",
@@ -40,7 +42,14 @@ const Admin = () => {
     if (p.imageFile) formData.append("image", p.imageFile);
 
     try {
-      const res = await fetch(`/api/products/${p.id}`, { method: "PUT", body: formData });
+      const res = await fetch(`/api/products/${p.id}`, {
+        method: "PUT",
+        body: formData,
+        headers: {
+          "Authorization": `Bearer ${token}`,
+        },
+        credentials: "include", // optional (need if using cookies)
+      });
       if (!res.ok) throw new Error("Update failed");
       loadProducts();
     } catch (err) {
@@ -50,7 +59,14 @@ const Admin = () => {
 
   const handleDelete = async (id) => {
     try {
-      const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/products/${id}`, {
+        method: "DELETE",
+        headers: {
+          "Authorization": `Bearer ${token}`
+        },
+        credentials: "include", // optional (need if using cookies)
+      }
+      );
       if (!res.ok) throw new Error("Delete failed");
       setProducts(products.filter((p) => p.id !== id));
     } catch (err) {
@@ -70,7 +86,10 @@ const Admin = () => {
       const res = await fetch("/api/products", {
         method: "POST",
         body: formData,
-        credentials: "include",
+        headers: {
+          "Authorization": `Bearer ${token}`
+        },
+        credentials: "include", // optional (need if using cookies)
       });
 
       if (!res.ok) {
@@ -97,10 +116,11 @@ const Admin = () => {
             key={p.id}
             product={p}
             setProducts={setProducts}
-            handleUpdate={handleUpdate}
-            handleDelete={handleDelete}
+            onSave={handleUpdate}
+            onDelete={handleDelete}
           />
         ))}
+
 
         <AdminCardComponent
           product={newProduct}

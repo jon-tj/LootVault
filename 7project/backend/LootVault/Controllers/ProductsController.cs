@@ -2,57 +2,64 @@ using LootVault.Services;
 using LootVault.Model;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Collections.Generic;
+using Microsoft.Extensions.Logging;
+using System.Security.Claims;
 
-// API Controller for Products
 namespace LootVault.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
     public class ProductsController : ControllerBase
     {
+        private readonly ProductService _products;
+        private readonly ILogger<ProductsController> _logger;
 
-        private ProductService products;
-        public ProductsController(ProductService products)
+        public ProductsController(ProductService products, ILogger<ProductsController> logger)
         {
-            this.products = products;
+            _products = products;
+            _logger = logger;
         }
 
         // GET /api/products?category=Electronics
         [HttpGet]
         public IActionResult Get([FromQuery] string? category, [FromQuery] string? name)
         {
-            return Ok(products.GetProducts(category, name));
+            return Ok(_products.GetProducts(category, name));
         }
-
 
         // GET /api/products/categories
         [HttpGet("categories")]
         public IActionResult GetCategories()
         {
-            // return Ok(Enum.GetValues<ProductCategory>().Select(c => new { Name = c.ToString() }));
-            return Ok(products.GetCategories());
+            return Ok(_products.GetCategories());
         }
 
         // GET /api/products/{id}
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var product = await products.GetProductByIdAsync(id);
+            var product = await _products.GetProductByIdAsync(id);
             if (product == null) return NotFound();
             return Ok(product);
         }
 
-        // Post /api/products
-        // [Authorize(Roles = "Admin")]
+        // POST /api/products
         [HttpPost]
+        // [AllowAnonymous] // keep anonymous for testing
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create()
         {
+            // Log the roles of the current user
+            var roles = User.Claims
+                .Where(c => c.Type == ClaimTypes.Role)
+                .Select(c => c.Value)
+                .ToList();
+
+            _logger.LogInformation("Create called by user {User}, roles: {Roles} ..", User.Identity?.Name ?? "Anonymous", string.Join(", ", roles));
+
             var form = await Request.ReadFormAsync();
             var file = form.Files.FirstOrDefault();
 
-            // Parse and validate input
             if (!decimal.TryParse(form["price"], out var price))
                 return BadRequest("Invalid price.");
 
@@ -64,16 +71,16 @@ namespace LootVault.Controllers
             {
                 Name = form["name"],
                 Description = form["description"],
-                Price = decimal.Parse(form["price"]),
-                Category = Enum.Parse<ProductCategory>(form["category"])
+                Price = price,
+                Category = category
             };
 
-            var created = await products.CreateProductAsync(product, file);
+            var created = await _products.CreateProductAsync(product, file);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
-
         // PUT /api/products/{id}
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id)
         {
@@ -83,25 +90,25 @@ namespace LootVault.Controllers
             var product = new Product
             {
                 Id = id,
+                Description = form["description"],
                 Name = form["name"],
                 Price = decimal.Parse(form["price"])
             };
 
-            var updated = await products.UpdateProductAsync(product, file);
+            var updated = await _products.UpdateProductAsync(product, file);
             if (!updated) return BadRequest("Update failed");
 
             return NoContent();
         }
 
-
+        // DELETE /api/products/{id}
         [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var deleted = await products.DeleteProductAsync(id);
+            var deleted = await _products.DeleteProductAsync(id);
             if (!deleted) return NotFound();
             return NoContent();
         }
-
     }
 }
