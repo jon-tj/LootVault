@@ -5,74 +5,79 @@ using LootVault.Services;
 using Microsoft.AspNetCore.Authorization;
 using LootVault.Model;
 
-namespace LootVault.Controllers
+namespace LootVault.Controllers;
+
+public record GetCartResponse
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class UserController : ControllerBase
+    public required Order Cart { get; set; }
+    public bool CreatedByRequest { get; set; }
+}
+
+[ApiController]
+[Route("api/[controller]")]
+public class UserController : ControllerBase
+{
+    private readonly UserService _userService;
+    private readonly OrderService _orderService;
+
+    public UserController(UserService userService, OrderService orderService)
     {
-        private readonly UserService _userService;
-        private readonly OrderService _orderService;
+        _userService = userService;
+        _orderService = orderService;
+    }
 
-        public UserController(UserService userService, OrderService orderService)
+    [Authorize]
+    [HttpGet("cart")]
+    public async Task<IActionResult> GetCart()
+    {
+        // Try to get the user ID from claims
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("User ID not found in token.");
+
+        var res = await _userService.GetUserById(userId);
+
+        if (res == null)
+            return NotFound("User not found.");
+
+        var cart = res.Cart;
+        var createdByRequest = false;
+
+        if (cart is null)
         {
-            _userService = userService;
-            _orderService = orderService;
+            cart = await _orderService.CreateCart(userId);
+            createdByRequest = true;
         }
 
-        [Authorize]
-        [HttpGet("cart")]
-        public async Task<IActionResult> GetCart()
+        var response = new GetCartResponse()
         {
-            // Try to get the user ID from claims
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            Cart = cart!,
+            CreatedByRequest = createdByRequest
+        };
 
-            if (string.IsNullOrEmpty(userId))
-                return Unauthorized("User ID not found in token.");
+        return Ok(response);
+    }
 
-            var res = await _userService.GetUserById(userId);
+    [Authorize]
+    [HttpPost("cart/add/{productName}")]
+    public async Task<IActionResult> AddToCart([FromRoute] string productName)
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("User ID not found in token.");
 
-            if (res == null)
-                return NotFound("User not found.");
+        var res = await _userService.GetUserById(userId);
+        if (res == null)
+            return NotFound("User not found.");
 
-            var cart = res.Cart;
+        if (res.Cart is null)
+            await _orderService.CreateCart(userId);
 
-            if (cart is null)
-                cart = await _orderService.CreateCart(userId);
+        if (res.CartId == null)
+            return BadRequest("Cart ID is null.");
 
-            return Ok(new GetCartResponse()
-            {
-                Cart = cart!,
-                CreatedByRequest = true
-            });
-        }
-        public record GetCartResponse
-        {
-            public required Order Cart;
-            public bool CreatedByRequest;
-
-        }
-
-        [Authorize]
-        [HttpPost("cart/add/{productName}")]
-        public async Task<IActionResult> AddToCart([FromRoute] string productName)
-        {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userId))
-                return Unauthorized("User ID not found in token.");
-
-            var res = await _userService.GetUserById(userId);
-            if (res == null)
-                return NotFound("User not found.");
-
-            if (res.Cart is null)
-                await _orderService.CreateCart(userId);
-
-            if (res.CartId == null)
-                return BadRequest("Cart ID is null.");
-
-            await _orderService.AddToCart(res.CartId.Value, productName);
-            return Ok("Product added to cart.");
-        }
+        await _orderService.AddToCart(res.CartId.Value, productName);
+        return Ok("Product added to cart.");
     }
 }

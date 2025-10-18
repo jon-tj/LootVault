@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using LootVault.Data;
 
 namespace LootVault.Services;
+
 public class UserService
 {
     private readonly UserManager<User> _userManager;
@@ -39,7 +40,9 @@ public class UserService
         try
         {
             await _emailService.SendWelcomeEmailAsync(user.Email, user.UserName, verifierUrl: "https://link_to_verification.com/verify?token=abc123");
-        } catch (InvalidOperationException) {
+        }
+        catch (InvalidOperationException)
+        {
             _logger.LogWarning($"Failed to send welcome email to '{user.Email}'");
         }
 
@@ -68,6 +71,7 @@ public class UserService
     {
         return await _context.User
             .Include(u => u.Cart)
+                .ThenInclude(c => c!.Lines)
             .FirstOrDefaultAsync(u => u.Id == userId);
     }
 }
