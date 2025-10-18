@@ -1,8 +1,9 @@
 import { useContext } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { AuthContext } from "../js/AuthContext";
 import AdminBox from "../components/AdminBox";
+import { PriceTag } from '../components/PriceTag';
 
 const Product = () => {
     const { user, token } = useContext(AuthContext);
@@ -11,9 +12,23 @@ const Product = () => {
     const [loading, setLoading] = useState(true);
     const isAdmin = user?.roles.includes("Admin");
     const isUserLoggedIn = user !== null;
+    const navigate = useNavigate();
 
     async function addToCart() {
-        fetch(`/api/user/cart/add/${productName}`, { method: "POST", headers: { Authorization: `Bearer ${token}` } })
+        try {
+            const response = await fetch(`/api/user/cart/add/${productName}`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}` },
+            });
+
+            if (!response.ok) throw new Error("Failed to add to cart");
+
+            // Safe redirect without page reload
+            navigate("/cart");
+        } catch (error) {
+            console.error(error);
+            alert("Could not add product to cart.");
+        }
     }
 
     useEffect(() => {
@@ -22,6 +37,7 @@ const Product = () => {
                 // Example API endpoint - adjust to your backend
                 const res = await fetch(`/api/products?name=${productName}`);
                 const data = await res.json();
+                console.log(data[0]);
                 setProduct(data[0]);
             } catch (err) {
                 console.error("Failed to fetch product:", err);
@@ -49,19 +65,19 @@ const Product = () => {
             <div className="product-info">
                 <h2>{product.name}</h2>
                 <p>{product.description}</p>
-                <p className="price">{product.price}<span>&nbsp;kr</span></p>
+                {PriceTag({ price: product.price })}
                 {isUserLoggedIn && (
-                    <button className="add-to-cart" onClick={addToCart}>Add to Cart</button>
+                    <button className="b-primary" onClick={addToCart}>Add to Cart</button>
                 )}
                 {!isUserLoggedIn && (
                     <a href="/login">
-                        <button className="add-to-cart">Log in to Add to Cart</button>
+                        <button className="b-primary">Log in to Add to Cart</button>
                     </a>
                 )}
                 {isUserLoggedIn && isAdmin && (
                     <AdminBox>
                         <a href={window.location.href.split("?")[0] + "/edit"}>
-                            <button className="add-to-cart">Edit product page</button>
+                            <button className="b-secondary">Edit product page</button>
                         </a>
                     </AdminBox>
                 )}

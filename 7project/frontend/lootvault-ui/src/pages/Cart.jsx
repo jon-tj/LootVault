@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../js/AuthContext";
+import { PriceTag } from '../components/PriceTag';
 import "./Cart.css";
 
 const Cart = () => {
@@ -30,7 +31,7 @@ const Cart = () => {
     }, [isUserLoggedIn, token]);
 
     const calculateTotal = () => {
-        return cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0).toFixed(2);
+        return cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
     };
 
     return (
@@ -52,9 +53,9 @@ const Cart = () => {
                                     {cart.map((item) => (
                                         <tr key={item.id}>
                                             <td>{item.productName}</td>
-                                            <td>${item.unitPrice.toFixed(2)}</td>
+                                            <td>{PriceTag({ price: item.unitPrice, bold: false })}</td>
                                             <td>{item.quantity}</td>
-                                            <td>${(item.unitPrice * item.quantity).toFixed(2)}</td>
+                                            <td>{PriceTag({ price: item.unitPrice * item.quantity, bold: false })}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -63,7 +64,7 @@ const Cart = () => {
                                         <td colSpan="3" className="grand-total-label">
                                             Grand Total:
                                         </td>
-                                        <td className="grand-total-value">${calculateTotal()}</td>
+                                        <td className="grand-total-value">{PriceTag({ price: calculateTotal() })}</td>
                                     </tr>
                                 </tfoot>
                             </table>

@@ -37,14 +37,6 @@
     border-top: 2px solid #ccc;
 }
 
-.grand-total-label {
-    text-align: right;
-}
-
-.grand-total-value {
-    color: #e63946;
-}
-
 .empty-cart {
     text-align: center;
     font-size: 1.2rem;
