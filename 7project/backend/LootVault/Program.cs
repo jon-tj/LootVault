@@ -1,8 +1,6 @@
 using LootVault.Data;
 using LootVault.Services;
-using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using LootVault.Model;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -10,19 +8,18 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Net.Http.Headers;
 using Prometheus;
-using Microsoft.AspNetCore.Routing;
-using Npgsql;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Npgsql.Internal;
+using Stripe;
 
+#region Setup Stripe
 
 var builder = WebApplication.CreateBuilder(args);
 
-/*
-----------------------------------------------------
-====        Mail setup - Mailgun, Gmail         ====
-----------------------------------------------------
-*/
+StripeConfiguration.ApiKey = builder.Configuration.GetValue<string>("Stripe:SecretKey");
+
+#endregion
+
+#region Setup email services - Mailgun, Gmail
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient("Mailgun", client =>
@@ -40,26 +37,17 @@ builder.Services.AddHttpClient("Mailgun", client =>
 builder.Services.AddSingleton<MailgunTransport>();
 builder.Services.AddSingleton<GmailTransport>();
 builder.Services.AddScoped<IEmailService, EmailService>();
-/*
-----------------------------------------------------
-====              End Mail setup                ====
-----------------------------------------------------
-*/
+#endregion
 
 
-builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<LootVault.Services.ProductService>();
 builder.Services.AddScoped<CampaignService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<OrderService>();
 // Add services to the container.
 builder.Services.AddControllers(); // For APIs
 
-/*
-----------------------------------------------------
-==== Database setup - either Postgres or SQLite ====
-----------------------------------------------------
-*/
-
+#region  Setup database - postgres, sqlite
 
 // Load Postgres connection details from environment variables
 string? pgHost = Environment.GetEnvironmentVariable("POSTGRES_HOST");
@@ -78,8 +66,10 @@ if (!string.IsNullOrEmpty(pgHost) && !string.IsNullOrEmpty(pgUser) && !string.Is
 
 bool usePostgres = false;
 
-if (!string.IsNullOrWhiteSpace(temp_pgConn)) {
-    try {
+if (!string.IsNullOrWhiteSpace(temp_pgConn))
+{
+    try
+    {
         Console.WriteLine("> postgresql: connection and migration test");
         var opt = new DbContextOptionsBuilder<LootContext>()
             .UseNpgsql(temp_pgConn, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3))
@@ -94,10 +84,14 @@ if (!string.IsNullOrWhiteSpace(temp_pgConn)) {
         Console.WriteLine("> postgresql succeeded (migrated).");
         pgConn = temp_pgConn;
         usePostgres = true;
-    } catch (Exception ex) {
+    }
+    catch (Exception ex)
+    {
         Console.WriteLine($"> postgresql failed: {ex.Message}");
     }
-} else {
+}
+else
+{
     Console.WriteLine("> postgresql connection details not fully provided. Falling back to SQLite.");
 }
 
@@ -106,24 +100,14 @@ builder.Services.AddDbContext<LootContext>(options =>
     if (usePostgres)
     {
         options.UseNpgsql(pgConn!, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3));
-    } else {
+    }
+    else
+    {
         options.UseSqlite(sqliteConn);
         Console.WriteLine("> using SQLite database.");
     }
 });
-
-// builder.Services.AddDbContext<LootContext>(options =>
-//     options.UseSqlite(builder.Configuration.GetConnectionString("LocalConnection")));
-
-// builder.Services.AddDbContext<ApplicationDbContext>(options =>
-//     options.UseSqlite(builder.Configuration.GetConnectionString("LocalConnection")));
-
-
-/*
-----------------------------------------------------
-====           End Database setup             ======
-----------------------------------------------------
-*/
+#endregion
 
 builder.Services.AddCors(options =>
 {
@@ -137,12 +121,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-/*
-----------------------------------------------------
-====           Identity setup                   ====
-----------------------------------------------------
-*/
-
+#region Setup Auth - Identity, JWT
 builder.Services.AddIdentity<User, IdentityRole>()
     .AddEntityFrameworkStores<LootContext>()
     .AddDefaultTokenProviders();
@@ -176,13 +155,9 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("RequireAdmin", policy => policy.RequireRole("Admin"));
 });
+#endregion
 
-/*
-----------------------------------------------------
-====         End Identity setup                ====
-----------------------------------------------------
-*/
-
+#region Setup session management - Redis
 // Configure Redis for session state management
 var redisConnection = builder.Configuration.GetConnectionString("Redis");
 
@@ -207,6 +182,7 @@ builder.Services.AddSession(options =>
     options.Cookie.HttpOnly = true; // Mitigate XSS
     options.Cookie.IsEssential = true; // Ensure cookie is always sent
 });
+#endregion
 
 var app = builder.Build();
 
@@ -219,6 +195,14 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseRouting();
+app.UseSession(); // <-- Enable saving user sessions in Redis cache
+app.UseCors();  // enable CORS so React can call APIs, must be called before auth and authorization
+app.UseAuthentication();
+app.UseAuthorization();
+
+
+#region Setup metrics - Prometheus
 app.UseMetricServer();
 app.UseHttpMetrics(options =>
 {
@@ -228,11 +212,10 @@ app.UseHttpMetrics(options =>
         ?? "unknown");
 });
 
-app.UseRouting();
-app.UseSession(); // <-- Enable saving user sessions in Redis cache
-app.UseCors();  // enable CORS so React can call APIs, must be called before auth and authorization
-app.UseAuthentication();
-app.UseAuthorization();
+// Prometheus metrics endpoint
+app.MapMetrics();
+#endregion
+
 
 
 app.MapControllers(); // MAP API controllers
@@ -252,8 +235,5 @@ using (var scope = app.Services.CreateScope())
 
 // health check
 app.MapGet("/api/health", () => Results.Ok("Healthy"));
-
-// Prometheus metrics endpoint
-app.MapMetrics();
 
 app.Run();

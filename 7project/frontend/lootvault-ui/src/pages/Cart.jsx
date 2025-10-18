@@ -1,7 +1,10 @@
 import { useContext, useEffect, useState } from "react";
+import { loadStripe } from "@stripe/stripe-js";
 import { AuthContext } from "../js/AuthContext";
 import { PriceTag } from '../components/PriceTag';
 import "./Cart.css";
+
+const stripePromise = loadStripe("pk_test_51S8K29LTYFCETkJf6ZnaFgERCsyI1773vQwdvPxjab0bVNaFkqXsXiDgpWj8YoJK94F4WZBwzwq3peuomLWJDF3f00R168Dq6h"); // Replace with your public key
 
 const Cart = () => {
     const { user, token } = useContext(AuthContext);
@@ -34,6 +37,44 @@ const Cart = () => {
         return cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
     };
 
+    const handleCheckout = async () => {
+        try {
+            const response = await fetch("/api/stripe/create-checkout-session", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    items: cart.map(item => ({
+                        productName: item.productName || "Unnamed Product",
+                        unitPrice: item.unitPrice,
+                        quantity: item.quantity,
+                    })),
+                }),
+            });
+
+            if (!response.ok) throw new Error("Failed to create checkout session");
+
+            const { sessionId } = await response.json();
+            const stripe = await stripePromise;
+
+            // Initialize the checkout session
+            const { error } = await stripe.initCheckout({
+                sessionId,
+                successUrl: `${window.location.origin}/checkout/success`,
+                cancelUrl: `${window.location.origin}/checkout/cancel`,
+            });
+
+            if (error) {
+                console.error(error);
+                alert("Failed to redirect to checkout");
+            }
+        } catch (error) {
+            console.error(error);
+            alert("Failed to create checkout session");
+        }
+    };
     return (
         <>
             {isUserLoggedIn ? (
@@ -68,10 +109,7 @@ const Cart = () => {
                                     </tr>
                                 </tfoot>
                             </table>
-                            <button
-                                className="b-primary"
-                                onClick={() => alert("Proceeding to checkout...")}
-                            >
+                            <button className="b-primary" onClick={handleCheckout}>
                                 Proceed to Checkout
                             </button>
                         </div>
