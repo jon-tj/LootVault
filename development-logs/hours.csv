@@ -15,6 +15,8 @@ Date,Name,Start,End,Tag,WorkingOn
 9.10.2025,jon-tj,12:30,14:00,Backend,Refactor
 16.10.2025,jon-tj,12:30,14:00,Frontend,Stripe testing
 18.10.2025,jon-tj,9:40,11:00,Backend,Fixing user seeding
+18.10.2025,jon-tj,11:00,11:40,Frontend,Enhance admin features
+18.10.2025,jon-tj,11:40,12:08,Review,Refactor
 
 07.09.2025,vaakir,08:15,12:00,Education & recap,React tutorial tictactoe (https://react.dev/learn/tutorial-tic-tac-toe#setup-for-the-tutorial)
 11.09.2025,vaakir,12:15,15:30,Design Document,Setting up workflows and design specs
