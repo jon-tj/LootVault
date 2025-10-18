@@ -36,22 +36,6 @@
   outline: none;
 }
 
-.auth-container button {
-  padding: 0.75rem 1rem;
-  background-color: #4b0082;
-  color: white;
-  font-size: 1rem;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.1s;
-}
-
-.auth-container button:hover {
-  background-color: #362061;
-  transform: translateY(-1px);
-}
-
 .auth-container .error {
   margin-top: 0.5rem;
   color: #ff4d4f;

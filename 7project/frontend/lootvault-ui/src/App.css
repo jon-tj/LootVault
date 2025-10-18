@@ -226,15 +226,33 @@ div.info {
   margin-bottom: 15px;
 }
 
-.add-to-cart {
-  background-color: #007bff;
+
+.b-secondary {
+  padding: 12px 25px;
+  background-color: #f4a261;
   color: #fff;
   border: none;
-  padding: 12px 20px;
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
+  font-size: 1rem;
+  transition: background-color 0.3s;
 }
 
-.add-to-cart:hover {
-  background-color: #0056b3;
+.b-secondary:hover {
+  background-color: #e07b50;
+}
+
+.b-primary {
+  padding: 12px 25px;
+  background-color: #2a9d8f;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background-color 0.3s;
+}
+
+.b-primary:hover {
+  background-color: #21867a;
 }

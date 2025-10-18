@@ -1,38 +1,90 @@
-import { useContext } from "react";
+import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../js/AuthContext";
-import { useEffect, useState } from "react";
+import "./Cart.css";
 
 const Cart = () => {
     const { user, token } = useContext(AuthContext);
-    const isUserLoggedIn = user !== null;
-    const [cart, setCart] = useState(true);
+    const isUserLoggedIn = !!user;
+    const [cart, setCart] = useState([]);
 
-    async function fetchCartContent() {
-        console.log("Fetching cart")
+    const fetchCartContent = async () => {
         if (!isUserLoggedIn) return;
-        fetch(`/api/user/cart/`, { method: "GET", headers: { Authorization: `Bearer ${token}` } })
-            .then(r => {
-                console.log(r)
-            })//.then(r=>)
-    }
+
+        try {
+            const response = await fetch("/api/user/cart/", {
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+            });
+            const data = await response.json();
+            setCart(data.cart?.lines || []);
+        } catch (error) {
+            console.error("Failed to fetch cart:", error);
+        }
+    };
 
     useEffect(() => {
         fetchCartContent();
-    });
+    }, [isUserLoggedIn, token]);
 
-    return <>
-        {isUserLoggedIn && (
-            <>
+    const calculateTotal = () => {
+        return cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0).toFixed(2);
+    };
 
-            </>
-        )}
-
-        {!isUserLoggedIn && (
-            <a href="/login">
-                <button className="add-to-cart">Log in to View Cart</button>
-            </a>
-        )}
-
-    </>
+    return (
+        <>
+            {isUserLoggedIn ? (
+                <>
+                    {cart.length > 0 ? (
+                        <div className="cart-container">
+                            <table className="cart-table">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Unit Price</th>
+                                        <th>Quantity</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {cart.map((item) => (
+                                        <tr key={item.id}>
+                                            <td>{item.productName}</td>
+                                            <td>${item.unitPrice.toFixed(2)}</td>
+                                            <td>{item.quantity}</td>
+                                            <td>${(item.unitPrice * item.quantity).toFixed(2)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colSpan="3" className="grand-total-label">
+                                            Grand Total:
+                                        </td>
+                                        <td className="grand-total-value">${calculateTotal()}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                            <button
+                                className="b-primary"
+                                onClick={() => alert("Proceeding to checkout...")}
+                            >
+                                Proceed to Checkout
+                            </button>
+                        </div>
+                    ) : (
+                        <p className="empty-cart">Your cart is empty.</p>
+                    )}
+                </>
+            ) : (
+                <a href="/login">
+                    <button className="b-primary">Log in to View Cart</button>
+                </a>
+            )}
+        </>
+    );
 };
+
 export default Cart;

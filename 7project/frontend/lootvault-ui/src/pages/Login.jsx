@@ -71,20 +71,20 @@ const Login = () => {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                 />
-                <button type="submit" id="loginButton">Login</button>
+                <button type="submit" className="b-primary" id="loginButton">Login</button>
                 {error && <p className="error">{error.error}</p>}
             </form>
 
-            <button type="button" onClick={perBobLogin} style={{ marginTop: "10px" }}>
+            <button className="b-secondary" onClick={perBobLogin} style={{ marginTop: "10px" }}>
                 Ola nordmann Login (Test)
             </button>
-            
-            <button type="button" onClick={adminLogin} style={{ marginTop: "10px" }}>
+
+            <button className="b-secondary" onClick={adminLogin} style={{ marginTop: "10px" }}>
                 Admin Login (Test)
             </button>
 
             <div className="auth-footer">
-                <p>Don't have an account?
+                <p>Don't have an account?&nbsp;
                     <Link className="auth-link" to="/register">Register</Link>
                 </p>
             </div>

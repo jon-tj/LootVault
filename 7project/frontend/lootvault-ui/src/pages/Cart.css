@@ -1,0 +1,53 @@
+.cart-container {
+    width: 90%;
+    max-width: 800px;
+    margin: 2rem auto;
+    padding: 1rem;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    background-color: #fff;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.cart-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1.5rem;
+}
+
+.cart-table th,
+.cart-table td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+.cart-table th {
+    background-color: #f5f5f5;
+    font-weight: 600;
+}
+
+.cart-table tbody tr:nth-child(even) {
+    background-color: #fafafa;
+}
+
+.cart-table tfoot td {
+    font-weight: bold;
+    padding-top: 15px;
+    border-top: 2px solid #ccc;
+}
+
+.grand-total-label {
+    text-align: right;
+}
+
+.grand-total-value {
+    color: #e63946;
+}
+
+.empty-cart {
+    text-align: center;
+    font-size: 1.2rem;
+    color: #555;
+    margin-top: 2rem;
+}
