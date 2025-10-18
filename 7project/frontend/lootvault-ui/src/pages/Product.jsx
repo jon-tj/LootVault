@@ -2,25 +2,18 @@ import { useContext } from "react";
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { AuthContext } from "../js/AuthContext";
-
+import AdminBox from "../components/AdminBox";
 
 const Product = () => {
-    const { token, logout } = useContext(AuthContext);
+    const { user, token, logout } = useContext(AuthContext);
     const { productName } = useParams(); // read from URL
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
+    const isAdmin = user?.roles.includes("Admin");
+    const isUserLoggedIn = user !== null;
 
-
-    async function addToCart(){
-        
-        let cartId = await fetch("/api/user/cart",
-            { headers: { Authorization: `Bearer ${token}` } }
-        )
-        .then(r=>r.json())
-        .then(r=>{
-            return r.id;
-        });
-        fetch(`/api/user/cart/add/${productName}`,{method:"POST", headers: { Authorization: `Bearer ${token}` } })
+    async function addToCart() {
+        fetch(`/api/user/cart/add/${productName}`, { method: "POST", headers: { Authorization: `Bearer ${token}` } })
     }
 
     useEffect(() => {
@@ -57,7 +50,21 @@ const Product = () => {
                 <h2>{product.name}</h2>
                 <p>{product.description}</p>
                 <p className="price">{product.price}<span>&nbsp;kr</span></p>
-                <button className="add-to-cart" onClick={addToCart}>Add to Cart</button>
+                {isUserLoggedIn && (
+                    <button className="add-to-cart" onClick={addToCart}>Add to Cart</button>
+                )}
+                {!isUserLoggedIn && (
+                    <a href="/login">
+                        <button className="add-to-cart">Log in to Add to Cart</button>
+                    </a>
+                )}
+                {isUserLoggedIn && isAdmin && (
+                    <AdminBox>
+                        <a href={window.location.href.split("?")[0] + "/edit"}>
+                            <button className="add-to-cart">Edit product page</button>
+                        </a>
+                    </AdminBox>
+                )}
             </div>
         </div>
     );
