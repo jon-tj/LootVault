@@ -13,7 +13,7 @@ public class StripeController : ControllerBase
             PriceData = new SessionLineItemPriceDataOptions
             {
                 UnitAmount = (long)(item.UnitPrice * 100),
-                Currency = "usd",
+                Currency = "nok",
                 ProductData = new SessionLineItemPriceDataProductDataOptions
                 {
                     Name = item.ProductName ?? "Unnamed Product"
