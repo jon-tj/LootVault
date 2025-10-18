@@ -58,6 +58,9 @@ namespace LootVault.Controllers
             _logger.LogInformation("Create called by user {User}, roles: {Roles} ..", User.Identity?.Name ?? "Anonymous", string.Join(", ", roles));
 
             var form = await Request.ReadFormAsync();
+            if (string.IsNullOrEmpty(form["name"]) || string.IsNullOrEmpty(form["description"]))
+                return BadRequest();
+
             var file = form.Files.FirstOrDefault();
 
             if (!decimal.TryParse(form["price"], out var price))
@@ -69,8 +72,8 @@ namespace LootVault.Controllers
 
             var product = new Product
             {
-                Name = form["name"],
-                Description = form["description"],
+                Name = form["name"]!,
+                Description = form["description"]!,
                 Price = price,
                 Category = category
             };
@@ -85,14 +88,19 @@ namespace LootVault.Controllers
         public async Task<IActionResult> Update(int id)
         {
             var form = await Request.ReadFormAsync();
+            if (string.IsNullOrEmpty(form["name"]) ||
+                    string.IsNullOrEmpty(form["description"]) ||
+                    string.IsNullOrEmpty(form["price"]))
+                return BadRequest();
+
             var file = form.Files.FirstOrDefault();
 
             var product = new Product
             {
                 Id = id,
-                Description = form["description"],
-                Name = form["name"],
-                Price = decimal.Parse(form["price"])
+                Description = form["description"]!,
+                Name = form["name"]!,
+                Price = decimal.Parse(form["price"]!)
             };
 
             var updated = await _products.UpdateProductAsync(product, file);

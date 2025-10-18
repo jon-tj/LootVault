@@ -5,7 +5,7 @@ import { AuthContext } from "../js/AuthContext";
 import AdminBox from "../components/AdminBox";
 
 const Product = () => {
-    const { user, token, logout } = useContext(AuthContext);
+    const { user, token } = useContext(AuthContext);
     const { productName } = useParams(); // read from URL
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);

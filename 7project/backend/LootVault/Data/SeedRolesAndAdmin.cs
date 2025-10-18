@@ -21,7 +21,8 @@ public static class SeedRolesAndAdmin
     {
         var user = await userManager.FindByEmailAsync(userRequest.Email);
         if (user is not null)
-            throw new ArgumentException($"User with email {userRequest.Email} already exists!");
+            return;
+        // throw new ArgumentException($"User with email {userRequest.Email} already exists!");
 
         user = new User { UserName = userRequest.Email, Email = userRequest.Email };
         var result = await userManager.CreateAsync(user, userRequest.Password);

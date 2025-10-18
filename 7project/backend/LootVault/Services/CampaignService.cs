@@ -31,19 +31,19 @@ public class CampaignService
         if (!string.IsNullOrEmpty(category))
         {
             category = category.ToLower();
-            query = query.Where(p => p.Product.Category.ToString().ToLower()==category);
+            query = query.Where(p => p.Product!.Category.ToString().ToLower() == category);
         }
 
         if (!string.IsNullOrEmpty(name))
         {
             var normalizedName = name.Replace(" ", "-").ToLower();
-            query = query.Where(p => p.Product.Name.Replace(" ", "-").ToLower() == normalizedName);
+            query = query.Where(p => p.Product!.Name.Replace(" ", "-").ToLower() == normalizedName);
         }
 
         return query
             .Select(p => new CampaignDto
             {
-                Name = p.Product.Name,
+                Name = p.Product!.Name,
                 Id = p.Product.Id,
                 OriginalPrice = p.OriginalPrice,
                 DiscountedPrice = p.DiscountedPrice,

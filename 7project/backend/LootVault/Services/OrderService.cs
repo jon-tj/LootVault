@@ -24,10 +24,10 @@ public class OrderService
         await _context.SaveChangesAsync();
         return o.Id;
     }
-    public async Task<int> CreateCart(string userId)
+    public async Task<Order?> CreateCart(string userId)
     {
         var user = await _context.User.Where(u => u.Id == userId).FirstOrDefaultAsync();
-        if (user is null) return -1;
+        if (user is null) return null;
 
         var o = new Order(userId, OrderStatus.CartLike);
         _context.Orders.Add(o);
@@ -36,7 +36,7 @@ public class OrderService
         user.CartId = o.Id;
         await _context.SaveChangesAsync();
         _logger.LogInformation("Created cart for user " + userId + " with id " + o.Id + ". User has now cart id " + user.CartId);
-        return o.Id;
+        return o;
     }
 
     public async Task<Result> AddToCart(int cartId, string productName)
@@ -47,14 +47,14 @@ public class OrderService
         var product = _productService.GetProducts(name: productName).FirstOrDefault();
         if (product is null) return Result.Failure("Product not available");
 
-        cart.OrderLines.Add(new OrderLine()
+        cart.Lines.Add(new OrderLine()
         {
             ProductId = product.Id,
             ProductName = product.Name,
             UnitPrice = product.Price,
             Quantity = 1
         });
-        
+
         await _context.SaveChangesAsync();
 
         return Result.Success($"Added {productName} to cart");

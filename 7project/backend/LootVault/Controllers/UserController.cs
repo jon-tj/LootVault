@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using LootVault.Services;
 using Microsoft.AspNetCore.Authorization;
+using LootVault.Model;
 
 namespace LootVault.Controllers
 {
@@ -34,10 +35,22 @@ namespace LootVault.Controllers
             if (res == null)
                 return NotFound("User not found.");
 
-            if (res.Cart is null)
-                await _orderService.CreateCart(userId);
+            var cart = res.Cart;
 
-            return Ok(res.Cart);
+            if (cart is null)
+                cart = await _orderService.CreateCart(userId);
+
+            return Ok(new GetCartResponse()
+            {
+                Cart = cart!,
+                CreatedByRequest = true
+            });
+        }
+        public record GetCartResponse
+        {
+            public required Order Cart;
+            public bool CreatedByRequest;
+
         }
 
         [Authorize]

@@ -14,15 +14,15 @@ public enum OrderStatus
 // reusing the logic for orders as the carts :)
 public class Order : BaseEntity
 {
-    public DateTime OrderDate { get; set; }
-    public List<OrderLine> OrderLines { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public List<OrderLine> Lines { get; set; }
     public OrderStatus Status { get; set; }
     public string UserId { get; set; }
 
     public Order(string userId, OrderStatus status = OrderStatus.PaymentPending)
     {
-        OrderDate = DateTime.Now;
-        OrderLines = new();
+        CreatedAt = DateTime.Now;
+        Lines = new();
         Status = status;
         UserId = userId;
     }

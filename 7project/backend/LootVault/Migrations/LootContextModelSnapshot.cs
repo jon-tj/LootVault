@@ -54,7 +54,7 @@ namespace LootVault.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTime>("OrderDate")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Status")
@@ -363,7 +363,7 @@ namespace LootVault.Migrations
             modelBuilder.Entity("LootVault.Model.OrderLine", b =>
                 {
                     b.HasOne("LootVault.Model.Order", null)
-                        .WithMany("OrderLines")
+                        .WithMany("Lines")
                         .HasForeignKey("OrderId");
                 });
 
@@ -429,7 +429,7 @@ namespace LootVault.Migrations
 
             modelBuilder.Entity("LootVault.Model.Order", b =>
                 {
-                    b.Navigation("OrderLines");
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }
