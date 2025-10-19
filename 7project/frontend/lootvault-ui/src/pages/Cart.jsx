@@ -28,7 +28,15 @@ const Cart = () => {
                 },
             });
             const data = await response.json();
-            setCart(data.cart?.lines || []);
+            setShipping({
+                shippingName: data.cart?.shippingName ?? "",
+                shippingStreet: data.cart?.shippingStreet ?? "",
+                shippingHouseNumber: data.cart?.shippingHouseNumber ?? "",
+                shippingLetter: data.cart?.shippingLetter ?? "",
+                shippingRegion: data.cart?.shippingCountry ?? "",
+                shippingCountry: data.cart?.shippingCountry ?? "",
+            });
+            setCart(data.cart?.lines ?? []);
         } catch (error) {
             console.error("Failed to fetch cart:", error);
         }
@@ -196,7 +204,7 @@ const Cart = () => {
                                         <td colSpan="3" className="grand-total-label">
                                             Grand Total:
                                         </td>
-                                        <td className="grand-total-value">
+                                        <td colSpan="2" className="grand-total-value">
                                             {PriceTag({ price: calculateTotal() })}
                                         </td>
                                     </tr>
