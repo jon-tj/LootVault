@@ -15,9 +15,9 @@ public sealed class GmailTransport : IEmailTransport
         _logger = logger;
     }
 
-    private string? Username => _config["Gmail:Username"];
-    private string? Password => _config["Gmail:Password"];
-    private string? FromName => _config["Email:FromName"] ?? "LootVault";
+    private string? Username => Environment.GetEnvironmentVariable("GMAIL_USERNAME") ?? _config["Gmail:Username"];
+    private string? Password => Environment.GetEnvironmentVariable("GMAIL_PASSWORD") ?? _config["Gmail:Password"];
+    private string? FromName => Environment.GetEnvironmentVariable("FROM_EMAIL") ?? _config["Email:FromName"] ?? "LootVault";
 
     public string Name => "Gmail";
 

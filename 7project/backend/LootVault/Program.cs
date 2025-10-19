@@ -15,7 +15,7 @@ using Stripe;
 
 var builder = WebApplication.CreateBuilder(args);
 
-StripeConfiguration.ApiKey = builder.Configuration.GetValue<string>("Stripe:SecretKey");
+StripeConfiguration.ApiKey = Environment.GetEnvironmentVariable("STRIPE_SECRET_KEY") ?? builder.Configuration.GetValue<string>("Stripe:SecretKey");
 
 #endregion
 
@@ -25,9 +25,9 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient("Mailgun", client =>
 {
     // Grab values from the configuration
-    var apiKey = builder.Configuration.GetValue<string>("Mailgun:ApiKey");
+    var apiKey = Environment.GetEnvironmentVariable("MAILGUN_API_KEY") ?? builder.Configuration.GetValue<string>("Mailgun:ApiKey");
     var base64Auth = Convert.ToBase64String(Encoding.ASCII.GetBytes($"api:{apiKey}"));
-    var domain = builder.Configuration.GetValue<string>("Mailgun:Domain");
+    var domain = Environment.GetEnvironmentVariable("MAILGUN_DOMAIN") ?? builder.Configuration.GetValue<string>("Mailgun:Domain");
 
     // Set default values on the HttpClient
     if (!string.IsNullOrWhiteSpace(domain) && !domain.StartsWith("change_me")) client.BaseAddress = new Uri($"https://api.mailgun.net/v3/{domain}/messages");
@@ -100,7 +100,7 @@ builder.Services.AddIdentity<User, IdentityRole>()
     .AddDefaultTokenProviders();
 
 
-var jwtKey = builder.Configuration.GetValue<string>("Jwt:Key") ?? "supersecretkey_for_dev_only_replace_in_prod_bro_bro";
+var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET") ?? builder.Configuration.GetValue<string>("Jwt:Key") ?? "supersecretkey_for_dev_only_replace_in_prod_bro_bro";
 var jwtIssuer = builder.Configuration.GetValue<string>("Jwt:Issuer");
 var jwtAudience = builder.Configuration.GetValue<string>("Jwt:Audience");
 

@@ -11,7 +11,7 @@ public sealed class EmailService : IEmailService
     private readonly IEmailTransport _primary; // Mailgun
     private readonly IEmailTransport _secondary; // Gmail
 
-    private string FromName => _config.GetValue<string>("Email:FromName") ?? "LootVault";
+    private string FromName => Environment.GetEnvironmentVariable("FROM_EMAIL") ?? _config.GetValue<string>("Email:FromName") ?? "LootVault";
 
     public EmailService(
         IHttpClientFactory httpClientFactory,
