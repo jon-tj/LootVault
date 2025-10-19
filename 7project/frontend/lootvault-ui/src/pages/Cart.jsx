@@ -214,7 +214,7 @@ const Cart = () => {
                             <h3>Shipping Details</h3>
                             <form className="shipping-form">
                                 <label>
-                                    Name*:
+                                    Name<span style={{ color: "red" }}>*</span>
                                     <input
                                         type="text"
                                         name="shippingName"
@@ -224,7 +224,7 @@ const Cart = () => {
                                     />
                                 </label>
                                 <label>
-                                    Street*:
+                                    Street<span style={{ color: "red" }}>*</span>
                                     <input
                                         type="text"
                                         name="shippingStreet"
@@ -234,7 +234,7 @@ const Cart = () => {
                                     />
                                 </label>
                                 <label>
-                                    House Number*:
+                                    House Number<span style={{ color: "red" }}>*</span>
                                     <input
                                         type="text"
                                         name="shippingHouseNumber"
@@ -244,7 +244,7 @@ const Cart = () => {
                                     />
                                 </label>
                                 <label>
-                                    Letter:
+                                    Letter
                                     <input
                                         type="text"
                                         name="shippingLetter"
@@ -253,7 +253,7 @@ const Cart = () => {
                                     />
                                 </label>
                                 <label>
-                                    Region*:
+                                    Region<span style={{ color: "red" }}>*</span>
                                     <input
                                         type="text"
                                         name="shippingRegion"
@@ -263,7 +263,7 @@ const Cart = () => {
                                     />
                                 </label>
                                 <label>
-                                    Country*:
+                                    Country<span style={{ color: "red" }}>*</span>
                                     <input
                                         type="text"
                                         name="shippingCountry"
