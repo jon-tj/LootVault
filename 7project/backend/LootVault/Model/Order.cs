@@ -16,7 +16,7 @@ public enum OrderStatus
 // reusing the logic for orders as the carts :)
 public class Order : BaseEntity
 {
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? ReceivedAt { get; set; } = null;
     public List<OrderLine> Lines { get; set; }
     public OrderStatus Status { get; set; }
@@ -31,7 +31,7 @@ public class Order : BaseEntity
 
     public Order(string userId, OrderStatus status = OrderStatus.CartLike)
     {
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
         Lines = new();
         Status = status;
         UserId = userId;

@@ -19,10 +19,10 @@ public class OrderService
     }
     public async Task<Order[]> GetOrdersByUser(string userId)
     {
-        return _context.Orders
+        return await _context.Orders
         .Where(o => o.UserId == userId)
         .Include(o => o.Lines)
-        .ToArray();
+        .ToArrayAsync();
     }
     public async Task<int> CreateNewOrder(string userId)
     {
@@ -86,7 +86,7 @@ public class OrderService
             return false;
 
         if (cart.Status == OrderStatus.CartLike)
-            cart.ReceivedAt = DateTime.Now;
+            cart.ReceivedAt = DateTime.UtcNow;
 
         cart.Status = newStatus;
 

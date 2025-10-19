@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using LootVault.Model;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using System.Reflection.Metadata;
 
 
 namespace LootVault.Data;
@@ -29,6 +30,8 @@ public class LootContext : IdentityDbContext<User>
             entity.Property(p => p.Description)
                   .IsRequired()
                   .HasMaxLength(300);
+            entity.Property(p => p.Price)
+                  .HasColumnType("numeric(18,2)");
         });
 
         modelBuilder.Entity<Order>()
@@ -36,6 +39,33 @@ public class LootContext : IdentityDbContext<User>
             .WithOne(l => l.Order)
             .HasForeignKey(l => l.OrderId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Order>()
+            .Property(o => o.CreatedAt)
+            .HasColumnType("timestamp with time zone");
+
+        modelBuilder.Entity<Order>()
+            .Property(o => o.ReceivedAt)
+            .HasColumnType("timestamp with time zone");
+
+        modelBuilder.Entity<OrderLine>()
+            .Property(l => l.UnitPrice)
+            .HasColumnType("numeric(18,2)");
+
+        modelBuilder.Entity<Campaign>(entity =>
+        {
+            entity.Property(c => c.OriginalPrice)
+                  .HasColumnType("numeric(18,2)");
+            entity.Property(c => c.DiscountedPrice)
+                  .HasColumnType("numeric(18,2)");
+        });
+
+        modelBuilder.Entity<User>()
+            .HasOne(u => u.Cart)
+            .WithMany()
+            .HasForeignKey(u => u.CartId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Seed data
         modelBuilder.Entity<Product>().HasData(

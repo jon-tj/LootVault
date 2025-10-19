@@ -57,52 +57,25 @@ string? pgPass = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD");
 string? pgDb = !builder.Environment.IsDevelopment() ? Environment.GetEnvironmentVariable("POSTGRES_DB") : Environment.GetEnvironmentVariable("POSTGRES_DEV_DB");
 // -----------------------------------------------------------
 
-string? sqliteConn = builder.Configuration.GetConnectionString("LocalConnection") ?? "Data Source=data.db";
+string sqliteConn = builder.Configuration.GetConnectionString("LocalConnection") ?? "Data Source=data.db";
 
-string? temp_pgConn = null;
-string? pgConn = null;
+bool usePostgres = !string.IsNullOrEmpty(pgHost) && !string.IsNullOrEmpty(pgUser) && !string.IsNullOrEmpty(pgPass) && !string.IsNullOrEmpty(pgDb);
 
-if (!string.IsNullOrEmpty(pgHost) && !string.IsNullOrEmpty(pgUser) && !string.IsNullOrEmpty(pgPass) && !string.IsNullOrEmpty(pgDb)) temp_pgConn = $"Host={pgHost};Port={pgPort ?? "5432"};Database={pgDb};Username={pgUser};Password={pgPass}";
+string? pgConn = usePostgres ? $"Host={pgHost};Port={pgPort ?? "5432"};Database={pgDb};Username={pgUser};Password={pgPass}" : null;
 
-bool usePostgres = false;
-
-if (!string.IsNullOrWhiteSpace(temp_pgConn))
-{
-    try
-    {
-        Console.WriteLine("> postgresql: connection and migration test");
-        var opt = new DbContextOptionsBuilder<LootContext>()
-            .UseNpgsql(temp_pgConn, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3))
-            .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
-            .Options;
-
-        using var testCtx = new LootContext(opt);
-
-        // this will connect and apply any migrations
-        testCtx.Database.Migrate();
-
-        Console.WriteLine("> postgresql succeeded (migrated).");
-        pgConn = temp_pgConn;
-        usePostgres = true;
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine($"> postgresql failed: {ex.Message}");
-    }
-}
-else
-{
+if (usePostgres) {
+    Console.WriteLine("> postgresql connection details provided.");
+} else {
     Console.WriteLine("> postgresql connection details not fully provided. Falling back to SQLite.");
 }
 
 builder.Services.AddDbContext<LootContext>(options =>
 {
-    if (usePostgres)
-    {
-        options.UseNpgsql(pgConn!, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3));
-    }
-    else
-    {
+    if (usePostgres) {
+        options.UseNpgsql(pgConn!, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3))
+            .EnableDetailedErrors()
+            .EnableSensitiveDataLogging(); // only in dev
+    } else {
         options.UseSqlite(sqliteConn);
         Console.WriteLine("> using SQLite database.");
     }
@@ -216,17 +189,47 @@ app.UseHttpMetrics(options =>
 app.MapMetrics();
 #endregion
 
-
-
 app.MapControllers(); // MAP API controllers
 
-// Seed roles and admin
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
+var autoMigrate = (Environment.GetEnvironmentVariable("AUTO_MIGRATE") ?? "0") == "1";
 
-    await SeedRolesAndAdmin.Initialize(services);
-}
+// Seed roles and admin
+// using (var scope = app.Services.CreateScope())
+// {
+//     var services = scope.ServiceProvider;
+
+//     await SeedRolesAndAdmin.Initialize(services);
+// }
+
+_ = Task.Run(async () =>
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<LootContext>();
+
+    try {
+        if (autoMigrate)
+        {
+            Console.WriteLine("Applying database migrations...");
+            await db.Database.MigrateAsync();
+            Console.WriteLine("Database migrations applied successfully.");
+        } else {
+            await db.Database.EnsureCreatedAsync();
+            Console.WriteLine("Database ensured created.");
+        }
+
+        if (await db.Database.CanConnectAsync())
+        {
+            await SeedRolesAndAdmin.Initialize(scope.ServiceProvider);
+            Console.WriteLine("Seeded roles and admin user.");
+        } else {
+            Console.WriteLine("Unable to connect to the database. Skipping seeding.");
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"An error occurred while migrating the database: {ex.Message}");
+    }
+});
 
 // Not sure if we need this exactly.
 // app.MapStaticAssets();
