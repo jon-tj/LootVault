@@ -22,6 +22,13 @@ public class Order : BaseEntity
     public OrderStatus Status { get; set; }
     public string UserId { get; set; }
 
+    public string ShippingName { get; set; } = string.Empty;
+    public string ShippingStreet { get; set; } = string.Empty;
+    public string ShippingHouseNumber { get; set; } = string.Empty;
+    public string ShippingLetter { get; set; } = string.Empty;
+    public string ShippingRegion { get; set; } = string.Empty;
+    public string ShippingCountry { get; set; } = string.Empty;
+
     public Order(string userId, OrderStatus status = OrderStatus.CartLike)
     {
         CreatedAt = DateTime.Now;
@@ -30,6 +37,7 @@ public class Order : BaseEntity
         UserId = userId;
     }
 }
+
 
 public class OrderLine : BaseEntity
 {

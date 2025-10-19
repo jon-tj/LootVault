@@ -94,4 +94,22 @@ public class OrderService
 
         return true;
     }
+
+    internal async Task UpdateOrder(Order o1)
+    {
+        var o2 = _context.Orders.Include(o => o.Lines).Single(o => o.Id == o1.Id);
+        if (o2 is null) return;
+        o2.CreatedAt = o1.CreatedAt;
+        o2.Lines = o1.Lines;
+        o2.ReceivedAt = o1.ReceivedAt;
+        o2.ShippingCountry = o1.ShippingCountry;
+        o2.ShippingName = o1.ShippingName;
+        o2.ShippingLetter = o1.ShippingLetter;
+        o2.ShippingRegion = o1.ShippingRegion;
+        o2.ShippingStreet = o1.ShippingStreet;
+        o2.Status = o1.Status;
+        o2.UserId = o1.UserId;
+
+        await _context.SaveChangesAsync();
+    }
 }
