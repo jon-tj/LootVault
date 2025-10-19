@@ -7,6 +7,14 @@ const Cart = () => {
     const { user, token } = useContext(AuthContext);
     const isUserLoggedIn = !!user;
     const [cart, setCart] = useState([]);
+    const [shipping, setShipping] = useState({
+        shippingName: "",
+        shippingStreet: "",
+        shippingHouseNumber: "",
+        shippingLetter: "",
+        shippingRegion: "",
+        shippingCountry: "",
+    });
 
     const fetchCartContent = async () => {
         if (!isUserLoggedIn) return;
@@ -37,11 +45,10 @@ const Cart = () => {
         );
     };
 
-    const debounceTimers = useRef({}); // timers per item
-    const pendingDeltas = useRef({}); // accumulated deltas per item
+    const debounceTimers = useRef({});
+    const pendingDeltas = useRef({});
 
     const updateItemQuantity = (orderLineId, deltaQuantity) => {
-        // Update UI immediately
         setCart((prevCart) =>
             prevCart
                 .map((item) =>
@@ -54,20 +61,15 @@ const Cart = () => {
                 .filter(Boolean)
         );
 
-        // Accumulate delta for this item
         pendingDeltas.current[orderLineId] =
             (pendingDeltas.current[orderLineId] || 0) + deltaQuantity;
 
-        // Clear previous timer if exists
         if (debounceTimers.current[orderLineId]) {
             clearTimeout(debounceTimers.current[orderLineId]);
         }
 
-        // Set new debounce timer
         debounceTimers.current[orderLineId] = setTimeout(async () => {
             const totalDelta = pendingDeltas.current[orderLineId];
-
-            // reset pending delta
             pendingDeltas.current[orderLineId] = 0;
 
             try {
@@ -80,9 +82,7 @@ const Cart = () => {
                     body: JSON.stringify({ orderLineId, deltaQuantity: totalDelta }),
                 });
 
-                if (!response.ok) {
-                    throw new Error("Failed to update item quantity.");
-                }
+                if (!response.ok) throw new Error("Failed to update item quantity.");
 
                 const updatedItem = await response.json();
 
@@ -99,13 +99,23 @@ const Cart = () => {
                 );
             } catch (error) {
                 console.error(error);
-                alert("Failed to update item quantity."); // or toast
+                alert("Failed to update item quantity.");
             }
-        }, 300); // debounce delay
+        }, 300);
     };
 
+    const handleShippingChange = (e) => {
+        const { name, value } = e.target;
+        setShipping((prev) => ({ ...prev, [name]: value }));
+    };
 
     const handleCheckout = async () => {
+        // Validate required fields
+        if (!shipping.shippingName || !shipping.shippingStreet || !shipping.shippingHouseNumber || !shipping.shippingRegion || !shipping.shippingCountry) {
+            alert("Please fill out all required shipping fields.");
+            return;
+        }
+
         try {
             const response = await fetch("/api/stripe/create-checkout-session", {
                 method: "POST",
@@ -119,16 +129,16 @@ const Cart = () => {
                         unitPrice: item.unitPrice,
                         quantity: item.quantity,
                     })),
+                    ...shipping,
                     successUrl: window.location.origin + "/success",
                     cancelUrl: window.location.origin + "/cancel",
                 }),
             });
 
-            if (!response.ok)
-                throw new Error("Failed to create checkout session");
+            if (!response.ok) throw new Error("Failed to create checkout session");
 
             const data = await response.json();
-            window.location.href = data.url; // redirect user to Stripe Checkout
+            window.location.href = data.url;
         } catch (error) {
             console.error(error);
             alert("Failed to create checkout session");
@@ -141,6 +151,7 @@ const Cart = () => {
                 <>
                     {cart.length > 0 ? (
                         <div className="cart-container">
+                            <h3>Cart</h3>
                             <table className="cart-table">
                                 <thead>
                                     <tr>
@@ -191,6 +202,70 @@ const Cart = () => {
                                     </tr>
                                 </tfoot>
                             </table>
+
+                            <h3>Shipping Details</h3>
+                            <form className="shipping-form">
+                                <label>
+                                    Name*:
+                                    <input
+                                        type="text"
+                                        name="shippingName"
+                                        value={shipping.shippingName}
+                                        onChange={handleShippingChange}
+                                        required
+                                    />
+                                </label>
+                                <label>
+                                    Street*:
+                                    <input
+                                        type="text"
+                                        name="shippingStreet"
+                                        value={shipping.shippingStreet}
+                                        onChange={handleShippingChange}
+                                        required
+                                    />
+                                </label>
+                                <label>
+                                    House Number*:
+                                    <input
+                                        type="text"
+                                        name="shippingHouseNumber"
+                                        value={shipping.shippingHouseNumber}
+                                        onChange={handleShippingChange}
+                                        required
+                                    />
+                                </label>
+                                <label>
+                                    Letter:
+                                    <input
+                                        type="text"
+                                        name="shippingLetter"
+                                        value={shipping.shippingLetter}
+                                        onChange={handleShippingChange}
+                                    />
+                                </label>
+                                <label>
+                                    Region*:
+                                    <input
+                                        type="text"
+                                        name="shippingRegion"
+                                        value={shipping.shippingRegion}
+                                        onChange={handleShippingChange}
+                                        required
+                                    />
+                                </label>
+                                <label>
+                                    Country*:
+                                    <input
+                                        type="text"
+                                        name="shippingCountry"
+                                        value={shipping.shippingCountry}
+                                        onChange={handleShippingChange}
+                                        required
+                                    />
+                                </label>
+                            </form>
+
                             <button className="b-primary" onClick={handleCheckout}>
                                 Proceed to Checkout
                             </button>
@@ -203,7 +278,8 @@ const Cart = () => {
                 <a href="/login">
                     <button className="b-primary">Log in to View Cart</button>
                 </a>
-            )}
+            )
+            }
         </>
     );
 };

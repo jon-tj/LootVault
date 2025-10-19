@@ -43,3 +43,35 @@
     color: #555;
     margin-top: 2rem;
 }
+
+.shipping-form {
+    display: grid;
+    grid-template-columns: 0.5fr 0.5fr;
+    margin-bottom: 1em;
+}
+
+.shipping-form label {
+    display: inline-block;
+    padding: 0.5em;
+    background-color: #eee;
+    margin: 0.5em;
+    border-radius: 5px;
+}
+
+.shipping-form label input {
+    float: right;
+    outline: none;
+    border: 1px solid #999;
+    padding: 0.5em;
+    border-radius: 10px;
+    transition: border 0.2s;
+}
+
+.shipping-form label input:hover,
+.shipping-form label input:focus {
+    float: right;
+    outline: none;
+    border: 1px solid #333;
+    padding: 0.5em;
+    border-radius: 10px;
+}
