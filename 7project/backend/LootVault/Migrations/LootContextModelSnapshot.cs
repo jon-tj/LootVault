@@ -75,7 +75,7 @@ namespace LootVault.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int?>("OrderId")
+                    b.Property<int>("OrderId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("ProductId")
@@ -362,9 +362,13 @@ namespace LootVault.Migrations
 
             modelBuilder.Entity("LootVault.Model.OrderLine", b =>
                 {
-                    b.HasOne("LootVault.Model.Order", null)
+                    b.HasOne("LootVault.Model.Order", "Order")
                         .WithMany("Lines")
-                        .HasForeignKey("OrderId");
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
                 });
 
             modelBuilder.Entity("LootVault.Model.User", b =>

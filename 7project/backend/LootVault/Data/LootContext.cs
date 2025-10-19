@@ -31,11 +31,11 @@ public class LootContext : IdentityDbContext<User>
                   .HasMaxLength(300);
         });
 
-        // modelBuilder.Entity<User>()
-        //     .HasOne(u => u.Cart)
-        //     .WithOne(o => o.User)
-        //     .HasForeignKey<User>(u => u.CartId)
-        //     .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Order>()
+            .HasMany(o => o.Lines)
+            .WithOne(l => l.Order)
+            .HasForeignKey(l => l.OrderId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // Seed data
         modelBuilder.Entity<Product>().HasData(

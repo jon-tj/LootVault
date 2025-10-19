@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace LootVault.Model;
 
 public enum OrderStatus
@@ -34,4 +36,7 @@ public class OrderLine : BaseEntity
     public string ProductName { get; set; } = "";
     public decimal UnitPrice { get; set; }
     public int Quantity { get; set; }
+    public int OrderId { get; set; } // Foreign key
+    [JsonIgnore] // <- break the cycle
+    public Order Order { get; set; } = null!;
 }
