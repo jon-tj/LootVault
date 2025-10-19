@@ -59,4 +59,17 @@ public class OrderService
 
         return Result.Success($"Added {productName} to cart");
     }
+
+    public async Task<Result> UpdateCartLine(int cartId, int orderLineId, int deltaQuantity)
+    {
+        var cart = _context.Orders.Include(o => o.Lines).Single(o => o.Id == cartId);
+        var orderline = cart.Lines.Single(l => l.Id == orderLineId);
+        orderline.Quantity += deltaQuantity;
+        if (orderline.Quantity <= 0)
+            cart.Lines.Remove(orderline);
+
+        await _context.SaveChangesAsync();
+
+        return Result.Success($"Updated quantity");
+    }
 }

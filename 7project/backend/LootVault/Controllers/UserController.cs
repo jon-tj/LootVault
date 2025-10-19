@@ -80,4 +80,33 @@ public class UserController : ControllerBase
         await _orderService.AddToCart(res.CartId.Value, productName);
         return Ok("Product added to cart.");
     }
+
+    [Authorize]
+    [HttpPost("cart/updateAmount")]
+    public async Task<IActionResult> UpdateAmount([FromBody] UpdateAmountRequest request)
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("User ID not found in token.");
+
+        var res = await _userService.GetUserById(userId);
+        if (res == null)
+            return NotFound("User not found.");
+
+        if (res.Cart is null)
+            return BadRequest("Cart not found");
+
+        var res1 = await _orderService.UpdateCartLine(res.Cart.Id, request.OrderLineId, request.DeltaQuantity);
+
+        if (!res1.isSuccess)
+            return BadRequest("Quantity failed to update");
+
+        return Ok("Quantity updated");
+    }
+}
+
+public record UpdateAmountRequest
+{
+    public int OrderLineId { get; set; }
+    public int DeltaQuantity { get; set; }
 }
