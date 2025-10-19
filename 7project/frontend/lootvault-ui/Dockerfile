@@ -1,7 +1,8 @@
 FROM node:20.12.2-alpine AS build
 WORKDIR /app
 COPY package*.json ./
-RUN apk update && apk upgrade && npm ci
+# Since npm ci had some issues, using npm install instead (note: this is little slower)
+RUN apk update && apk upgrade && npm install
 COPY . .
 RUN npm run build
 
@@ -13,5 +14,3 @@ COPY --from=build /app/build /usr/share/caddy
 COPY Caddyfile /etc/caddy/Caddyfile
 
 EXPOSE 80
-
-# HEALTHCHECK CMD wget -qO- http://localhost/health || exit 1
