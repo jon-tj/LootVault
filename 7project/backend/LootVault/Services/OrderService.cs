@@ -60,7 +60,7 @@ public class OrderService
         return Result.Success($"Added {productName} to cart");
     }
 
-    public async Task<Result> UpdateCartLine(int cartId, int orderLineId, int deltaQuantity)
+    public async Task<int> UpdateCartLine(int cartId, int orderLineId, int deltaQuantity)
     {
         var cart = _context.Orders.Include(o => o.Lines).Single(o => o.Id == cartId);
         var orderline = cart.Lines.Single(l => l.Id == orderLineId);
@@ -70,6 +70,6 @@ public class OrderService
 
         await _context.SaveChangesAsync();
 
-        return Result.Success($"Updated quantity");
+        return orderline.Quantity;
     }
 }

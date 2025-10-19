@@ -96,15 +96,18 @@ public class UserController : ControllerBase
         if (res.Cart is null)
             return BadRequest("Cart not found");
 
-        var res1 = await _orderService.UpdateCartLine(res.Cart.Id, request.OrderLineId, request.DeltaQuantity);
+        var updatedAmount = await _orderService.UpdateCartLine(res.Cart.Id, request.OrderLineId, request.DeltaQuantity);
 
-        if (!res1.isSuccess)
-            return BadRequest("Quantity failed to update");
+        // if (!updatedAmount.isSuccess)
+        //     return BadRequest("Quantity failed to update");
 
-        return Ok("Quantity updated");
+        return Ok(new UpdateAmountResponse() { Quantity = updatedAmount });
     }
 }
-
+public record UpdateAmountResponse
+{
+    public required int Quantity { get; set; }
+}
 public record UpdateAmountRequest
 {
     public int OrderLineId { get; set; }

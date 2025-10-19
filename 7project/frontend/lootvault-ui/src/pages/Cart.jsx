@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState, useRef } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import { AuthContext } from "../js/AuthContext";
 import { PriceTag } from "../components/PriceTag";
@@ -42,28 +42,73 @@ const Cart = () => {
         );
     };
 
-    const updateItemQuantity = async (orderLineId, deltaQuantity) => {
-        try {
-            const response = await fetch(`/api/user/cart/updateAmount`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({ orderLineId, deltaQuantity }),
-            });
+    const debounceTimers = useRef({}); // timers per item
+    const pendingDeltas = useRef({}); // accumulated deltas per item
 
-            if (!response.ok) {
-                throw new Error("Failed to remove item from cart");
-            }
+    const updateItemQuantity = (orderLineId, deltaQuantity) => {
+        // Update UI immediately
+        setCart((prevCart) =>
+            prevCart
+                .map((item) =>
+                    item.id === orderLineId
+                        ? item.quantity + deltaQuantity > 0
+                            ? { ...item, quantity: item.quantity + deltaQuantity }
+                            : null
+                        : item
+                )
+                .filter(Boolean)
+        );
 
-            // Update UI immediately after successful removal
-            setCart((prevCart) => prevCart.filter((item) => item.id !== orderLineId));
-        } catch (error) {
-            console.error(error);
-            alert("Failed to remove item from cart.");
+        // Accumulate delta for this item
+        pendingDeltas.current[orderLineId] =
+            (pendingDeltas.current[orderLineId] || 0) + deltaQuantity;
+
+        // Clear previous timer if exists
+        if (debounceTimers.current[orderLineId]) {
+            clearTimeout(debounceTimers.current[orderLineId]);
         }
+
+        // Set new debounce timer
+        debounceTimers.current[orderLineId] = setTimeout(async () => {
+            const totalDelta = pendingDeltas.current[orderLineId];
+
+            // reset pending delta
+            pendingDeltas.current[orderLineId] = 0;
+
+            try {
+                const response = await fetch(`/api/user/cart/updateAmount`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({ orderLineId, deltaQuantity: totalDelta }),
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to update item quantity.");
+                }
+
+                const updatedItem = await response.json();
+
+                setCart((prevCart) =>
+                    prevCart
+                        .map((item) =>
+                            item.id === orderLineId
+                                ? updatedItem.quantity > 0
+                                    ? { ...item, quantity: updatedItem.quantity }
+                                    : null
+                                : item
+                        )
+                        .filter(Boolean)
+                );
+            } catch (error) {
+                console.error(error);
+                alert("Failed to update item quantity."); // or toast
+            }
+        }, 300); // debounce delay
     };
+
 
     const handleCheckout = async () => {
         try {
