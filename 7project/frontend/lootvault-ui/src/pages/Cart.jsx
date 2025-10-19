@@ -28,7 +28,15 @@ const Cart = () => {
                 },
             });
             const data = await response.json();
-            setCart(data.cart?.lines || []);
+            setShipping({
+                shippingName: data.cart?.shippingName ?? "",
+                shippingStreet: data.cart?.shippingStreet ?? "",
+                shippingHouseNumber: data.cart?.shippingHouseNumber ?? "",
+                shippingLetter: data.cart?.shippingLetter ?? "",
+                shippingRegion: data.cart?.shippingCountry ?? "",
+                shippingCountry: data.cart?.shippingCountry ?? "",
+            });
+            setCart(data.cart?.lines ?? []);
         } catch (error) {
             console.error("Failed to fetch cart:", error);
         }
@@ -196,7 +204,7 @@ const Cart = () => {
                                         <td colSpan="3" className="grand-total-label">
                                             Grand Total:
                                         </td>
-                                        <td className="grand-total-value">
+                                        <td colSpan="2" className="grand-total-value">
                                             {PriceTag({ price: calculateTotal() })}
                                         </td>
                                     </tr>
@@ -206,7 +214,7 @@ const Cart = () => {
                             <h3>Shipping Details</h3>
                             <form className="shipping-form">
                                 <label>
-                                    Name*:
+                                    Name<span style={{ color: "red" }}>*</span>
                                     <input
                                         type="text"
                                         name="shippingName"
@@ -216,7 +224,7 @@ const Cart = () => {
                                     />
                                 </label>
                                 <label>
-                                    Street*:
+                                    Street<span style={{ color: "red" }}>*</span>
                                     <input
                                         type="text"
                                         name="shippingStreet"
@@ -226,7 +234,7 @@ const Cart = () => {
                                     />
                                 </label>
                                 <label>
-                                    House Number*:
+                                    House Number<span style={{ color: "red" }}>*</span>
                                     <input
                                         type="text"
                                         name="shippingHouseNumber"
@@ -236,7 +244,7 @@ const Cart = () => {
                                     />
                                 </label>
                                 <label>
-                                    Letter:
+                                    Letter
                                     <input
                                         type="text"
                                         name="shippingLetter"
@@ -245,7 +253,7 @@ const Cart = () => {
                                     />
                                 </label>
                                 <label>
-                                    Region*:
+                                    Region<span style={{ color: "red" }}>*</span>
                                     <input
                                         type="text"
                                         name="shippingRegion"
@@ -255,7 +263,7 @@ const Cart = () => {
                                     />
                                 </label>
                                 <label>
-                                    Country*:
+                                    Country<span style={{ color: "red" }}>*</span>
                                     <input
                                         type="text"
                                         name="shippingCountry"

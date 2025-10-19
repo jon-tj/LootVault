@@ -54,13 +54,19 @@ public class OrderService
         var product = _productService.GetProducts(name: productName).FirstOrDefault();
         if (product is null) return Result.Failure("Product not available");
 
-        cart.Lines.Add(new OrderLine()
+        // Check if product already exists in cart --> increase quantity
+        if (cart.Lines.Any(l => l.ProductId == product.Id))
+            cart.Lines.First(l => l.ProductId == product.Id).Quantity++;
+        else
         {
-            ProductId = product.Id,
-            ProductName = product.Name,
-            UnitPrice = product.Price,
-            Quantity = 1
-        });
+            cart.Lines.Add(new OrderLine()
+            {
+                ProductId = product.Id,
+                ProductName = product.Name,
+                UnitPrice = product.Price,
+                Quantity = 1
+            });
+        }
 
         await _context.SaveChangesAsync();
 
