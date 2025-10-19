@@ -11,7 +11,7 @@ const Success = () => {
         if (!isUserLoggedIn) return;
 
         try {
-            await fetch("/api/user/cart/clear", {
+            await fetch("/api/user/cart/markPending", {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -19,7 +19,7 @@ const Success = () => {
                 },
             });
         } catch (error) {
-            console.error("Failed to clear cart:", error);
+            console.error("Failed to mark cart as pending:", error);
         }
     };
 

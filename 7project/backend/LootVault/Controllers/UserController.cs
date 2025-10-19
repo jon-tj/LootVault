@@ -25,6 +25,55 @@ public class UserController : ControllerBase
         _userService = userService;
         _orderService = orderService;
     }
+    private string ObfuscateOrderId(int orderId)
+    {
+        // Generate a hash from the string
+        int hash = ("lootvault" + orderId).GetHashCode();
+
+        // Convert to unsigned to avoid negative values
+        uint unsignedHash = unchecked((uint)hash);
+
+        // Convert to 8-character hex string
+        string hex = unsignedHash.ToString("X8"); // e.g., "1A2B3C4D"
+
+        // Insert a dash in the middle
+        string result = hex.Substring(0, 4) + "-" + hex.Substring(4, 4);
+
+        return result; // e.g., "1A2B-3C4D"
+    }
+
+    [Authorize]
+    [HttpGet("orders")]
+    public async Task<IActionResult> GetOrders()
+    {
+        // Try to get the user ID from claims
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("User ID not found in token.");
+
+        var res = await _userService.GetUserById(userId);
+
+        if (res == null)
+            return NotFound("User not found.");
+
+        var orders = await _orderService.GetOrdersByUser(userId);
+        return Ok(
+            orders
+            .Where(o => o.Status != OrderStatus.CartLike)
+            .Select(o => new OrderDto()
+            {
+                Id = ObfuscateOrderId(o.Id),
+                TotalAmount = o.Lines.Sum(l => l.Quantity * l.UnitPrice),
+                OrderReceivedTime = o.ReceivedAt ?? o.CreatedAt,
+                Status = o.Status,
+                Lines = o.Lines.Select(l => new OrderLineDto()
+                {
+                    ProductName = l.ProductName,
+                    Quantity = l.Quantity
+                }).ToArray()
+            }));
+    }
 
     [Authorize]
     [HttpGet("cart")]
@@ -44,7 +93,7 @@ public class UserController : ControllerBase
         var cart = res.Cart;
         var createdByRequest = false;
 
-        if (cart is null)
+        if ((cart is null) || (cart.Status != OrderStatus.CartLike))
         {
             cart = await _orderService.CreateCart(userId);
             createdByRequest = true;
@@ -71,7 +120,7 @@ public class UserController : ControllerBase
         if (res == null)
             return NotFound("User not found.");
 
-        if (res.Cart is null)
+        if (res.Cart is null || res.Cart.Status != OrderStatus.CartLike)
             await _orderService.CreateCart(userId);
 
         if (res.CartId == null)
@@ -103,6 +152,41 @@ public class UserController : ControllerBase
 
         return Ok(new UpdateAmountResponse() { Quantity = updatedAmount });
     }
+
+    [Authorize]
+    [HttpPost("cart/markPending")]
+    public async Task<IActionResult> MarkPending()
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("User ID not found in token.");
+
+        var res = await _userService.GetUserById(userId);
+        if (res == null)
+            return NotFound("User not found.");
+
+        if (res.Cart is null)
+            return BadRequest("Cart not found");
+
+        var wasUpdateSuccessful = await _orderService.ChangeStatus(res.Cart.Id, OrderStatus.PaymentPending, OrderStatus.CartLike);
+        if (!wasUpdateSuccessful)
+            return BadRequest("User cart could not be set to payment pending");
+
+        return Ok();
+    }
+}
+public record OrderDto
+{
+    public string Id { get; set; } = string.Empty;
+    public DateTime OrderReceivedTime { get; set; }
+    public OrderStatus Status { get; set; }
+    public decimal TotalAmount { get; set; }
+    public OrderLineDto[] Lines { get; set; } = [];
+}
+public record OrderLineDto
+{
+    public int Quantity { get; set; } = 0;
+    public string ProductName { get; set; } = string.Empty;
 }
 public record UpdateAmountResponse
 {

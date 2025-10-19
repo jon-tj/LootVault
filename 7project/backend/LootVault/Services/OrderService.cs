@@ -17,9 +17,16 @@ public class OrderService
         _context = context;
         _productService = productService;
     }
+    public async Task<Order[]> GetOrdersByUser(string userId)
+    {
+        return _context.Orders
+        .Where(o => o.UserId == userId)
+        .Include(o => o.Lines)
+        .ToArray();
+    }
     public async Task<int> CreateNewOrder(string userId)
     {
-        var o = new Order(userId, OrderStatus.PaymentPending);
+        var o = new Order(userId, OrderStatus.CartLike);
         _context.Orders.Add(o);
         await _context.SaveChangesAsync();
         return o.Id;
@@ -71,5 +78,20 @@ public class OrderService
         await _context.SaveChangesAsync();
 
         return orderline.Quantity;
+    }
+    public async Task<bool> ChangeStatus(int cartId, OrderStatus newStatus, OrderStatus? expectedPreviousStatus = null)
+    {
+        var cart = _context.Orders.Include(o => o.Lines).Single(o => o.Id == cartId);
+        if (expectedPreviousStatus is not null && cart.Status != expectedPreviousStatus)
+            return false;
+
+        if (cart.Status == OrderStatus.CartLike)
+            cart.ReceivedAt = DateTime.Now;
+
+        cart.Status = newStatus;
+
+        await _context.SaveChangesAsync();
+
+        return true;
     }
 }

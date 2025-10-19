@@ -17,11 +17,12 @@ public enum OrderStatus
 public class Order : BaseEntity
 {
     public DateTime CreatedAt { get; set; }
+    public DateTime? ReceivedAt { get; set; } = null;
     public List<OrderLine> Lines { get; set; }
     public OrderStatus Status { get; set; }
     public string UserId { get; set; }
 
-    public Order(string userId, OrderStatus status = OrderStatus.PaymentPending)
+    public Order(string userId, OrderStatus status = OrderStatus.CartLike)
     {
         CreatedAt = DateTime.Now;
         Lines = new();
