@@ -37,7 +37,6 @@ const Product = () => {
                 // Example API endpoint - adjust to your backend
                 const res = await fetch(`/api/products?name=${productName}`);
                 const data = await res.json();
-                console.log(data[0]);
                 setProduct(data[0]);
             } catch (err) {
                 console.error("Failed to fetch product:", err);
