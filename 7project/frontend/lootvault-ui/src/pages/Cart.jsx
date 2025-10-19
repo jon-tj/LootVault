@@ -1,12 +1,7 @@
 import { useContext, useEffect, useState, useRef } from "react";
-import { loadStripe } from "@stripe/stripe-js";
 import { AuthContext } from "../js/AuthContext";
 import { PriceTag } from "../components/PriceTag";
 import "./Cart.css";
-
-const stripePromise = loadStripe(
-    "pk_test_51S8K29LTYFCETkJf6ZnaFgERCsyI1773vQwdvPxjab0bVNaFkqXsXiDgpWj8YoJK94F4WZBwzwq3peuomLWJDF3f00R168Dq6h"
-); // Replace with your public key
 
 const Cart = () => {
     const { user, token } = useContext(AuthContext);
