@@ -1,13 +1,16 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
+import { useState,useContext,useEffect } from "react";
+import { useNavigate, Navigate, Link } from "react-router-dom";
+import { AuthContext } from "../js/AuthContext";
 
 const Register = () => {
+    const { user, isAuthenticated } = useContext(AuthContext);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirm, setConfirm] = useState("");
     const [error, setError] = useState("");
     const navigate = useNavigate();
+
+    if (isAuthenticated || user) return <Navigate to="/" replace />; // Redirect if already logged in
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -60,7 +63,7 @@ const Register = () => {
                     required
                 />
                 <button type="submit">Register</button>
-                {error && <p className="error">{error.error}</p>}
+                {typeof error === "string" ? error : error?.error ?? "Something went wrong"}
             </form>
 
             <div className="auth-footer">

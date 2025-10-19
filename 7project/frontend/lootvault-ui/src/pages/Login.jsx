@@ -1,14 +1,15 @@
 import { useContext, useState } from "react"
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, Link } from "react-router-dom";
 import { AuthContext } from "../js/AuthContext";
-import { Link } from "react-router-dom";
 
 const Login = () => {
-    const { login } = useContext(AuthContext);
+    const { login, user, isAuthenticated } = useContext(AuthContext);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
     const navigate = useNavigate();
+
+    if (isAuthenticated || user) return <Navigate to="/" replace />; // Redirect if already logged in
 
     const adminLogin = () => {
         setEmail("Admin69@lootvault.com");
@@ -72,7 +73,7 @@ const Login = () => {
                     required
                 />
                 <button type="submit" className="b-primary" id="loginButton">Login</button>
-                {error && <p className="error">{error.error}</p>}
+                {typeof error === "string" ? error : error?.error ?? "Something went wrong"}
             </form>
 
             <button className="b-secondary" onClick={perBobLogin} style={{ marginTop: "10px" }}>
