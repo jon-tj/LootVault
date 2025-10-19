@@ -242,6 +242,13 @@ div.info {
   background-color: #e07b50;
 }
 
+.b-round {
+  border-radius: 50%;
+  width: 2em;
+  height: 2em;
+  padding: 5px;
+}
+
 .b-primary {
   padding: 12px 25px;
   background-color: #2a9d8f;

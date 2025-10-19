@@ -1,10 +1,12 @@
 import { useContext, useEffect, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import { AuthContext } from "../js/AuthContext";
-import { PriceTag } from '../components/PriceTag';
+import { PriceTag } from "../components/PriceTag";
 import "./Cart.css";
 
-const stripePromise = loadStripe("pk_test_51S8K29LTYFCETkJf6ZnaFgERCsyI1773vQwdvPxjab0bVNaFkqXsXiDgpWj8YoJK94F4WZBwzwq3peuomLWJDF3f00R168Dq6h"); // Replace with your public key
+const stripePromise = loadStripe(
+    "pk_test_51S8K29LTYFCETkJf6ZnaFgERCsyI1773vQwdvPxjab0bVNaFkqXsXiDgpWj8YoJK94F4WZBwzwq3peuomLWJDF3f00R168Dq6h"
+); // Replace with your public key
 
 const Cart = () => {
     const { user, token } = useContext(AuthContext);
@@ -34,7 +36,33 @@ const Cart = () => {
     }, [isUserLoggedIn, token]);
 
     const calculateTotal = () => {
-        return cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+        return cart.reduce(
+            (sum, item) => sum + item.unitPrice * item.quantity,
+            0
+        );
+    };
+
+    const updateItemQuantity = async (orderLineId, deltaQuantity) => {
+        try {
+            const response = await fetch(`/api/user/cart/updateAmount`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ orderLineId, deltaQuantity }),
+            });
+
+            if (!response.ok) {
+                throw new Error("Failed to remove item from cart");
+            }
+
+            // Update UI immediately after successful removal
+            setCart((prevCart) => prevCart.filter((item) => item.id !== orderLineId));
+        } catch (error) {
+            console.error(error);
+            alert("Failed to remove item from cart.");
+        }
     };
 
     const handleCheckout = async () => {
@@ -46,35 +74,27 @@ const Cart = () => {
                     Authorization: `Bearer ${token}`,
                 },
                 body: JSON.stringify({
-                    items: cart.map(item => ({
+                    items: cart.map((item) => ({
                         productName: item.productName || "Unnamed Product",
                         unitPrice: item.unitPrice,
                         quantity: item.quantity,
                     })),
+                    successUrl: window.location.origin + "/success",
+                    cancelUrl: window.location.origin + "/cancel",
                 }),
             });
 
-            if (!response.ok) throw new Error("Failed to create checkout session");
+            if (!response.ok)
+                throw new Error("Failed to create checkout session");
 
-            const { sessionId } = await response.json();
-            const stripe = await stripePromise;
-
-            // Initialize the checkout session
-            const { error } = await stripe.initCheckout({
-                sessionId,
-                successUrl: `${window.location.origin}/checkout/success`,
-                cancelUrl: `${window.location.origin}/checkout/cancel`,
-            });
-
-            if (error) {
-                console.error(error);
-                alert("Failed to redirect to checkout");
-            }
+            const data = await response.json();
+            window.location.href = data.url; // redirect user to Stripe Checkout
         } catch (error) {
             console.error(error);
             alert("Failed to create checkout session");
         }
     };
+
     return (
         <>
             {isUserLoggedIn ? (
@@ -88,6 +108,7 @@ const Cart = () => {
                                         <th>Unit Price</th>
                                         <th>Quantity</th>
                                         <th>Total</th>
+                                        <th></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -96,7 +117,26 @@ const Cart = () => {
                                             <td>{item.productName}</td>
                                             <td>{PriceTag({ price: item.unitPrice, bold: false })}</td>
                                             <td>{item.quantity}</td>
-                                            <td>{PriceTag({ price: item.unitPrice * item.quantity, bold: false })}</td>
+                                            <td>
+                                                {PriceTag({
+                                                    price: item.unitPrice * item.quantity,
+                                                    bold: false,
+                                                })}
+                                            </td>
+                                            <td>
+                                                <button
+                                                    className="b-secondary b-round"
+                                                    onClick={() => updateItemQuantity(item.id, -1)}
+                                                >
+                                                    -
+                                                </button>
+                                                <button
+                                                    className="b-secondary b-round"
+                                                    onClick={() => updateItemQuantity(item.id, +1)}
+                                                >
+                                                    +
+                                                </button>
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -105,7 +145,9 @@ const Cart = () => {
                                         <td colSpan="3" className="grand-total-label">
                                             Grand Total:
                                         </td>
-                                        <td className="grand-total-value">{PriceTag({ price: calculateTotal() })}</td>
+                                        <td className="grand-total-value">
+                                            {PriceTag({ price: calculateTotal() })}
+                                        </td>
                                     </tr>
                                 </tfoot>
                             </table>
