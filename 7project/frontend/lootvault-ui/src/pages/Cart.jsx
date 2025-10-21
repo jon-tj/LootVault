@@ -218,6 +218,7 @@ const Cart = () => {
                                     <input
                                         type="text"
                                         name="shippingName"
+                                        placeholder="Hans M. K."
                                         value={shipping.shippingName}
                                         onChange={handleShippingChange}
                                         required
@@ -228,6 +229,7 @@ const Cart = () => {
                                     <input
                                         type="text"
                                         name="shippingStreet"
+                                        placeholder="Slottsplassen"
                                         value={shipping.shippingStreet}
                                         onChange={handleShippingChange}
                                         required
@@ -237,6 +239,7 @@ const Cart = () => {
                                     House Number<span style={{ color: "red" }}>*</span>
                                     <input
                                         type="text"
+                                        placeholder="1"
                                         name="shippingHouseNumber"
                                         value={shipping.shippingHouseNumber}
                                         onChange={handleShippingChange}
@@ -257,6 +260,7 @@ const Cart = () => {
                                     <input
                                         type="text"
                                         name="shippingRegion"
+                                        placeholder="Oslo"
                                         value={shipping.shippingRegion}
                                         onChange={handleShippingChange}
                                         required
@@ -267,6 +271,7 @@ const Cart = () => {
                                     <input
                                         type="text"
                                         name="shippingCountry"
+                                        placeholder="Norway"
                                         value={shipping.shippingCountry}
                                         onChange={handleShippingChange}
                                         required
