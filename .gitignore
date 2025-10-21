@@ -14,3 +14,4 @@ data.db
 LootVault.sln
 
 7project/prometheus/data/*
+7project/backend/LootVault/CardImages/Cache/*
