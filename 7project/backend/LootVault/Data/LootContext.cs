@@ -75,7 +75,7 @@ public class LootContext : IdentityDbContext<User>
 
         // Campaign for Pikachu Plushie
         modelBuilder.Entity<Campaign>().HasData(
-            new Campaign { Id = 1, ProductId = 1, OriginalPrice = 19.99m, DiscountedPrice = 14.99m }
+            new Campaign { Id = 1, ProductId = 1, OriginalPrice = 19.99m, DiscountedPrice = 14.99m, Product=null! }
         );
     }
 }
