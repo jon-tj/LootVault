@@ -32,9 +32,12 @@ namespace LootVault.Migrations
                     b.Property<int>("ProductId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ProductId1")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("ProductId1");
 
                     b.ToTable("Campaigns");
 
@@ -131,6 +134,12 @@ namespace LootVault.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("CampaignId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("CampaignPrice")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Category")
                         .HasColumnType("INTEGER");
 
@@ -159,7 +168,8 @@ namespace LootVault.Migrations
                         new
                         {
                             Id = 1,
-                            Category = 3,
+                            CampaignPrice = 0m,
+                            Category = 4,
                             Description = "A soft and cuddly Pikachu plush toy.",
                             ImageUrl = "PikachuPlushie",
                             Name = "Pikachu Plushie",
@@ -168,7 +178,8 @@ namespace LootVault.Migrations
                         new
                         {
                             Id = 2,
-                            Category = 4,
+                            CampaignPrice = 0m,
+                            Category = 5,
                             Description = "Unlock an exclusive Minecraft cape with this cheat.",
                             ImageUrl = "MinecraftCode",
                             Name = "Minecraft Cape Cheat",
@@ -377,9 +388,7 @@ namespace LootVault.Migrations
                 {
                     b.HasOne("LootVault.Model.Product", "Product")
                         .WithMany()
-                        .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("ProductId1");
 
                     b.Navigation("Product");
                 });
