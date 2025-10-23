@@ -63,7 +63,7 @@ public class OrderService
             {
                 ProductId = product.Id,
                 ProductName = product.Name,
-                UnitPrice = product.Price,
+                UnitPrice = product.DiscountedPrice ?? product.Price,
                 Quantity = 1
             });
         }
