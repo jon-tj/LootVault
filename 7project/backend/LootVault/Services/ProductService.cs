@@ -68,6 +68,7 @@ public class ProductService
                 Name = p.Name,
                 Id = p.Id,
                 Price = p.Price,
+                DiscountedPrice = p.CampaignPrice,
                 Category = p.Category,
                 Description = p.Description,
                 ImageUrl = p.ImageUrl
@@ -136,6 +137,7 @@ public record ProductDto
     public string Name { get; init; } = "";
     public int Id { get; init; }
     public decimal Price { get; init; }
+    public decimal? DiscountedPrice { get; init; } = null;
     public ProductCategory Category { get; init; }
     public string Description { get; init; } = "";
     public string ImageUrl { get; init; } = "";

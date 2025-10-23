@@ -140,7 +140,8 @@ const Home = () => {
                             <ProductCard
                                 key={i}
                                 title={p.name}
-                                price={p.price}
+                                price={p.discountedPrice}
+                                priceBeforeCampaign={p.price}
                                 href={`/product/${productNameToUrl(p.name)}`}
                                 description={p.description}
                                 img={`api/images/${p.imageUrl}.png`}
