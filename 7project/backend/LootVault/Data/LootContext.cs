@@ -69,8 +69,9 @@ public class LootContext : IdentityDbContext<User>
 
         // Seed data
         modelBuilder.Entity<Product>().HasData(
-            new Product { Id = 1, Name = "Pikachu Plushie", Price = 19.99m, CampaignPrice = 14.99m, Category = ProductCategory.Merch, Description = "A soft and cuddly Pikachu plush toy.", ImageUrl = "PikachuPlushie" },
-            new Product { Id = 2, Name = "Minecraft Cape Cheat", Price = 4.99m, Category = ProductCategory.Buffs, Description = "Unlock an exclusive Minecraft cape with this cheat.", ImageUrl = "MinecraftCode" }
+            new Product { Id = 1, Name = "Pikachu Plushie", Price = 19.99m, CampaignPrice = 14.99m, Category = ProductCategory.Merch, Description = "A soft and cuddly Pikachu plush toy. Pokemon fans will love this!", ImageUrl = "PikachuPlushie" },
+            new Product { Id = 2, Name = "Pikachu Sticker", Price = 2.99m, Category = ProductCategory.Merch, Description = "A sticker with Pikachu! If you love pokemon this is for you!", ImageUrl = "PikachuSticker" },
+            new Product { Id = 3, Name = "Minecraft Cape Cheat", Price = 4.99m, Category = ProductCategory.Buffs, Description = "Unlock an exclusive Minecraft cape with this cheat.", ImageUrl = "MinecraftCode" }
         );
 
         // Campaign for Pikachu Plushie
