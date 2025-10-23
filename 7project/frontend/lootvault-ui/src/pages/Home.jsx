@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import ProductCard from "../components/ProductCard";
 import { useSearchParams } from "react-router-dom";
+import { SearchBar } from "../components/SearchBar";
 
 const productNameToUrl = (name) => {
     return name.toLowerCase().replaceAll(" ", "-");
@@ -18,8 +19,8 @@ const Home = () => {
     const [searchTerm, setSearchTerm] = useState(nameQuery);
 
     useEffect(() => {
-        document.title = "LootVault";
-    }, []);
+        document.title = searchTerm ? "Searching for: " + searchTerm : "LootVault";
+    }, [searchTerm]);
 
     const loadResourcesFromDatabase = async () => {
         try {
@@ -57,41 +58,25 @@ const Home = () => {
     useEffect(() => {
         loadResourcesFromDatabase();
     }, [filter, nameQuery]);
-
-    // Handle search form submission
-    const handleSearch = (e) => {
-        e.preventDefault();
-
+    const handleSearch = (term) => {
         const newParams = {};
         if (filter) newParams.filter = filter;
-        if (searchTerm.trim()) newParams.name = searchTerm.trim();
+        if (term.trim()) newParams.name = term.trim();
 
         setSearchParams(newParams);
     };
 
     return (
         <section>
-            {/* Search Bar */}
-            <div className="search-bar" style={{ margin: "1rem 0" }}>
-                <form onSubmit={handleSearch}>
-                    <input
-                        type="text"
-                        placeholder="Search products or campaigns by name..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        style={{
-                            padding: "0.5rem 1rem",
-                            width: "60%",
-                            maxWidth: "400px",
-                            borderRadius: "8px",
-                            border: "1px solid #ccc",
-                            marginRight: "0.5rem"
-                        }}
-                    />
-                    <button type="submit" style={{ padding: "0.5rem 1rem" }}>
-                        Search
-                    </button>
-                </form>
+
+            <div style={{margin:"auto", width:"fit-content",marginBottom:"2em"}}>
+                <SearchBar
+                    placeholder="Search products..."
+                    value={searchTerm}
+                    onChange={setSearchTerm}
+                    onSearch={handleSearch}
+                    debouncedSearch={true}
+                />
             </div>
 
             {/* Categories */}

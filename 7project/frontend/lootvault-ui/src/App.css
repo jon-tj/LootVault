@@ -51,6 +51,7 @@
 .content {
   flex: 1;
   padding: 2rem;
+  padding-top: 0;
   max-width: 1200px;
   margin: 0 auto;
   width: 100%;
@@ -262,4 +263,8 @@ div.info {
 
 .b-primary:hover {
   background-color: #21867a;
+}
+
+h2{
+  margin-top: 0;
 }
