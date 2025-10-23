@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using LootVault.Model;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using System.Reflection.Metadata;
 
 
 namespace LootVault.Data;
@@ -12,6 +11,7 @@ public class LootContext : IdentityDbContext<User>
     public DbSet<Order> Orders { get; set; }
     public DbSet<Campaign> Campaigns { get; set; }
     public DbSet<User> User { get; set; }
+    public DbSet<ProductReview> ProductReviews { get; set; }
 
     public LootContext(DbContextOptions<LootContext> options)
         : base(options)
@@ -76,7 +76,7 @@ public class LootContext : IdentityDbContext<User>
 
         // Campaign for Pikachu Plushie
         modelBuilder.Entity<Campaign>().HasData(
-            new Campaign { Id = 1, ProductId = 1, OriginalPrice = 19.99m, DiscountedPrice = 14.99m, Product=null! }
+            new Campaign { Id = 1, ProductId = 1, OriginalPrice = 19.99m, DiscountedPrice = 14.99m, Product = null! }
         );
     }
 }

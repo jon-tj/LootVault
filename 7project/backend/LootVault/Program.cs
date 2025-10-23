@@ -77,6 +77,7 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<LootVault.Services.ProductService>();
 builder.Services.AddScoped<CampaignService>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<LootVault.Services.ReviewService>();
 builder.Services.AddScoped<OrderService>();
 // Add services to the container.
 builder.Services.AddControllers(); // For APIs
@@ -97,19 +98,25 @@ bool usePostgres = !string.IsNullOrEmpty(pgHost) && !string.IsNullOrEmpty(pgUser
 
 string? pgConn = usePostgres ? $"Host={pgHost};Port={pgPort ?? "5432"};Database={pgDb};Username={pgUser};Password={pgPass}" : null;
 
-if (usePostgres) {
+if (usePostgres)
+{
     Log.Information("> postgresql connection details provided.");
-} else {
+}
+else
+{
     Log.Warning("> postgresql connection details not fully provided. Falling back to SQLite.");
 }
 
 builder.Services.AddDbContext<LootContext>(options =>
 {
-    if (usePostgres) {
+    if (usePostgres)
+    {
         options.UseNpgsql(pgConn!, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3))
             .EnableDetailedErrors()
             .EnableSensitiveDataLogging(); // only in dev
-    } else {
+    }
+    else
+    {
         options.UseSqlite(sqliteConn);
         Log.Information("> using SQLite database.");
     }
@@ -256,13 +263,16 @@ _ = Task.Run(async () =>
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<LootContext>();
 
-    try {
+    try
+    {
         if (autoMigrate)
         {
             Log.Information("Applying database migrations...");
             await db.Database.MigrateAsync();
             Log.Information("Database migrations applied successfully.");
-        } else {
+        }
+        else
+        {
             await db.Database.EnsureCreatedAsync();
             Log.Information("Database ensured created.");
         }
@@ -271,7 +281,9 @@ _ = Task.Run(async () =>
         {
             await SeedRolesAndAdmin.Initialize(scope.ServiceProvider);
             Log.Information("Seeded roles and admin user.");
-        } else {
+        }
+        else
+        {
             Log.Warning("Unable to connect to the database. Skipping seeding.");
         }
     }

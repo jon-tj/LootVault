@@ -7,6 +7,7 @@ import { PriceTag } from '../components/PriceTag';
 import { categoryOptions } from "../services/categories";
 import ProductCard from "../components/ProductCard";
 import { productNameToUrl } from "../services/products";
+import ProductReviewContainer from "../components/ProductReviewContainer";
 
 const Product = () => {
     const { user, token } = useContext(AuthContext);
@@ -46,10 +47,10 @@ const Product = () => {
                 setProduct(data[0]);
 
                 // Fetch recommendations for this product
-                if(data[0]){
-                    const res1 = await fetch(`/api/products/recommendations/${data[0].id}`);
+                if (data[0]) {
+                    const res1 = await fetch(`/api/products/${data[0].id}/recommendations`);
                     var recommendations = await res1.json();
-                    recommendations = recommendations.filter(p=>p.id != data[0].id);
+                    recommendations = recommendations.filter(p => p.id != data[0].id);
                     setRecommendedProducts(recommendations)
                 }
             } catch (err) {
@@ -101,24 +102,33 @@ const Product = () => {
                     )}
                 </div>
             </div>
-            {!isAdmin && recommendedProducts.length > 0 && <div className="product-recommendations">
-                <h2>Recommended Products</h2>
-                <section>
-                    <ul className="product list">
-                    {recommendedProducts.map((p,i) => 
-                            <ProductCard
-                                key={i}
-                                title={p.name}
-                                price={p.discountedPrice ?? p.price}
-                                priceBeforeCampaign={p.discountedPrice ? p.discountedPrice : -1}
-                                href={`/product/${productNameToUrl(p.name)}`}
-                                description={p.description}
-                                img={`../api/images/${p.imageUrl}.png`}
-                            />
-                    )}
-                    </ul>
-                </section>
-            </div>}
+            {!isAdmin && <>
+                {recommendedProducts.length > 0 && (
+                    <div className="product-recommendations">
+                        <h2>Recommended Products</h2>
+                        <section>
+                            <ul className="product list">
+                                {recommendedProducts.map((p, i) =>
+                                    <ProductCard
+                                        key={i}
+                                        title={p.name}
+                                        price={p.discountedPrice ?? p.price}
+                                        priceBeforeCampaign={p.discountedPrice ? p.discountedPrice : -1}
+                                        href={`/product/${productNameToUrl(p.name)}`}
+                                        description={p.description}
+                                        img={`../api/images/${p.imageUrl}.png`}
+                                    />
+                                )}
+                            </ul>
+                        </section>
+                    </div>
+                )}
+                <div className="customer-reviews">
+                    <h2>Customer Reviews</h2>
+                    <ProductReviewContainer productId={product.id} isUserLoggedIn={isUserLoggedIn} />
+                </div>
+            </>
+            }
         </>
     );
 }

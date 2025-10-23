@@ -2,7 +2,6 @@ using LootVault.Services;
 using LootVault.Model;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using System.Security.Claims;
 
 namespace LootVault.Controllers
@@ -44,8 +43,8 @@ namespace LootVault.Controllers
         }
 
 
-        // GET /api/products/recommendations/{id}
-        [HttpGet("recommendations/{id}")]
+        // GET /api/products/{id}/recommendations
+        [HttpGet("{id}/recommendations")]
         public async Task<IActionResult> GetRecommendationsById(int id)
         {
             var product = await _products.GetProductByIdAsync(id);
@@ -53,7 +52,6 @@ namespace LootVault.Controllers
 
             return Ok(_products.GetProducts(product.Category.ToString(), product.Name, SearchMatchRequirement.Any));
         }
-
         // POST /api/products
         [HttpPost]
         // [AllowAnonymous] // keep anonymous for testing
