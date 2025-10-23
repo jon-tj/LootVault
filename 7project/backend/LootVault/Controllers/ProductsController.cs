@@ -101,7 +101,7 @@ namespace LootVault.Controllers
                 Description = form["description"]!,
                 Name = form["name"]!,
                 Price = decimal.Parse(form["price"]!),
-                Category = (ProductCategory)int.Parse(form["category"])
+                Category = (ProductCategory)int.Parse(form["category"]!)
             };
 
             var updated = await _products.UpdateProductAsync(product, file);

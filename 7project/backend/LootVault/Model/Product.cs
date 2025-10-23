@@ -9,6 +9,5 @@ public class Product : BaseEntity
     public string ImageUrl { get; set; } = "";
 
     // Store campaign data so we don't need to double fetch from database
-    public int? CampaignId { get; set; }
-    public decimal CampaignPrice { get; set; }
+    public decimal? CampaignPrice { get; set; }
 }
