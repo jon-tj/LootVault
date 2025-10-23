@@ -1,7 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using LootVault.Model;
 using LootVault.Data;
-using Microsoft.Extensions.Logging;
 
 namespace LootVault.Services;
 
@@ -23,7 +21,7 @@ public class ProductService
         new ProductCategoryDto("Unknown", "❓")
     };
 
-    public ProductService(LootContext context,  ILogger<ProductService> logger, IEntitySearchAlgorithm<Product> productSearch)
+    public ProductService(LootContext context, ILogger<ProductService> logger, IEntitySearchAlgorithm<Product> productSearch)
     {
         _context = context;
         _logger = logger;
@@ -37,12 +35,12 @@ public class ProductService
         {
             _logger.LogInformation("Test");
 
-            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "CardImages","Compiled");
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "CardImages", "Compiled");
             Directory.CreateDirectory(uploadsFolder);
 
             var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
             var filePath = Path.Combine(uploadsFolder, fileName);
-            
+
             _logger.LogInformation("Saving uploaded image to: {FilePath}", filePath);
 
             using (var stream = new FileStream(filePath, FileMode.Create))
@@ -62,7 +60,7 @@ public class ProductService
     // READ ALL with optional filters
     public IEnumerable<ProductDto> GetProducts(string? category = null, string? name = null, SearchMatchRequirement matchRequirement = SearchMatchRequirement.All)
     {
-        return productSearch.Search(_context.Products.AsQueryable(), name??"", category??"", matchRequirement)
+        return productSearch.Search(_context.Products.AsQueryable(), name ?? "", category ?? "", matchRequirement)
             .Select(p => new ProductDto
             {
                 Name = p.Name,
@@ -91,11 +89,11 @@ public class ProductService
         existingProduct.Description = product.Description;
         existingProduct.Price = product.Price;
         existingProduct.Category = product.Category;
-        existingProduct.ImageUrl = product.ImageUrl;
 
-        if (file != null)
+        if (file is not null)
         {
-            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "CardImages","Compiled");
+            existingProduct.ImageUrl = product.ImageUrl;
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "CardImages", "Compiled");
             Directory.CreateDirectory(uploadsFolder);
 
             var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
