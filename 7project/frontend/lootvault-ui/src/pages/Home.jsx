@@ -114,8 +114,8 @@ const Home = () => {
                             <ProductCard
                                 key={i}
                                 title={p.name}
-                                price={p.originalPrice}
-                                priceBeforeCampaign={p.discountedPrice}
+                                price={p.discountedPrice}
+                                priceBeforeCampaign={p.originalPrice}
                                 href={`/product/${productNameToUrl(p.name)}?source=discount`}
                                 description={p.description}
                                 img={`api/images/${p.imageUrl}.png`}
@@ -139,7 +139,7 @@ const Home = () => {
                                 key={i}
                                 title={p.name}
                                 price={p.discountedPrice ?? p.price}
-                                priceBeforeCampaign={p.discountedPrice ? p.discountedPrice : -1}
+                                priceBeforeCampaign={p.discountedPrice ? p.price : -1}
                                 href={`/product/${productNameToUrl(p.name)}`}
                                 description={p.description}
                                 img={`api/images/${p.imageUrl}.png`}
