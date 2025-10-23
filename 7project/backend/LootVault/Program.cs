@@ -10,10 +10,44 @@ using System.Net.Http.Headers;
 using Prometheus;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Stripe;
+using Microsoft.Extensions.Logging;
+using Serilog.Events;
+using Serilog;
 
-#region Setup Stripe
 
 var builder = WebApplication.CreateBuilder(args);
+
+#region Setup Logging
+
+var log_path = Environment.GetEnvironmentVariable("LOG_PATH") ?? "logs";
+var log_level = Environment.GetEnvironmentVariable("LOG_LEVEL") ?? "Information";
+int log_retain_days = int.TryParse(Environment.GetEnvironmentVariable("LOG_RETAIN_DAYS"), out var days) ? days : 31;
+
+if (!Enum.TryParse<LogEventLevel>(log_level, true, out var logLevel)) logLevel = LogEventLevel.Information;
+
+Directory.CreateDirectory(log_path);
+
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Is(logLevel)
+    .Enrich.FromLogContext()
+    .WriteTo.Console(
+        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
+    )
+    .WriteTo.File(
+        path: Path.Combine(log_path, "log-.txt"),
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: log_retain_days,
+        rollOnFileSizeLimit: false,
+        shared: true
+    ).CreateLogger();
+
+
+builder.Host.UseSerilog();
+
+#endregion
+
+
+#region Setup Stripe
 
 StripeConfiguration.ApiKey = Environment.GetEnvironmentVariable("STRIPE_SECRET_KEY") ?? builder.Configuration.GetValue<string>("Stripe:SecretKey");
 
@@ -64,9 +98,9 @@ bool usePostgres = !string.IsNullOrEmpty(pgHost) && !string.IsNullOrEmpty(pgUser
 string? pgConn = usePostgres ? $"Host={pgHost};Port={pgPort ?? "5432"};Database={pgDb};Username={pgUser};Password={pgPass}" : null;
 
 if (usePostgres) {
-    Console.WriteLine("> postgresql connection details provided.");
+    Log.Information("> postgresql connection details provided.");
 } else {
-    Console.WriteLine("> postgresql connection details not fully provided. Falling back to SQLite.");
+    Log.Warning("> postgresql connection details not fully provided. Falling back to SQLite.");
 }
 
 builder.Services.AddDbContext<LootContext>(options =>
@@ -77,7 +111,7 @@ builder.Services.AddDbContext<LootContext>(options =>
             .EnableSensitiveDataLogging(); // only in dev
     } else {
         options.UseSqlite(sqliteConn);
-        Console.WriteLine("> using SQLite database.");
+        Log.Information("> using SQLite database.");
     }
 });
 #endregion
@@ -173,11 +207,30 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+// Setup Serilog request logging
+app.UseSerilogRequestLogging(options =>
+{
+    options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms  [ {UserAgent} from {ClientIP} ]";
+
+    options.GetLevel = (httpContext, elapsed, ex) =>
+    ex != null || httpContext.Response.StatusCode >= 500
+            ? LogEventLevel.Error
+            : LogEventLevel.Information;
+
+    options.EnrichDiagnosticContext = (diagnostics, httpContext) =>
+    {
+        diagnostics.Set("RequestHost", httpContext.Request.Host.Value ?? "unknown");
+        diagnostics.Set("UserAgent", httpContext.Request.Headers["User-Agent"].ToString() ?? "unknown");
+        diagnostics.Set("ClientIP", httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+    };
+});
+
 app.UseRouting();
 app.UseSession(); // <-- Enable saving user sessions in Redis cache
 app.UseCors();  // enable CORS so React can call APIs, must be called before auth and authorization
 app.UseAuthentication();
 app.UseAuthorization();
+
 
 
 #region Setup metrics - Prometheus
@@ -198,14 +251,6 @@ app.MapControllers(); // MAP API controllers
 
 var autoMigrate = (Environment.GetEnvironmentVariable("AUTO_MIGRATE") ?? "0") == "1";
 
-// Seed roles and admin
-// using (var scope = app.Services.CreateScope())
-// {
-//     var services = scope.ServiceProvider;
-
-//     await SeedRolesAndAdmin.Initialize(services);
-// }
-
 _ = Task.Run(async () =>
 {
     using var scope = app.Services.CreateScope();
@@ -214,25 +259,25 @@ _ = Task.Run(async () =>
     try {
         if (autoMigrate)
         {
-            Console.WriteLine("Applying database migrations...");
+            Log.Information("Applying database migrations...");
             await db.Database.MigrateAsync();
-            Console.WriteLine("Database migrations applied successfully.");
+            Log.Information("Database migrations applied successfully.");
         } else {
             await db.Database.EnsureCreatedAsync();
-            Console.WriteLine("Database ensured created.");
+            Log.Information("Database ensured created.");
         }
 
         if (await db.Database.CanConnectAsync())
         {
             await SeedRolesAndAdmin.Initialize(scope.ServiceProvider);
-            Console.WriteLine("Seeded roles and admin user.");
+            Log.Information("Seeded roles and admin user.");
         } else {
-            Console.WriteLine("Unable to connect to the database. Skipping seeding.");
+            Log.Warning("Unable to connect to the database. Skipping seeding.");
         }
     }
     catch (Exception ex)
     {
-        Console.WriteLine($"An error occurred while migrating the database: {ex.Message}");
+        Log.Error($"An error occurred while migrating the database: {ex.Message}");
     }
 });
 
