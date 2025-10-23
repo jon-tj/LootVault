@@ -23,6 +23,7 @@ const ProductReviewContainer = ({ productId, isUserLoggedIn }) => {
     const [reviews, setReviews] = useState([]);
     const [loading, setLoading] = useState(true);
     const [body, setBody] = useState('');
+    const [hover, setHover] = useState(0);
     const [rating, setRating] = useState(5);
     const [error, setError] = useState('');
     const [userId, setUserId] = useState(null); // 👈 add this
@@ -121,26 +122,93 @@ const ProductReviewContainer = ({ productId, isUserLoggedIn }) => {
     if (loading) return <p>Loading reviews...</p>;
 
     return (
-        <section className="reviews-container" style={{ marginTop: '2rem' }}>
-            {reviews.length === 0 ? (
-                <p>No reviews exist, be the first to review this product!</p>
+        <section className="reviews-container">
+            {reviews.length === 0 && <p>No reviews exist, be the first to review this product!</p>}
+            {isUserLoggedIn ? (
+                <form
+                    onSubmit={handleSubmit}
+                >
+                    {error && <p style={{ color: "red" }}>{error}</p>}
+                    <div style={{ width: "100%", backgroundColor: "white", border: "1px solid gray", borderRadius: "1em", overflow: "hidden", boxShadow: "0px 2px 6px rgba(17, 34, 51, 0.22)" }}>
+                        <textarea
+                            value={body}
+                            onChange={(e) => setBody(e.target.value)}
+                            placeholder="Share your thoughts about this product..."
+                            rows={4}
+                            required
+                            style={{
+                                border: "none", padding: "1em", outline: "none", width: "calc(100% - 2em)", resize: "none",
+                                fontFamily: "Arial, sans-serif"
+                            }}
+                        />
+
+                        {/* Star Rating */}
+                        <div style={{ padding: "0.5em 1em", display: "flex", alignItems: "center" }}>
+                            {[1, 2, 3, 4, 5].map((star) => (
+                                <button
+                                    type="button"
+                                    key={star}
+                                    onClick={() => setRating(star)}
+                                    onMouseEnter={() => setHover(star)}
+                                    onMouseLeave={() => setHover(0)}
+                                    style={{ transition: "color: 0.2s", color: star <= (hover || rating) ? "#2a9d8f" : "#ccc", backgroundColor: 'transparent', border: 'none', fontSize: '1.5em' }}
+                                > ★
+                                </button>
+                            ))}
+                            <button
+                                type="submit"
+                                className="b-primary"
+                                style={{ marginLeft: "auto" }}
+                            >
+                                Submit Review
+                            </button>
+                        </div>
+                    </div>
+
+                </form>
             ) : (
-                reviews.map((review) => (
+                <p>
+                    <Link to="/login">
+                        Login to write a review
+                    </Link>
+                </p>
+            )}<div className='reviews-container' style={{ marginTop: "2em" }}>
+                {reviews.map((review) => (
                     <article
                         key={review.id}
                         style={{
                             border: '1px solid #ddd',
-                            borderRadius: '8px',
+                            borderRadius: '1em',
                             padding: '1rem',
                             marginBottom: '1rem',
                             backgroundColor: '#fff',
+                            overflow: 'hidden',
                         }}
                     >
-                        <p style={{ fontWeight: 'bold' }}>{review.author}</p>
-                        <p>{'⭐'.repeat(review.rating)} ({review.rating}/5)</p>
-                        <p>{review.body}</p>
+                        <p style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>{review.author}</p>
 
-                        <div style={{ marginTop: '0.5rem', display: 'flex', gap: '1rem' }}>
+
+                        <p style={{ marginBottom: '0.5rem' }}>{review.body}</p>
+
+                        {/* Actions */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+
+                            {/* Star Rating */}
+                            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '0.5rem' }}>
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                    <span
+                                        key={star}
+                                        style={{
+                                            color: star <= review.rating ? "#2a9d8f" : "#ccc",
+                                            fontSize: '1.5em',
+                                            marginRight: '0.1em'
+                                        }}
+                                    >
+                                        ★
+                                    </span>
+                                ))}
+                                <span style={{ marginLeft: '0.5em', color: '#555' }}>({review.rating}/5)</span>
+                            </div>
                             {isUserLoggedIn ? (
                                 <>
                                     <button
@@ -148,14 +216,16 @@ const ProductReviewContainer = ({ productId, isUserLoggedIn }) => {
                                         style={{
                                             border: 'none',
                                             background: 'transparent',
-                                            color: '#007BFF',
+                                            color: '#2a9d8f',
                                             cursor: 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            fontWeight: 'bold'
                                         }}
                                     >
                                         👍 {review.likes || 0}
                                     </button>
 
-                                    {/* 👇 Only show delete if this is the user's review */}
                                     {review.authorId === userId && (
                                         <button
                                             onClick={() => handleDelete(review.id)}
@@ -164,6 +234,7 @@ const ProductReviewContainer = ({ productId, isUserLoggedIn }) => {
                                                 background: 'transparent',
                                                 color: 'red',
                                                 cursor: 'pointer',
+                                                fontWeight: 'bold'
                                             }}
                                         >
                                             🗑 Delete
@@ -177,63 +248,8 @@ const ProductReviewContainer = ({ productId, isUserLoggedIn }) => {
                             )}
                         </div>
                     </article>
-                ))
-            )}
-
-            {isUserLoggedIn ? (
-                <form
-                    onSubmit={handleSubmit}
-                    style={{
-                        marginTop: '2rem',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '0.75rem',
-                    }}
-                >
-                    <h3>Write a review</h3>
-                    {error && <p style={{ color: 'red' }}>{error}</p>}
-                    <textarea
-                        value={body}
-                        onChange={(e) => setBody(e.target.value)}
-                        placeholder="Share your thoughts about this product..."
-                        rows={4}
-                        required
-                    />
-                    <label>
-                        Rating:{' '}
-                        <select
-                            value={rating}
-                            onChange={(e) => setRating(Number(e.target.value))}
-                        >
-                            {[1, 2, 3, 4, 5].map((n) => (
-                                <option key={n} value={n}>
-                                    {n}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <button
-                        type="submit"
-                        style={{
-                            backgroundColor: '#007BFF',
-                            color: '#fff',
-                            border: 'none',
-                            padding: '0.5rem 1rem',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            alignSelf: 'flex-start',
-                        }}
-                    >
-                        Submit Review
-                    </button>
-                </form>
-            ) : (
-                <p>
-                    <Link to="/login" style={{ color: '#007BFF' }}>
-                        Login to write a review
-                    </Link>
-                </p>
-            )}
+                ))}
+            </div>
         </section>
     );
 };
