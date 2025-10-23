@@ -4,6 +4,7 @@ import ProductCard from "../components/ProductCard";
 import { useSearchParams } from "react-router-dom";
 import { SearchBar } from "../components/SearchBar";
 import { productNameToUrl } from "../services/products";
+import IconCard from "../components/IconCard";
 
 const Home = () => {
     const [products, setProducts] = useState([]);
@@ -66,7 +67,7 @@ const Home = () => {
     return (
         <section>
 
-            <div style={{margin:"auto", width:"fit-content",marginBottom:"2em"}}>
+            <div style={{ margin: "auto", width: "fit-content", marginBottom: "2em" }}>
                 <SearchBar
                     placeholder="Search products..."
                     value={searchTerm}
@@ -84,7 +85,7 @@ const Home = () => {
                         {categories
                             .filter((c) => c.name !== "Unknown")
                             .map((c, i) => (
-                                <ProductCard
+                                <IconCard
                                     key={i}
                                     title={c.name}
                                     selected={c.name === filter}
