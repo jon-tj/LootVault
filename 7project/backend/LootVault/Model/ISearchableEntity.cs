@@ -6,13 +6,18 @@ public interface ISearchableEntity
     string Category { get; }
 }
 
+public enum SearchMatchRequirement
+{
+    All, Any
+}
+
 /// <summary>
 /// Interface defining a searchable algorithm for entities.
 /// </summary>
 /// <typeparam name="T">Entity type implementing ISearchableEntity</typeparam>
 public interface IEntitySearchAlgorithm<T> where T : ISearchableEntity
 {
-    IEnumerable<T> Search(IEnumerable<T> values, string nameQuery, string category);
+    IEnumerable<T> Search(IEnumerable<T> values, string nameQuery, string category, SearchMatchRequirement matchRequirement = SearchMatchRequirement.All);
 }
 
 /// <summary>
@@ -24,7 +29,7 @@ public interface IEntitySearchAlgorithm<T> where T : ISearchableEntity
 /// <typeparam name="T">Entity type implementing ISearchableEntity</typeparam>
 public class DefaultEntitySearchAlgorithm<T> : IEntitySearchAlgorithm<T> where T : ISearchableEntity
 {
-    public IEnumerable<T> Search(IEnumerable<T> values, string nameQuery, string category)
+    public IEnumerable<T> Search(IEnumerable<T> values, string nameQuery, string category, SearchMatchRequirement matchRequirement = SearchMatchRequirement.All)
     {
         if (values == null) return Enumerable.Empty<T>();
 
@@ -48,7 +53,10 @@ public class DefaultEntitySearchAlgorithm<T> : IEntitySearchAlgorithm<T> where T
             var entityWords = entity.Name.ToLowerInvariant();
 
             // All search words must be present
-            return searchWords.All(sw => entityWords.Contains(sw));
+            if (matchRequirement == SearchMatchRequirement.All)
+                return searchWords.All(sw => entityWords.Contains(sw));
+            else
+                return searchWords.Any(sw => entityWords.Contains(sw));
         });
     }
 }

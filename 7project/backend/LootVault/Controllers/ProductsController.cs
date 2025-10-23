@@ -43,6 +43,17 @@ namespace LootVault.Controllers
             return Ok(product);
         }
 
+
+        // GET /api/products/recommendations/{id}
+        [HttpGet("recommendations/{id}")]
+        public async Task<IActionResult> GetRecommendationsById(int id)
+        {
+            var product = await _products.GetProductByIdAsync(id);
+            if (product == null) return NotFound();
+
+            return Ok(_products.GetProducts(product.Category.ToString(), product.Name, SearchMatchRequirement.Any));
+        }
+
         // POST /api/products
         [HttpPost]
         // [AllowAnonymous] // keep anonymous for testing

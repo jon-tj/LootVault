@@ -60,9 +60,9 @@ public class ProductService
     }
 
     // READ ALL with optional filters
-    public IEnumerable<ProductDto> GetProducts(string? category = null, string? name = null)
+    public IEnumerable<ProductDto> GetProducts(string? category = null, string? name = null, SearchMatchRequirement matchRequirement = SearchMatchRequirement.All)
     {
-        return productSearch.Search(_context.Products.AsQueryable(), name??"", category??"")
+        return productSearch.Search(_context.Products.AsQueryable(), name??"", category??"", matchRequirement)
             .Select(p => new ProductDto
             {
                 Name = p.Name,

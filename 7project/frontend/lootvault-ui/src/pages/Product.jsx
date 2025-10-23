@@ -45,10 +45,13 @@ const Product = () => {
                 data[0]["category"] = categoryOptions.find(c => c.id === data[0].category).label;
                 setProduct(data[0]);
 
-                const res1 = await fetch(`/api/products?category=${data[0].category}`);
-                var recommendations = await res1.json();
-                recommendations = recommendations.filter(p=>p.id != data[0].id);
-                setRecommendedProducts(recommendations)
+                // Fetch recommendations for this product
+                if(data[0]){
+                    const res1 = await fetch(`/api/products/recommendations/${data[0].id}`);
+                    var recommendations = await res1.json();
+                    recommendations = recommendations.filter(p=>p.id != data[0].id);
+                    setRecommendedProducts(recommendations)
+                }
             } catch (err) {
                 console.error("Failed to fetch product:", err);
             } finally {
