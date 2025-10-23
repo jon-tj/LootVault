@@ -82,6 +82,11 @@ builder.Services.AddDbContext<LootContext>(options =>
 });
 #endregion
 
+#region  Setup search algorithms
+builder.Services.AddSingleton<IEntitySearchAlgorithm<LootVault.Model.Product>, DefaultEntitySearchAlgorithm<LootVault.Model.Product>>();
+builder.Services.AddSingleton<IEntitySearchAlgorithm<LootVault.Model.Campaign>, DefaultEntitySearchAlgorithm<LootVault.Model.Campaign>>();
+#endregion
+
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>

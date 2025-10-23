@@ -1,8 +1,9 @@
 namespace LootVault.Model;
 
-public class Product : BaseEntity
+public class Product : BaseEntity, ISearchableEntity
 {
     public ProductCategory Category { get; set; } = ProductCategory.Unknown;
+    string ISearchableEntity.Category => Category.ToString();
     public string Name { get; set; } = "";
     public decimal Price { get; set; }
     public string Description { get; set; } = "";

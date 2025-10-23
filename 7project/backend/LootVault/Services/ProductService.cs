@@ -10,6 +10,8 @@ public class ProductService
     private readonly LootContext _context;
     private readonly ILogger<ProductService> _logger;
 
+    IEntitySearchAlgorithm<Product> productSearch;
+
     // Predefined categories with icons
     private static readonly List<ProductCategoryDto> Categories = new()
     {
@@ -21,10 +23,11 @@ public class ProductService
         new ProductCategoryDto("Unknown", "❓")
     };
 
-    public ProductService(LootContext context,  ILogger<ProductService> logger)
+    public ProductService(LootContext context,  ILogger<ProductService> logger, IEntitySearchAlgorithm<Product> productSearch)
     {
         _context = context;
         _logger = logger;
+        this.productSearch = productSearch;
     }
 
     // CREATE
@@ -56,25 +59,10 @@ public class ProductService
         return product;
     }
 
-
     // READ ALL with optional filters
     public IEnumerable<ProductDto> GetProducts(string? category = null, string? name = null)
     {
-        var query = _context.Products.AsQueryable();
-
-        if (!string.IsNullOrEmpty(category))
-        {
-            category = category.ToLower();
-            query = query.Where(p => p.Category.ToString().ToLower() == category);
-        }
-
-        if (!string.IsNullOrEmpty(name))
-        {
-            var normalizedName = name.Replace(" ", "-").ToLower();
-            query = query.Where(p => p.Name.Replace(" ", "-").ToLower() == normalizedName);
-        }
-
-        return query
+        return productSearch.Search(_context.Products.AsQueryable(), name??"", category??"")
             .Select(p => new ProductDto
             {
                 Name = p.Name,
@@ -83,8 +71,7 @@ public class ProductService
                 Category = p.Category,
                 Description = p.Description,
                 ImageUrl = p.ImageUrl
-            })
-            .AsEnumerable();
+            }).AsEnumerable();
     }
 
     // READ BY ID

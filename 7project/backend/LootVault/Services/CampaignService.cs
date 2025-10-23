@@ -7,10 +7,12 @@ namespace LootVault.Services;
 public class CampaignService
 {
     private readonly LootContext _context;
+    private readonly IEntitySearchAlgorithm<Campaign> campaignSearch;
 
-    public CampaignService(LootContext context)
+    public CampaignService(LootContext context, IEntitySearchAlgorithm<Campaign> campaignSearch)
     {
         _context = context;
+        this.campaignSearch = campaignSearch;
     }
 
     // CREATE
@@ -24,23 +26,7 @@ public class CampaignService
     // READ ALL with optional filters
     public IEnumerable<CampaignDto> GetCampaigns(string? category = null, string? name = null)
     {
-        var query = _context.Campaigns
-            .Include(c => c.Product)
-            .AsQueryable();
-
-        if (!string.IsNullOrEmpty(category))
-        {
-            category = category.ToLower();
-            query = query.Where(p => p.Product!.Category.ToString().ToLower() == category);
-        }
-
-        if (!string.IsNullOrEmpty(name))
-        {
-            var normalizedName = name.Replace(" ", "-").ToLower();
-            query = query.Where(p => p.Product!.Name.Replace(" ", "-").ToLower() == normalizedName);
-        }
-
-        return query
+        return campaignSearch.Search(_context.Campaigns.Include(c=>c.Product).AsQueryable(), name??"", category??"")
             .Select(p => new CampaignDto
             {
                 Name = p.Product!.Name,
@@ -50,8 +36,7 @@ public class CampaignService
                 Category = p.Product.Category,
                 Description = p.Product.Description,
                 ImageUrl = p.Product.ImageUrl
-            })
-            .AsEnumerable();
+            }).AsEnumerable();
     }
 
     // READ BY ID
