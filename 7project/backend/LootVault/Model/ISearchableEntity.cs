@@ -29,6 +29,7 @@ public class DefaultEntitySearchAlgorithm<T> : IEntitySearchAlgorithm<T> where T
         if (values == null) return Enumerable.Empty<T>();
 
         var searchWords = string.IsNullOrWhiteSpace(nameQuery) ? [] : nameQuery
+                .Replace("-"," ")
                 .ToLowerInvariant()
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
