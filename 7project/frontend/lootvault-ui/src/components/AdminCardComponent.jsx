@@ -1,4 +1,5 @@
 import React from "react";
+import { categoryOptions } from "../services/categories";
 
 const AdminCardComponent = ({ product, setProducts, onSave, onDelete, isNew = false }) => {
   return (
@@ -61,19 +62,30 @@ const AdminCardComponent = ({ product, setProducts, onSave, onDelete, isNew = fa
         placeholder="Description"
         style={styles.input}
       />
-      <input
-        type="text"
+      <select
         value={product.category || ""}
-        onChange={(e) =>
-          isNew
-            ? setProducts((prev) => ({ ...prev, category: e.target.value }))
-            : setProducts((prev) =>
-              prev.map((p) => (p.id === product.id ? { ...p, category: e.target.value } : p))
-            )
-        }
-        placeholder="Category"
+        onChange={(e) => {
+          const value = parseInt(e.target.value, 10);
+          if (isNew) {
+            setProducts((prev) => ({ ...prev, category: value }));
+          } else {
+            setProducts((prev) =>
+              prev.map((p) =>
+                p.id === product.id ? { ...p, category: value } : p
+              )
+            );
+          }
+        }}
         style={styles.input}
-      />
+      >
+        <option value="">Select Category</option>
+        {categoryOptions.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.label}
+          </option>
+        ))}
+      </select>
+
       <input
         type="number"
         value={product.price}
