@@ -66,8 +66,11 @@ const Product = () => {
             <div className="product-info">
                 <h2>{product.name}</h2>
                 <p>{product.description}</p>
-                <p>Category: <a href={'/?filter='+product.category}><b>{product.category}</b></a></p>
-                {PriceTag({ price: product.price })}
+                <p>Category: <a href={'/?filter=' + product.category}><b>{product.category}</b></a></p>
+                {PriceTag({
+                    price: product.discountedPrice ?? product.price,
+                    priceBeforeCampaign: product.discountedPrice !== null ? product.price : -1
+                })}
                 {isUserLoggedIn && (
                     <button className="b-primary" onClick={addToCart}>Add to Cart</button>
                 )}
