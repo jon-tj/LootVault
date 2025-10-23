@@ -3,10 +3,7 @@ import { useState, useEffect } from "react";
 import ProductCard from "../components/ProductCard";
 import { useSearchParams } from "react-router-dom";
 import { SearchBar } from "../components/SearchBar";
-
-const productNameToUrl = (name) => {
-    return name.toLowerCase().replaceAll(" ", "-");
-};
+import { productNameToUrl } from "../services/products";
 
 const Home = () => {
     const [products, setProducts] = useState([]);
