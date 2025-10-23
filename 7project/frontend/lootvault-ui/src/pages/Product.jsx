@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AuthContext } from "../js/AuthContext";
 import AdminBox from "../components/AdminBox";
 import { PriceTag } from '../components/PriceTag';
+import { categoryOptions } from "../services/categories";
 
 const Product = () => {
     const { user, token } = useContext(AuthContext);
@@ -34,9 +35,10 @@ const Product = () => {
     useEffect(() => {
         async function fetchProduct() {
             try {
-                // Example API endpoint - adjust to your backend
                 const res = await fetch(`/api/products?name=${productName}`);
                 const data = await res.json();
+                // Turn category from enum int to human readable text
+                data[0]["category"] = categoryOptions.find(c => c.id === data[0].category).label;
                 setProduct(data[0]);
             } catch (err) {
                 console.error("Failed to fetch product:", err);
@@ -64,6 +66,7 @@ const Product = () => {
             <div className="product-info">
                 <h2>{product.name}</h2>
                 <p>{product.description}</p>
+                <p>Category: <a href={'/?filter='+product.category}><b>{product.category}</b></a></p>
                 {PriceTag({ price: product.price })}
                 {isUserLoggedIn && (
                     <button className="b-primary" onClick={addToCart}>Add to Cart</button>
