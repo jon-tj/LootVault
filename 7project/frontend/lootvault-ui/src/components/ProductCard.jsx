@@ -17,6 +17,7 @@ const ProductCard = ({
             flexDirection: 'column',
             border: '1px solid #ccc',
             borderRadius: '8px',
+            backgroundColor: 'white'
         },
         image: {
             width: '100%',

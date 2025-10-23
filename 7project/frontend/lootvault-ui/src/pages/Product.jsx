@@ -104,7 +104,7 @@ const Product = () => {
             </div>
             {!isAdmin && <>
                 {recommendedProducts.length > 0 && (
-                    <div className="product-recommendations">
+                    <div className="product-recommendations" style={{ marginBottom: "1.5em" }}>
                         <h2>Recommended Products</h2>
                         <section>
                             <ul className="product list">
