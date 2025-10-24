@@ -13,6 +13,7 @@
 ### Configuration
 
 Before starting the application, make sure to update the configuration files:
+
 - Update appsettings.json and appsettings.Development.json — replace all `change_me` placeholders with valid values.
 - Update the .env file with your environment variables.
 
@@ -20,9 +21,10 @@ Before starting the application, make sure to update the configuration files:
 
 > **Note:** Grafana only works when the project is ran using Docker.
 
-
 #### Without docker
+
 ##### Backend
+
 ```bash
 # Run backend
 cd /7project/backend/LootVault
@@ -31,6 +33,7 @@ dotnet run
 ```
 
 ##### Frontend
+
 ```bash
 # Run frontend in a new terminal
 cd /7project/frontend/lootvault-ui
@@ -42,15 +45,17 @@ npm install
 npm start
 ```
 
-Home page: http://localhost:3000/
+Home page: <http://localhost:3000/>
 
 #### With docker
+
 ```bash
 # Build and deploy image
 docker compose build
 docker compose up
 ```
-Home page: http://localhost:8080/
+
+Home page: <http://localhost:8080/>
 
 ## Commands
 
