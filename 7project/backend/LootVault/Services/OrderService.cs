@@ -63,7 +63,7 @@ public class OrderService
             {
                 ProductId = product.Id,
                 ProductName = product.Name,
-                UnitPrice = product.DiscountedPrice ?? product.Price,
+                UnitPrice = product.Price,
                 Quantity = 1
             });
         }
@@ -117,5 +117,31 @@ public class OrderService
         o2.UserId = o1.UserId;
 
         await _context.SaveChangesAsync();
+    }
+
+
+    public async Task<List<Order>> GetAllOrdersAsync()
+    {
+        return await _context.Orders
+            .Include(o => o.Lines)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<List<Order>> GetOrdersByStatusAsync(OrderStatus status)
+    {
+        return await _context.Orders
+            .Where(o => o.Status == status)
+            .Include(o => o.Lines)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<Order?> GetOrderByIdAsync(int orderId)
+    {
+        return await _context.Orders
+            .Include(o => o.Lines)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == orderId);
     }
 }

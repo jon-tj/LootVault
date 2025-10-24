@@ -181,6 +181,7 @@ public record OrderDto
     public DateTime OrderReceivedTime { get; set; }
     public OrderStatus Status { get; set; }
     public decimal TotalAmount { get; set; }
+    public string UserId { get; set; } = default!;
     public OrderLineDto[] Lines { get; set; } = [];
 }
 public record OrderLineDto
