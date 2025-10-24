@@ -17,6 +17,7 @@ Before starting the application, make sure to update the configuration files:
 - Update the .env file with your environment variables.
 
 > **Note:** If you run the project without Docker, it will default to using SQLite instead of PostgreSQL
+
 > **Note:** Grafana only works when the project is ran using Docker.
 
 
