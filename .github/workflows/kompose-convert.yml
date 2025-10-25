@@ -9,12 +9,24 @@ on:
 permissions:
   contents: write
 
-env:
-  COMMIT_SECRETS: "false"
-
 jobs:
   convert:
     runs-on: ubuntu-latest
+
+    env:
+      MAILGUN_API_KEY:        ${{ secrets.MAILGUN_API_KEY }}
+      MAILGUN_DOMAIN:         ${{ secrets.MAILGUN_DOMAIN }}
+      JWT_Secret:             ${{ secrets.JWT_SECRET }} # repo secret name is JWT_SECRET
+      STRIPE_SECRET_KEY:      ${{ secrets.STRIPE_SECRET_KEY }}
+      STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+      POSTGRES_HOST:          ${{ secrets.POSTGRES_HOST }}
+      POSTGRES_PORT:          ${{ secrets.POSTGRES_PORT }}
+      POSTGRES_USER:          ${{ secrets.POSTGRES_USER }}
+      POSTGRES_PASSWORD:      ${{ secrets.POSTGRES_PASSWORD }}
+      POSTGRES_DEV_DB:        ${{ secrets.POSTGRES_DEV_DB }}
+      POSTGRES_DB:            ${{ secrets.POSTGRES_DB }}
+      GRAFANA_ADMIN_USER:     ${{ secrets.GRAFANA_ADMIN_USER }}
+      GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
 
     steps:
       - name: Checkout
@@ -35,119 +47,53 @@ jobs:
           mkdir -p 7project/k8s
           (cd 7project/k8s && kompose convert -f ../docker-compose.yml --with-kompose-annotation=false)
 
-      - name: Verify secrets
-        run: |
-          for k in MAILGUN_API_KEY MAILGUN_DOMAIN JWT_Secret STRIPE_SECRET_KEY POSTGRES_HOST POSTGRES_PORT POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DEV_DB POSTGRES_DB GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD; do
-            if [ -n "${!k:-}" ]; then echo "$k=***"; else echo "MISSING: $k"; fi
-          done
-
-      - name: Generate Kubernetes Secrets manifest from GitHub Secrets
+      - name: Verify GitHub secrets exist (masked)
         shell: bash
-        env:
-          MAILGUN_API_KEY: ${{ secrets.MAILGUN_API_KEY }}
-          MAILGUN_DOMAIN: ${{ secrets.MAILGUN_DOMAIN }}
-          JWT_Secret: ${{ secrets.JWT_SECRET || secrets.JWT_Secret }}
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
-          POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
-          POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
-          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          POSTGRES_DEV_DB: ${{ secrets.POSTGRES_DEV_DB }}
-          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
-          GRAFANA_ADMIN_USER: ${{ secrets.GRAFANA_ADMIN_USER }}
-          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
         run: |
           set -euo pipefail
-          mkdir -p 7project/k8s
-          # Mask values in logs (prevents accidental echo)
-          for v in MAILGUN_API_KEY MAILGUN_DOMAIN JWT_Secret STRIPE_SECRET_KEY POSTGRES_HOST POSTGRES_PORT POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DEV_DB POSTGRES_DB GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD; do
-            if [ -n "${!v:-}" ]; then
-              echo "::add-mask::${!v}"
-            fi
-          done
-
-          cat > 7project/k8s/lootvault-secrets.yaml <<'YAML'
-          apiVersion: v1
-          kind: List
-          items:
-            - apiVersion: v1
-              kind: Secret
-              metadata:
-                name: backend-secrets
-              type: Opaque
-              stringData:
-                MAILGUN_API_KEY: "${MAILGUN_API_KEY}"
-                MAILGUN_DOMAIN: "${MAILGUN_DOMAIN}"
-                JWT_Secret: "${JWT_Secret}"
-                STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY}"
-                POSTGRES_HOST: "${POSTGRES_HOST}"
-                POSTGRES_PORT: "${POSTGRES_PORT}"
-                POSTGRES_USER: "${POSTGRES_USER}"
-                POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
-                POSTGRES_DEV_DB: "${POSTGRES_DEV_DB}"
-                POSTGRES_DB: "${POSTGRES_DB}"
-            - apiVersion: v1
-              kind: Secret
-              metadata:
-                name: postgres-secrets
-              type: Opaque
-              stringData:
-                POSTGRES_HOST: "${POSTGRES_HOST}"
-                POSTGRES_PORT: "${POSTGRES_PORT}"
-                POSTGRES_USER: "${POSTGRES_USER}"
-                POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
-                POSTGRES_DEV_DB: "${POSTGRES_DEV_DB}"
-                POSTGRES_DB: "${POSTGRES_DB}"
-            - apiVersion: v1
-              kind: Secret
-              metadata:
-                name: grafana-secrets
-              type: Opaque
-              stringData:
-                GRAFANA_ADMIN_USER: "${GRAFANA_ADMIN_USER}"
-                GRAFANA_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD}"
-          YAML
-
-          # If any variables are empty, warn—but still produce the file.
           missing=0
-          for v in MAILGUN_API_KEY MAILGUN_DOMAIN JWT_Secret STRIPE_SECRET_KEY POSTGRES_HOST POSTGRES_PORT POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DEV_DB POSTGRES_DB GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD; do
-            if [ -z "${!v:-}" ]; then
-              echo "WARNING: $v is empty; corresponding key will be blank in lootvault-secrets.yaml" >&2
+          for k in MAILGUN_API_KEY MAILGUN_DOMAIN JWT_Secret STRIPE_SECRET_KEY STRIPE_PUBLISHABLE_KEY \
+                   POSTGRES_HOST POSTGRES_PORT POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DEV_DB POSTGRES_DB \
+                   GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD; do
+            if [ -n "${!k:-}" ]; then
+              echo "$k=***"
+            else
+              echo "MISSING: $k" >&2
               missing=1
             fi
           done
-          [ "$missing" -eq 0 ] || true
+          # Do not fail the build; this is informational. If you want strict, uncomment:
+          # [ "$missing" -eq 0 ]
 
-      - name: Upload secrets manifest as artifact
-        if: ${{ env.COMMIT_SECRETS != 'true' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: lootvault-secrets
-          path: 7project/k8s/lootvault-secrets.yaml
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Commit and push changes (kompose + secrets)
+      - name: Verify kompose generated manifests
         shell: bash
         run: |
-          set -e
-          if [ "${COMMIT_SECRETS}" != "true" ]; then
-            # Do not commit secrets by default
-            git restore --staged 7project/k8s/lootvault-secrets.yaml 2>/dev/null || true
-            git update-index --assume-unchanged 7project/k8s/lootvault-secrets.yaml || true
+          set -euo pipefail
+          shopt -s nullglob
+          files=(7project/k8s/*.yaml 7project/k8s/*.yml)
+          echo "Found ${#files[@]} manifest(s):"
+          printf ' - %s\n' "${files[@]}"
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "ERROR: No Kubernetes manifests were generated in 7project/k8s." >&2
+            exit 1
+          fi
+          expected=(backend frontend grafana prometheus redis postgres)
+          for svc in "${expected[@]}"; do
+            ls 7project/k8s/"${svc}"-*.* >/dev/null 2>&1 || echo "WARN: No files matched ${svc}-* in k8s output"
+          done
+
+      - name: Commit and push kompose output
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -A -- '7project/k8s' ':!7project/k8s/ingress.yml' ':!7project/k8s/*secrets*.yaml'
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
           fi
 
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add 7project/k8s
-            if [ "${COMMIT_SECRETS}" = "true" ]; then
-              git commit -m "chore(k8s): regenerate kompose manifests, and secrets"
-            else
-              git commit -m "chore(k8s): regenerate kompose manifests (secrets uploaded as artifact)"
-            fi
-            git push
-          else
-            echo "No changes to commit."
-          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(k8s): regenerate manifests via kompose (ingress untouched; no secrets committed)"
+          git push
