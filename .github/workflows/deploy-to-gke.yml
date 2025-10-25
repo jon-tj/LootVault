@@ -1,5 +1,4 @@
-# .github/workflows/deploy-to-gke.yml
-name: Deploy to GKE (JSON key)
+name: Deploy to GKE
 
 on:
   workflow_run:
@@ -9,6 +8,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: gke-deploy
+  cancel-in-progress: true
 
 jobs:
   deploy:
@@ -40,7 +43,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 0
 
       - name: Auth to Google Cloud (JSON key)
         uses: google-github-actions/auth@v2
