@@ -32,6 +32,9 @@ public class LootContext : IdentityDbContext<User>
                   .HasMaxLength(300);
             entity.Property(p => p.Price)
                   .HasColumnType("numeric(18,2)");
+            entity.Property(p => p.CampaignPrice).HasColumnType("numeric(18,2)").IsRequired(false);
+            entity.Property(p => p.CampaignId).IsRequired(false);
+            entity.Property(p => p.CampaignEndsAt).HasColumnType("timestamp with time zone").IsRequired(false);
         });
 
         modelBuilder.Entity<Order>()
@@ -54,10 +57,23 @@ public class LootContext : IdentityDbContext<User>
 
         modelBuilder.Entity<Campaign>(entity =>
         {
-            entity.Property(c => c.OriginalPrice)
+            entity.Property(c => c.Method)
+                  .HasConversion<int>();
+            entity.Property(c => c.Value)
                   .HasColumnType("numeric(18,2)");
-            entity.Property(c => c.DiscountedPrice)
-                  .HasColumnType("numeric(18,2)");
+            entity.Property(c => c.ValidFrom)
+                  .HasColumnType("timestamp with time zone");
+            entity.Property(c => c.ValidUntil)
+                  .HasColumnType("timestamp with time zone");
+            entity.HasOne(c => c.Product)
+                .WithMany()
+                .HasForeignKey(c => c.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(c => new { c.ProductId, c.ValidFrom, c.ValidUntil });
+            // entity.Property(c => c.OriginalPrice)
+            //       .HasColumnType("numeric(18,2)");
+            // entity.Property(c => c.DiscountedPrice)
+            //       .HasColumnType("numeric(18,2)");
         });
 
         modelBuilder.Entity<User>()
@@ -77,7 +93,17 @@ public class LootContext : IdentityDbContext<User>
 
         // Campaign for Pikachu Plushie
         modelBuilder.Entity<Campaign>().HasData(
-            new Campaign { Id = 1, ProductId = 1, OriginalPrice = 19.99m, DiscountedPrice = 14.99m, Product = null!, ValidFrom = DateTime.UtcNow, ValidUntil = DateTime.UtcNow.AddMonths(1) }
+            new Campaign
+            {
+                Id = 1,
+                ProductId = 1,
+                Product = null!,
+                Method = DiscountMethod.Percent,
+                Value = 20m,
+                ValidFrom = DateTime.UtcNow,
+                ValidUntil = DateTime.UtcNow.AddMonths(1)
+            }
+            // new Campaign { Id = 1, ProductId = 1, OriginalPrice = 19.99m, DiscountedPrice = 14.99m, Product = null!, ValidFrom = DateTime.UtcNow, ValidUntil = DateTime.UtcNow.AddMonths(1) }
         );
     }
 }

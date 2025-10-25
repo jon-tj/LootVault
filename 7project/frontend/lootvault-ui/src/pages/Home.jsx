@@ -1,5 +1,5 @@
 // lootvault-ui/src/pages/Home.jsx
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import ProductCard from "../components/ProductCard";
 import { useSearchParams } from "react-router-dom";
 import { SearchBar } from "../components/SearchBar";
@@ -9,7 +9,6 @@ import IconCard from "../components/IconCard";
 const Home = () => {
 	const [products, setProducts] = useState([]);
 	const [categories, setCategories] = useState([]);
-	const [campaigns, setCampaigns] = useState([]);
 
 	const [searchParams, setSearchParams] = useSearchParams();
 	const filter = searchParams.get("filter") || "";
@@ -20,7 +19,7 @@ const Home = () => {
 		document.title = searchTerm ? "Searching for: " + searchTerm : "LootVault";
 	}, [searchTerm]);
 
-	const loadResourcesFromDatabase = async () => {
+	const loadResourcesFromDatabase = useCallback(async () => {
 		try {
 			const catRes = await fetch("/api/products/categories");
 			setCategories(await catRes.json());
@@ -33,36 +32,25 @@ const Home = () => {
 			if (filter) query.append("category", filter);
 			if (nameQuery) query.append("name", nameQuery);
 
-			const campRes = await fetch(`/api/campaigns?${query.toString()}`);
-			setCampaigns(await campRes.json());
-		} catch (error) {
-			console.log("Error loading campaigns:", error);
-		}
-
-		try {
-			const query = new URLSearchParams();
-			if (filter) query.append("category", filter);
-			if (nameQuery) query.append("name", nameQuery);
-
 			const prodRes = await fetch(`/api/products?${query.toString()}`);
 			setProducts(await prodRes.json());
 		} catch (error) {
 			console.log("Error loading products:", error);
 		}
-	};
-
-	const campaignByProductId = new Map(campaigns.map((c) => [c.id, c]));
+	}, [filter, nameQuery]);
 
 	useEffect(() => {
 		loadResourcesFromDatabase();
-	}, [filter, nameQuery]);
+	}, [loadResourcesFromDatabase]);
+
 	const handleSearch = (term) => {
 		const newParams = {};
 		if (filter) newParams.filter = filter;
 		if (term.trim()) newParams.name = term.trim();
-
 		setSearchParams(newParams);
 	};
+
+	const discountedProducts = products.filter((p) => p.discountedPrice != null && p.discountedPrice !== undefined);
 
 	return (
 		<section>
@@ -87,10 +75,10 @@ const Home = () => {
 
 			<div className="info">
 				<h2>Campaigns</h2>
-				{campaigns.length > 0 ? (
+				{discountedProducts.length > 0 ? (
 					<ul className="campaigns list">
-						{campaigns.map((p, i) => (
-							<ProductCard key={i} title={p.name} price={p.discountedPrice} priceBeforeCampaign={p.originalPrice} href={`/product/${productNameToUrl(p.name)}?source=discount`} description={p.description} img={`api/images/${p.imageUrl}.png`} />
+						{discountedProducts.map((p) => (
+							<ProductCard key={p.id} title={p.name} price={p.discountedPrice} priceBeforeCampaign={p.price} href={`/product/${productNameToUrl(p.name)}?source=discount`} description={p.description} img={`api/images/${p.imageUrl}.png`} />
 						))}
 					</ul>
 				) : (
@@ -102,13 +90,12 @@ const Home = () => {
 				<h2>Products</h2>
 				{products.length > 0 ? (
 					<ul className="product list">
-						{products.map((p, i) => {
-							const camp = campaignByProductId.get(p.id); // active campaign if present
-							const isDiscounted = !!camp;
-							const displayPrice = isDiscounted ? camp.discountedPrice : p.price;
+						{products.map((p) => {
+							const isDiscounted = p.discountedPrice != null && p.discountedPrice !== undefined;
+							const displayPrice = isDiscounted ? p.discountedPrice : p.price;
 							const priceBefore = isDiscounted ? p.price : -1;
 
-							return <ProductCard key={i} title={p.name} price={displayPrice} priceBeforeCampaign={priceBefore} href={`/product/${productNameToUrl(p.name)}`} description={p.description} img={`api/images/${p.imageUrl}.png`} />;
+							return <ProductCard key={p.id} title={p.name} price={displayPrice} priceBeforeCampaign={priceBefore} href={`/product/${productNameToUrl(p.name)}`} description={p.description} img={`api/images/${p.imageUrl}.png`} />;
 						})}
 					</ul>
 				) : (

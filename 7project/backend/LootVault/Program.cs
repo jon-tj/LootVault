@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Net.Http.Headers;
+using System.Text.Json.Serialization;
 using Prometheus;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Stripe;
@@ -80,7 +81,7 @@ builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<LootVault.Services.ReviewService>();
 builder.Services.AddScoped<OrderService>();
 // Add services to the container.
-builder.Services.AddControllers(); // For APIs
+builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));; // For APIs
 
 #region  Setup database - postgres, sqlite
 
@@ -296,6 +297,14 @@ _ = Task.Run(async () =>
         {
             await SeedRolesAndAdmin.Initialize(scope.ServiceProvider);
             Log.Information("Seeded roles and admin user.");
+
+            var campaignsExist = await db.Campaigns.AnyAsync();
+            if (campaignsExist)
+            {
+                var campaignSvc = scope.ServiceProvider.GetRequiredService<CampaignService>();
+                await campaignSvc.RecomputeAllProductsNowAsync();
+                Log.Information("backfilled product campaign price for all products.");
+            }
         }
         else
         {

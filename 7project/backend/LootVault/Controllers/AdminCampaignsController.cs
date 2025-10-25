@@ -28,9 +28,8 @@ namespace LootVault.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var campaigns = await _campaignService.GetAllCampaignsForAdminAsync();
-            var match = campaigns.FirstOrDefault(c => c.Id == id);
-            return match is null ? NotFound() : Ok(match);
+            var dto = await _campaignService.GetCampaignByIdForAdminAsync(id);
+            return dto is null ? NotFound() : Ok(dto);
         }
 
         // POST /api/admin/campaigns
@@ -49,9 +48,9 @@ namespace LootVault.Controllers
             {
                 return BadRequest(new { error = ex.Message });
             }
-            catch (InvalidOperationException ex) // overlap
+            catch (InvalidOperationException ex)
             {
-                return StatusCode(StatusCodes.Status409Conflict, new { error = ex.Message });
+                return Conflict(new { error = ex.Message });
             }
             catch (ArgumentException ex)
             {

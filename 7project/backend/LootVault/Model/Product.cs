@@ -11,4 +11,6 @@ public class Product : BaseEntity, ISearchableEntity
 
     // Store campaign data so we don't need to double fetch from database
     public decimal? CampaignPrice { get; set; }
+    public int? CampaignId { get; set; }
+    public DateTime? CampaignEndsAt { get; set; }
 }

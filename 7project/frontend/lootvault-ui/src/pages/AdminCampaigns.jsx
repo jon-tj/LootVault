@@ -17,8 +17,8 @@ const AdminCampaigns = () => {
 
 	const [products, setProducts] = useState([]);
 	const [productId, setProductId] = useState("");
-	const [originalPrice, setOriginalPrice] = useState("");
-	const [discountedPrice, setDiscountedPrice] = useState("");
+	const [method, setMethod] = useState("Amount"); // Percent | Amount | FixedPrice
+	const [value, setValue] = useState("");
 	const [validFrom, setValidFrom] = useState(() => new Date().toISOString().slice(0, 10));
 	const [validUntil, setValidUntil] = useState(() => new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10));
 	const [creating, setCreating] = useState(false);
@@ -37,9 +37,7 @@ const AdminCampaigns = () => {
 			const [cRes, pRes] = await Promise.all([fetch(`/api/admin/campaigns`, { headers: authHeaders(), credentials: "include" }), fetch(`/api/products`, { headers: authHeaders(), credentials: "include" })]);
 
 			if (!cRes.ok) throw new Error(`Failed to fetch campaigns: ${cRes.status}`);
-			if (!pRes.ok) {
-				console.warn(`Failed to fetch products: ${pRes.status}`);
-			}
+			if (!pRes.ok) console.warn(`Failed to fetch products: ${pRes.status}`);
 
 			const cJson = await cRes.json();
 			const pJson = pRes.ok ? await pRes.json() : [];
@@ -63,6 +61,26 @@ const AdminCampaigns = () => {
 		const h = { "Content-Type": "application/json" };
 		if (token) h["Authorization"] = `Bearer ${token}`;
 		return h;
+	}
+
+	// quick access maps
+	const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
+
+	function normalizeMethod(m) {
+		if (typeof m === "number") {
+			return m === 0 ? "Percent" : m === 1 ? "Amount" : "FixedPrice";
+		}
+		return m;
+	}
+
+	function computeDiscounted(base, method, value) {
+		const mm = normalizeMethod(method);
+		const v = Number(value || 0);
+		const b = Number(base || 0);
+		if (mm === "Percent") return Math.max(0, b * (1 - v / 100));
+		if (mm === "Amount") return Math.max(0, b - v);
+		if (mm === "FixedPrice") return Math.max(0, v);
+		return b;
 	}
 
 	// filters
@@ -92,18 +110,24 @@ const AdminCampaigns = () => {
 		const arr = [...filtered];
 		const mul = sort.dir === "asc" ? 1 : -1;
 		const get = (c) => {
+			const base = productById.get(c.productId)?.price ?? 0;
+			const discounted = computeDiscounted(base, c.method, c.value);
+			const discountAmt = Number(base || 0) - Number(discounted || 0);
+
 			switch (sort.key) {
 				case "name":
 					return (c.productName || "").toLowerCase();
-				case "discount":
-					return Number(c.originalPrice || 0) - Number(c.discountedPrice || 0);
 				case "original":
-					return Number(c.originalPrice || 0);
+					return Number(base || 0);
+				case "discounted": // <-- new explicit key for discounted price
+					return Number(discounted || 0);
+				case "discount": // <-- discount amount
+					return Number(discountAmt || 0);
 				case "validFrom":
-					return new Date(c.validFrom || 0).getTime();
+					return new Date(c.validFrom || 0).getTime() || 0;
 				case "validUntil":
 				default:
-					return new Date(c.validUntil || 0).getTime();
+					return new Date(c.validUntil || 0).getTime() || 0;
 			}
 		};
 		arr.sort((a, b) => {
@@ -114,7 +138,7 @@ const AdminCampaigns = () => {
 			return 0;
 		});
 		return arr;
-	}, [filtered, sort]);
+	}, [filtered, sort, productById]);
 
 	const summary = useMemo(() => {
 		const total = campaigns.length;
@@ -143,15 +167,15 @@ const AdminCampaigns = () => {
 	async function handleCreate(e) {
 		e.preventDefault();
 		setFormError(null);
-		if (!productId) return setFormError("Choose a product");
-		if (!discountedPrice) return setFormError("Enter discounted price");
 
+		if (!productId) return setFormError("Choose a product");
+		if (!value) return setFormError("Enter a value");
 		if (new Date(validFrom) > new Date(validUntil)) return setFormError("Valid from must be before valid until");
 
 		const body = {
 			productId: Number(productId),
-			originalPrice: Number(originalPrice) || 0,
-			discountedPrice: Number(discountedPrice),
+			method, // "Percent" | "Amount" | "FixedPrice"
+			value: Number(value),
 			validFrom: new Date(validFrom).toISOString(),
 			validUntil: new Date(validUntil).toISOString(),
 		};
@@ -176,9 +200,9 @@ const AdminCampaigns = () => {
 			setCampaigns((p) => [created, ...p]);
 
 			// reset
-			setDiscountedPrice("");
 			setProductId("");
-			setOriginalPrice("");
+			setMethod("Amount");
+			setValue("");
 			setFormError(null);
 		} catch (e) {
 			console.error(e);
@@ -223,6 +247,20 @@ const AdminCampaigns = () => {
 		return d.toLocaleDateString();
 	}
 
+	const currency = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" });
+
+	function formatMoney(n) {
+		return currency.format(Number(n || 0));
+	}
+
+	function formatDiscountDisplay({ method, value }, base, discounted) {
+		const mm = normalizeMethod(method);
+		if (mm === "Percent") return `${Number(value || 0)}%`;
+		if (mm === "Amount") return `${formatMoney(Number(base || 0) - Number(discounted || 0))} off`;
+		if (mm === "FixedPrice") return `to ${formatMoney(discounted)}`;
+		return "-";
+	}
+
 	function slugify(text) {
 		if (!text) return "";
 		return String(text)
@@ -233,10 +271,9 @@ const AdminCampaigns = () => {
 			.replace(/^-+|-+$/g, "");
 	}
 
-	function openProduct(product) {
-		if (!product) return;
-		const id = product.productId ?? product.id ?? productId;
-		const slug = product.productSlug ?? (product.productName ? slugify(product.productName) : null);
+	function openProduct(c) {
+		const id = c.productId ?? c.id ?? productId;
+		const slug = c.productSlug ?? (c.productName ? slugify(c.productName) : null);
 		const path = slug ? `/product/${slug}` : `/products/${id}`;
 		window.open(path, "_blank", "noopener,noreferrer");
 	}
@@ -325,6 +362,7 @@ const AdminCampaigns = () => {
 												</button>
 											</th>
 											<th style={styles.th}>Category</th>
+											<th style={styles.th}>Method</th>
 											<th style={styles.thRight}>
 												<button style={styles.thBtn} onClick={() => toggleSort("original")}>
 													Original {arrow("original")}
@@ -335,36 +373,49 @@ const AdminCampaigns = () => {
 													Discount {arrow("discount")}
 												</button>
 											</th>
+											<th style={styles.thRight}>
+												<button style={styles.thBtn} onClick={() => toggleSort("discounted")}>
+													Discounted {arrow("discounted")}
+												</button>
+											</th>
 											<th style={styles.th}>Valid from</th>
 											<th style={styles.th}>Valid until</th>
 											<th style={styles.th}>Status</th>
 											<th style={styles.thRight}>Actions</th>
 										</tr>
 									</thead>
+
 									<tbody>
-										{sorted.map((c, i) => (
-											<tr key={c.id} style={i % 2 ? styles.trOdd : undefined}>
-												<td style={styles.td}>{c.productName}</td>
-												<td style={styles.td}>{c.category}</td>
-												<td style={{ ...styles.tdRight }}>{Number(c.originalPrice || 0).toFixed(2)}</td>
-												<td style={{ ...styles.tdRight }}>{Number(c.discountedPrice || 0).toFixed(2)}</td>
-												<td style={styles.td}>{formatDate(c.validFrom)}</td>
-												<td style={styles.td}>{formatDate(c.validUntil)}</td>
-												<td style={styles.td}>{c.isExpired ? <span style={styles.expiredBadge}>Expired</span> : <span style={styles.activeBadge}>Active</span>}</td>
-												<td style={styles.tdRight}>
-													<button onClick={() => openProduct(c)} style={styles.linkBtn}>
-														View product
-													</button>
-													<button onClick={() => handleDelete(c.id)} style={styles.deleteBtn}>
-														Delete
-													</button>
-												</td>
-											</tr>
-										))}
+										{sorted.map((c, i) => {
+											const base = productById.get(c.productId)?.price ?? 0;
+											const discounted = computeDiscounted(base, c.method, c.value);
+
+											return (
+												<tr key={c.id} style={i % 2 ? styles.trOdd : undefined}>
+													<td style={styles.td}>{c.productName}</td>
+													<td style={styles.td}>{c.category}</td>
+													<td style={styles.td}>{normalizeMethod(c.method)}</td>
+													<td style={{ ...styles.tdRight }}>{formatMoney(base)}</td>
+													<td style={{ ...styles.tdRight }}>{formatDiscountDisplay(c, base, discounted)}</td>
+													<td style={{ ...styles.tdRight }}>{formatMoney(discounted)}</td>
+													<td style={styles.td}>{formatDate(c.validFrom)}</td>
+													<td style={styles.td}>{formatDate(c.validUntil)}</td>
+													<td style={styles.td}>{c.isExpired ? <span style={styles.expiredBadge}>Expired</span> : <span style={styles.activeBadge}>Active</span>}</td>
+													<td style={styles.tdRight}>
+														<button onClick={() => openProduct(c)} style={styles.viewBtn}>
+															View product
+														</button>
+														<button onClick={() => handleDelete(c.id)} style={styles.deleteBtn}>
+															Delete
+														</button>
+													</td>
+												</tr>
+											);
+										})}
 
 										{sorted.length === 0 && (
 											<tr>
-												<td colSpan={8} style={{ textAlign: "center", padding: 20 }}>
+												<td colSpan={10} style={{ textAlign: "center", padding: 20 }}>
 													No campaigns match your filters.
 												</td>
 											</tr>
@@ -379,15 +430,7 @@ const AdminCampaigns = () => {
 						<form onSubmit={handleCreate} style={styles.createCard}>
 							<h3 style={{ marginTop: 0 }}>Create Campaign</h3>
 
-							<select
-								value={productId}
-								onChange={(e) => {
-									const val = e.target.value;
-									setProductId(val);
-									const p = products.find((x) => Number(x.id) === Number(val));
-									if (p) setOriginalPrice(p.price ?? "");
-								}}
-								style={styles.select}>
+							<select value={productId} onChange={(e) => setProductId(e.target.value)} style={styles.select}>
 								<option value="">Choose product…</option>
 								{products.map((p) => (
 									<option key={p.id} value={p.id}>
@@ -396,25 +439,20 @@ const AdminCampaigns = () => {
 								))}
 							</select>
 
+							<select value={method} onChange={(e) => setMethod(e.target.value)} style={styles.select}>
+								<option value="Percent">Percent (e.g. 20 = 20%)</option>
+								<option value="Amount">Amount (currency off)</option>
+								<option value="FixedPrice">Fixed price</option>
+							</select>
+
 							<input
-								placeholder="Original price"
+								placeholder="Value"
 								type="number"
 								step="0.01"
-								value={originalPrice}
+								value={value}
 								onChange={(e) => {
 									setFormError(null);
-									setOriginalPrice(e.target.value);
-								}}
-								style={styles.numberInput}
-							/>
-							<input
-								placeholder="Discounted price"
-								type="number"
-								step="0.01"
-								value={discountedPrice}
-								onChange={(e) => {
-									setFormError(null);
-									setDiscountedPrice(e.target.value);
+									setValue(e.target.value);
 								}}
 								style={styles.numberInput}
 							/>
@@ -447,9 +485,9 @@ const AdminCampaigns = () => {
 								<button
 									type="button"
 									onClick={() => {
-										setDiscountedPrice("");
 										setProductId("");
-										setOriginalPrice("");
+										setMethod("Amount");
+										setValue("");
 									}}
 									style={styles.resetBtn}>
 									Reset
@@ -520,11 +558,22 @@ const styles = {
 		borderBottom: "1px solid #f1f5f9",
 		textAlign: "right",
 		verticalAlign: "middle",
+		whiteSpace: "nowrap",
 	},
 	trOdd: { background: "#fcfdff" },
 	expiredBadge: { display: "inline-block", padding: "4px 8px", background: "#ffebe9", color: "#b91c1c", borderRadius: 9999 },
 	activeBadge: { display: "inline-block", padding: "4px 8px", background: "#ecfdf5", color: "#065f46", borderRadius: 9999 },
 	linkBtn: { border: "none", background: "transparent", padding: 0, color: "#2563eb", cursor: "pointer", textDecoration: "underline", font: "inherit" },
+	viewBtn: {
+		marginRight: 8,
+		padding: "6px 10px",
+		borderRadius: 8,
+		border: "1px solid #dbeafe",
+		background: "#eff6ff",
+		color: "#2563eb",
+		cursor: "pointer",
+		fontWeight: 500,
+	},
 	deleteBtn: { marginLeft: 8, padding: "6px 10px", borderRadius: 8, border: "1px solid #fee2e2", background: "#fff7f7", color: "#b91c1c", cursor: "pointer" },
 	thBtn: { background: "transparent", border: "none", padding: 0, cursor: "pointer", font: "inherit" },
 	tableHeader: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
