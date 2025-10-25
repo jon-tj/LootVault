@@ -23,6 +23,7 @@ services:
       LOG_LEVEL: "Information"
       LOG_RETAIN_DAYS: "31"
       AUTO_MIGRATE: "1"
+      METRICS_ENABLED: "1"
     ports:
       - "5000:5000"
     healthcheck:
