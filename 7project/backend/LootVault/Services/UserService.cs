@@ -7,6 +7,16 @@ namespace LootVault.Services;
 
 public class UserService
 {
+    private static string MaskEmail(string email)
+    {
+        if (string.IsNullOrEmpty(email))
+            return string.Empty;
+        email = email.Replace("\r", "").Replace("\n", "");
+        var atIdx = email.IndexOf('@');
+        if (atIdx <= 1) return "***" + email.Substring(atIdx); // can't mask
+        return email.Substring(0, 1) + "***" + email.Substring(atIdx);
+    }
+
     private readonly UserManager<User> _userManager;
     private readonly SignInManager<User> _signInManager;
     private readonly IEmailService _emailService;
@@ -44,8 +54,7 @@ public class UserService
         catch (InvalidOperationException)
         {
             // Sanitize user input for log safety by removing CR/LF characters
-            var sanitizedEmail = (user.Email ?? string.Empty).Replace("\r", "").Replace("\n", "");
-            _logger.LogWarning($"Failed to send welcome email to '{sanitizedEmail}'");
+            _logger.LogWarning($"Failed to send welcome email to '{MaskEmail(user.Email)}'");
         }
 
         return Result.Success("User created");
