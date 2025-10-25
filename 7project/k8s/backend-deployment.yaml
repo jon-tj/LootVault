@@ -28,25 +28,34 @@ spec:
             - name: ConnectionStrings__Redis
               value: redis:6379
             - name: JWT_Secret
-            value: "${JWT_Secret}"
+              value: "${JWT_Secret}"
               value: Information
             - name: LOG_PATH
               value: /logs
             - name: LOG_RETAIN_DAYS
               value: "31"
             - name: MAILGUN_API_KEY
-            value: "${MAILGUN_API_KEY}"
+              value: "${MAILGUN_API_KEY}"
+            - name: MAILGUN_DOMAIN
+              value: "${MAILGUN_DOMAIN}"
             - name: METRICS_ENABLED
               value: "1"
             - name: POSTGRES_DB
-            value: "${POSTGRES_DB}"
-            value: "${POSTGRES_DEV_DB}"
-            value: "${POSTGRES_HOST}"
+              value: "${POSTGRES_DB}"
+            - name: POSTGRES_PASSWORD
+              value: "${POSTGRES_PASSWORD}"
+            - name: POSTGRES_USER
+              value: "${POSTGRES_USER}"
+            - name: POSTGRES_DEV_DB
+              value: "${POSTGRES_DEV_DB}"
+            - name: POSTGRES_HOST
+              value: "${POSTGRES_HOST}"
             - name: POSTGRES_PORT
-            value: "${POSTGRES_PORT}"
+              value: "${POSTGRES_PORT}"
             - name: STRIPE_PUBLISHABLE_KEY
-            value: "${STRIPE_PUBLISHABLE_KEY}"
-          value: "${STRIPE_SECRET_KEY}"
+              value: "${STRIPE_PUBLISHABLE_KEY}"
+            - name: STRIPE_SECRET_KEY
+              value: "${STRIPE_SECRET_KEY}"
           livenessProbe:
             exec:
               command:

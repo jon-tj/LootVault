@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
+      USE_GKE_GCLOUD_AUTH_PLUGIN: "True"
       GKE_CLUSTER: lootvault-auto
       GKE_LOCATION: europe-west1
       GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
@@ -54,11 +55,24 @@ jobs:
       - name: Set up gcloud + kubectl
         uses: google-github-actions/setup-gcloud@v2
 
+      - name: Install GKE auth plugin
+        run: |
+          gcloud components install gke-gcloud-auth-plugin --quiet
+          export USE_GKE_GCLOUD_AUTH_PLUGIN=True
+
       - name: Get GKE credentials
         run: |
           gcloud container clusters get-credentials "$GKE_CLUSTER" \
             --region "$GKE_LOCATION" \
             --project "$GCP_PROJECT_ID"
+
+      - name: Validate YAML syntax
+        run: |
+          echo "Validating YAML files..."
+          for f in tmp_manifests/*.yaml tmp_manifests/*.yml; do
+            echo "Checking $f"
+            python3 -c "import sys, yaml; yaml.safe_load(open(sys.argv[1]))" "$f" || exit 1
+          done
 
       - name: Install envsubst
         run: |
