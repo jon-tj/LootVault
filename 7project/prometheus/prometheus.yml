@@ -11,3 +11,8 @@ scrape_configs:
     static_configs:
       - targets: ['backend:5000']
     metrics_path: /metrics
+
+  - job_name: 'lootvault-frontend'
+    static_configs:
+      - targets: ['frontend:80']
+    metrics_path: /metrics

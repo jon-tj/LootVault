@@ -14,75 +14,83 @@ import EditProduct from "./pages/EditProduct";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Success from "./pages/Success";
+import PageviewTracker from "./components/PageviewTracker";
 import "./App.css";
 import "./styles/Auth.css";
 
 function AppContent() {
-  return (
-    <div className="app">
-      <Header />
+	return (
+		<div className="app">
+			<Header />
 
-      <section className="banner">
-        <h1>Welcome to LootVault</h1>
-        <p>Your one-stop shop for all things gaming!</p>
-      </section>
+			<section className="banner">
+				<h1>Welcome to LootVault</h1>
+				<p>Your one-stop shop for all things gaming!</p>
+			</section>
 
-      <main className="content">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/user" element={<User />} />
-          <Route path="/success" element={<Success />} />
-          <Route path="/admin/products"
-            element={
-              <ProtectedRoute allowedRoles={["Admin"]}>
-                  <AdminProducts />
-              </ProtectedRoute>
-            }
-          />
+			<main className="content">
+				<Routes>
+					<Route path="/" element={<Home />} />
+					<Route path="/cart" element={<Cart />} />
+					<Route path="/login" element={<Login />} />
+					<Route path="/register" element={<Register />} />
+					<Route path="/user" element={<User />} />
+					<Route path="/success" element={<Success />} />
+					<Route
+						path="/admin/products"
+						element={
+							<ProtectedRoute allowedRoles={["Admin"]}>
+								<AdminProducts />
+							</ProtectedRoute>
+						}
+					/>
 
-          <Route path="/admin/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={["Admin"]}>
-                  <AdminDashboard />
-              </ProtectedRoute>
-            }
-          />
+					<Route
+						path="/admin/dashboard"
+						element={
+							<ProtectedRoute allowedRoles={["Admin"]}>
+								<AdminDashboard />
+							</ProtectedRoute>
+						}
+					/>
 
-          <Route path="/admin/metrics"
-            element={
-              <ProtectedRoute allowedRoles={["Admin"]}>
-                  <AdminMetrics />
-              </ProtectedRoute>
-            }
-          />
+					<Route
+						path="/admin/metrics"
+						element={
+							<ProtectedRoute allowedRoles={["Admin"]}>
+								<AdminMetrics />
+							</ProtectedRoute>
+						}
+					/>
 
-          <Route path="/admin/campaigns"
-            element={
-              <ProtectedRoute allowedRoles={["Admin"]}>
-                  <AdminCampaigns />
-              </ProtectedRoute>
-            }
-          />
+					<Route
+						path="/admin/campaigns"
+						element={
+							<ProtectedRoute allowedRoles={["Admin"]}>
+								<AdminCampaigns />
+							</ProtectedRoute>
+						}
+					/>
 
-          <Route path="/product/:productName" element={<Product />} />
-          <Route path="/product/:productName/edit" element={<EditProduct />} />
-        </Routes>
-      </main>
-    </div>
-  );
+					<Route path="/product/:productName" element={<Product />} />
+					<Route path="/product/:productName/edit" element={<EditProduct />} />
+				</Routes>
+			</main>
+		</div>
+	);
 }
 
 function App() {
-  return (
-    <AuthProvider>
-      <Router>
-        <AppContent />
-      </Router>
-    </AuthProvider>
-  );
+	return (
+		<>
+			<AuthProvider>
+				<Router>
+					<PageviewTracker />
+					<AppContent />
+				</Router>
+			</AuthProvider>
+		</>
+	);
 }
 
 export default App;
