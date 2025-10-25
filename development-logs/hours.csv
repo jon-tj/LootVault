@@ -57,3 +57,5 @@ Date,Name,Start,End,Tag,WorkingOn
 23.10.2025,mr_unknown,07:00,09:30,Multi-tasking,Added extra things to the admin order controller and order service; frontend added admin metrics page with order table and filters;
 23.10.2025,mr_unknown,17:00,18:00,Backend,Logging added to Program.cs (Serilog).
 24.10.2025,mr_unknown,07:30,12:15,Multi-tasking,Campaigns page for admins; Moved products from dashboard to the products page; Some changes to the metrics page; Fixed some bugs; Added edit product page; Some changes to the home page (didn't show campaign part properly)
+25.10.2025,mr_unknown,11:00,12:30,Prometheus/Grafana,Made sure that we tracked front and back;
+25.10.2025,mr_unknown,12:30,13:10,Backend,Fixed small bugs* in the program.cs - database migration part;
