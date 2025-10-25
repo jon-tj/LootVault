@@ -241,17 +241,21 @@ app.UseAuthorization();
 
 
 #region Setup metrics - Prometheus
+var metricsEnabled = (Environment.GetEnvironmentVariable("METRICS_ENABLED") ?? "1") == "1";
 
-app.UseHttpMetrics(options =>
+if (metricsEnabled)
 {
-    options.AddCustomLabel("route", ctx =>
-        (ctx.GetEndpoint() as RouteEndpoint)?.RoutePattern?.RawText
-        ?? ctx.Request.Path.Value
-        ?? "unknown");
-});
+    app.UseHttpMetrics(options =>
+    {
+        options.AddCustomLabel("route", ctx =>
+            (ctx.GetEndpoint() as RouteEndpoint)?.RoutePattern?.RawText
+            ?? ctx.Request.Path.Value
+            ?? "unknown");
+    });
 
-// Prometheus metrics endpoint
-app.MapMetrics();
+    // Prometheus metrics endpoint
+    app.MapMetrics();
+}
 #endregion
 
 app.MapControllers(); // MAP API controllers
