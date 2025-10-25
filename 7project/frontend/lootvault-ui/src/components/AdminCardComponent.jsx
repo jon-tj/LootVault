@@ -9,7 +9,7 @@ const AdminCardComponent = ({ product, setProducts, onSave, onDelete, isNew = fa
         onClick={() => document.getElementById(`file-${product.id || "new"}`).click()}
       >
         {product.imagePreview ? (
-          <img src={product.imagePreview} alt={product.name || "Preview"} style={styles.image} />
+          <img src={"../" + product.imagePreview} alt={product.name || "Preview"} style={styles.image} />
         ) : (
           <div style={styles.imagePlaceholder}>+</div>
         )}

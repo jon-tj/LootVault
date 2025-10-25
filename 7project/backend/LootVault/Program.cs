@@ -241,7 +241,7 @@ app.UseAuthorization();
 
 
 #region Setup metrics - Prometheus
-app.UseMetricServer();
+
 app.UseHttpMetrics(options =>
 {
     options.AddCustomLabel("route", ctx =>
@@ -265,7 +265,8 @@ _ = Task.Run(async () =>
 
     try
     {
-        if (autoMigrate)
+        var pending = await db.Database.GetPendingMigrationsAsync();
+        if (autoMigrate && pending.Any())
         {
             Log.Information("Applying database migrations...");
             await db.Database.MigrateAsync();

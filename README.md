@@ -1,29 +1,61 @@
 # LootVault
 
 ## Replication
-NOTE: Don't forget to change change_me parts in the appsettings.json and appsettings.Development.json
-NOTE: Don't forget to change .env file content.
 
-Without docker:
+### Project requirements
+
+| Requirement                     | Description                                          | Link                                                          |
+| ------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
+| **.NET SDK**                    | Required to build and run the backend                | [Download .NET](https://dotnet.microsoft.com/download)        |
+| **Node.js**                     | Required to run the frontend                         | [Download Node.js](https://nodejs.org/en)                     |
+| **Docker Desktop** | Required if you plan to run the project using Docker | [Get Docker](https://www.docker.com/products/docker-desktop/) |
+
+### Configuration
+
+Before starting the application, make sure to update the configuration files:
+
+- Update appsettings.json and appsettings.Development.json — replace all `change_me` placeholders with valid values.
+- Update the .env file with your environment variables.
+
+> **Note:** If you run the project without Docker, it will default to using SQLite instead of PostgreSQL
+
+> **Note:** Grafana only works when the project is ran using Docker.
+
+#### Without docker
+
+##### Backend
+
 ```bash
 # Run backend
-dotnet ef database update --project 7project/backend/LootVault
-dotnet run --project 7project/backend/LootVault
+cd /7project/backend/LootVault
+
+dotnet run
 ```
+
+##### Frontend
+
 ```bash
 # Run frontend in a new terminal
 cd /7project/frontend/lootvault-ui
+
+# Install all the required modules/packages for the frontend
+npm install
+
+# Start the frontend
 npm start
 ```
 
-With docker:
+Home page: <http://localhost:3000/>
+
+#### With docker
+
 ```bash
 # Build and deploy image
 docker compose build
 docker compose up
 ```
-Home page: http://localhost:8080/
-Grafana page: http://localhost:8080/grafana
+
+Home page: <http://localhost:8080/>
 
 ## Commands
 

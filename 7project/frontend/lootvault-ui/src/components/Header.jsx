@@ -23,7 +23,7 @@ const Header = () => {
 
         {admin && (
           <>
-            <Link style={styles.link} to="/admin">Admin</Link>
+            <Link style={styles.link} to="/admin/dashboard">Admin</Link>
             <a style={styles.link} href="/grafana" target="_blank">Grafana</a>
           </>
         )}
