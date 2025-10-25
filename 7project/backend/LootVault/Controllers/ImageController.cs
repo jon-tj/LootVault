@@ -1,6 +1,7 @@
 using LootVault.Model;
 using Microsoft.AspNetCore.Mvc;
 using SixLabors.ImageSharp;
+using System.Text.RegularExpressions;
 using SixLabors.ImageSharp.Formats;
 using SixLabors.ImageSharp.Formats.Bmp;
 using SixLabors.ImageSharp.Formats.Gif;
@@ -30,6 +31,16 @@ namespace LootVault.Controllers
             [FromQuery] int? width,
             [FromQuery] string? type)
         {
+            // Validate the name string to ensure it is a safe, single filename
+            if (string.IsNullOrWhiteSpace(name) ||
+                name.Contains("..") ||
+                name.Contains("/") ||
+                name.Contains("\\") ||
+                !Regex.IsMatch(name, @"^[a-zA-Z0-9_\-.]+$"))
+            {
+                return BadRequest("Invalid image name.");
+            }
+
             var safeName = Path.GetFileName(name);
             var baseName = Path.GetFileNameWithoutExtension(safeName);
 
