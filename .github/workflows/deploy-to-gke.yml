@@ -43,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          ref: main
           fetch-depth: 0
 
       - name: Auth to Google Cloud (JSON key)
