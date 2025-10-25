@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    io.kompose.network/tmpqq86lf7azx-default: "true"
+    io.kompose.service: cardimages-permissions
+  name: cardimages-permissions
+spec:
+  containers:
+    - args:
+        - sh
+        - -c
+        - mkdir -p /app/CardImages && chown -R 1000:1000 /app/CardImages
+      image: alpine:3.20
+      name: cardimages-permissions
+      volumeMounts:
+        - mountPath: /app/CardImages
+          name: cardimages
+  restartPolicy: Never
+  volumes:
+    - name: cardimages
+      persistentVolumeClaim:
+        claimName: cardimages
