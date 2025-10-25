@@ -43,7 +43,9 @@ public class UserService
         }
         catch (InvalidOperationException)
         {
-            _logger.LogWarning($"Failed to send welcome email to '{user.Email}'");
+            // Sanitize user input for log safety by removing CR/LF characters
+            var sanitizedEmail = (user.Email ?? string.Empty).Replace("\r", "").Replace("\n", "");
+            _logger.LogWarning($"Failed to send welcome email to '{sanitizedEmail}'");
         }
 
         return Result.Success("User created");
