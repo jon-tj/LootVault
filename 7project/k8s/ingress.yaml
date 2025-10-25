@@ -4,6 +4,7 @@ metadata:
   name: web
   annotations:
     kubernetes.io/ingress.class: "gce"
+    kubernetes.io/ingress.global-static-ip-name: lootvault-ip
 spec:
   rules:
     - http:

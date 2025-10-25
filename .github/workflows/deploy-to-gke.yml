@@ -1,0 +1,87 @@
+# .github/workflows/deploy-to-gke.yml
+name: Deploy to GKE (JSON key)
+
+on:
+  workflow_run:
+    workflows: ["Kompose Convert"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+
+    env:
+      GKE_CLUSTER: lootvault-auto
+      GKE_LOCATION: europe-west1
+      GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+
+      GMAIL_USER: ${{ secrets.GMAIL_USER }}
+      GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
+      GRAFANA_ADMIN_USER: ${{ secrets.GRAFANA_ADMIN_USER }}
+      GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+      JWT_Secret: ${{ secrets.JWT_SECRET }}
+      MAILGUN_API_KEY: ${{ secrets.MAILGUN_API_KEY }}
+      MAILGUN_DOMAIN: ${{ secrets.MAILGUN_DOMAIN }}
+      POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+      POSTGRES_DEV_DB: ${{ secrets.POSTGRES_DEV_DB }}
+      POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+      POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+      STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      STATIC_IP: "34.111.138.19"
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
+
+      - name: Auth to Google Cloud (JSON key)
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up gcloud + kubectl
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Get GKE credentials
+        run: |
+          gcloud container clusters get-credentials "$GKE_CLUSTER" \
+            --region "$GKE_LOCATION" \
+            --project "$GCP_PROJECT_ID"
+
+      - name: Install envsubst
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y gettext-base
+
+      - name: Substitute ${VAR} placeholders
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          src=(7project/k8s/*.yaml 7project/k8s/*.yml)
+          [ "${#src[@]}" -gt 0 ] || { echo "No manifests to process"; exit 1; }
+
+          mkdir -p tmp_manifests
+          cp "${src[@]}" tmp_manifests/
+
+          VARS='$GMAIL_USER $GMAIL_PASSWORD $GRAFANA_ADMIN_USER $GRAFANA_ADMIN_PASSWORD \
+                $JWT_Secret $MAILGUN_API_KEY $MAILGUN_DOMAIN \
+                $POSTGRES_DB $POSTGRES_DEV_DB $POSTGRES_HOST $POSTGRES_PASSWORD $POSTGRES_PORT $POSTGRES_USER \
+                $STRIPE_PUBLISHABLE_KEY $STRIPE_SECRET_KEY $STATIC_IP'
+          for f in tmp_manifests/*.yaml tmp_manifests/*.yml; do
+            envsubst "$VARS" < "$f" > "$f.out" && mv "$f.out" "$f"
+          done
+
+      - name: (Optional) Preview diff
+        run: kubectl diff -f tmp_manifests/ || true
+
+      - name: Apply manifests
+        run: kubectl apply -f tmp_manifests/

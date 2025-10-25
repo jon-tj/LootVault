@@ -3,6 +3,8 @@ kind: Service
 metadata:
   labels:
     io.kompose.service: backend
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'
   name: backend
 spec:
   ports:
