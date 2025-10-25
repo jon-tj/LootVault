@@ -14,18 +14,18 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      MAILGUN_API_KEY:        ${{ secrets.MAILGUN_API_KEY }}
-      MAILGUN_DOMAIN:         ${{ secrets.MAILGUN_DOMAIN }}
-      JWT_Secret:             ${{ secrets.JWT_SECRET }} # repo secret name is JWT_SECRET
-      STRIPE_SECRET_KEY:      ${{ secrets.STRIPE_SECRET_KEY }}
+      MAILGUN_API_KEY: ${{ secrets.MAILGUN_API_KEY }}
+      MAILGUN_DOMAIN: ${{ secrets.MAILGUN_DOMAIN }}
+      JWT_Secret: ${{ secrets.JWT_SECRET }}
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
       STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
-      POSTGRES_HOST:          ${{ secrets.POSTGRES_HOST }}
-      POSTGRES_PORT:          ${{ secrets.POSTGRES_PORT }}
-      POSTGRES_USER:          ${{ secrets.POSTGRES_USER }}
-      POSTGRES_PASSWORD:      ${{ secrets.POSTGRES_PASSWORD }}
-      POSTGRES_DEV_DB:        ${{ secrets.POSTGRES_DEV_DB }}
-      POSTGRES_DB:            ${{ secrets.POSTGRES_DB }}
-      GRAFANA_ADMIN_USER:     ${{ secrets.GRAFANA_ADMIN_USER }}
+      POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+      POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+      POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      POSTGRES_DEV_DB: ${{ secrets.POSTGRES_DEV_DB }}
+      POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+      GRAFANA_ADMIN_USER: ${{ secrets.GRAFANA_ADMIN_USER }}
       GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
 
     steps:
@@ -39,13 +39,6 @@ jobs:
           curl -L "https://github.com/kubernetes/kompose/releases/download/${VER}/kompose-linux-amd64" -o /usr/local/bin/kompose
           chmod +x /usr/local/bin/kompose
           kompose version
-
-      - name: Convert docker-compose to k8s (output to 7project/k8s)
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p 7project/k8s
-          (cd 7project/k8s && kompose convert -f ../docker-compose.yml --with-kompose-annotation=false)
 
       - name: Verify GitHub secrets exist (masked)
         shell: bash
@@ -62,25 +55,51 @@ jobs:
               missing=1
             fi
           done
-          # Do not fail the build; this is informational. If you want strict, uncomment:
-          # [ "$missing" -eq 0 ]
+          # informational only; don't fail
+          : # [ "$missing" -eq 0 ]
 
-      - name: Verify kompose generated manifests
+      - name: Convert docker-compose to k8s
+        shell: bash
+        env: {}
+        run: |
+          set -euo pipefail
+          mkdir -p 7project/k8s
+
+          # Run kompose with a completely empty environment (except PATH and HOME)
+          # so ${VAR} in docker-compose is NOT expanded.
+          env -i PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin" HOME="$HOME" \
+            bash -c 'cd 7project/k8s && kompose convert -f ../docker-compose.yml --with-kompose-annotation=false'
+
+      - name: Ensure no secret values leaked into generated YAMLs
         shell: bash
         run: |
           set -euo pipefail
+          # Mask values in logs
+          for v in MAILGUN_API_KEY MAILGUN_DOMAIN JWT_Secret STRIPE_SECRET_KEY STRIPE_PUBLISHABLE_KEY \
+                   POSTGRES_HOST POSTGRES_PORT POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DEV_DB POSTGRES_DB \
+                   GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD; do
+            [ -n "${!v:-}" ] && echo "::add-mask::${!v}"
+          done
+
           shopt -s nullglob
-          files=(7project/k8s/*.yaml 7project/k8s/*.yml)
-          echo "Found ${#files[@]} manifest(s):"
-          printf ' - %s\n' "${files[@]}"
+          files=(7project/k8s/*.yml 7project/k8s/*.yaml)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "ERROR: No Kubernetes manifests were generated in 7project/k8s." >&2
             exit 1
           fi
-          expected=(backend frontend grafana prometheus redis postgres)
-          for svc in "${expected[@]}"; do
-            ls 7project/k8s/"${svc}"-*.* >/dev/null 2>&1 || echo "WARN: No files matched ${svc}-* in k8s output"
+
+          # Search for any exact secret values; fail if found
+          leaked=0
+          for v in MAILGUN_API_KEY MAILGUN_DOMAIN JWT_Secret STRIPE_SECRET_KEY STRIPE_PUBLISHABLE_KEY \
+                   POSTGRES_HOST POSTGRES_PORT POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DEV_DB POSTGRES_DB \
+                   GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD; do
+            val="${!v:-}"
+            if [ -n "$val" ] && grep -qF -- "$val" "${files[@]}"; then
+              echo "ERROR: Secret value for $v appears in generated manifests." >&2
+              leaked=1
+            fi
           done
+          [ "$leaked" -eq 0 ]
 
       - name: Commit and push kompose output
         shell: bash
@@ -95,5 +114,5 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(k8s): regenerate manifests via kompose (ingress untouched; no secrets committed)"
+          git commit -m "chore(k8s): regenerate manifests via kompose"
           git push
