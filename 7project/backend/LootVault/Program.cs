@@ -205,6 +205,16 @@ builder.Services.AddSession(options =>
 
 var app = builder.Build();
 
+#region Configuration for Images
+
+var imagesRoot = Environment.GetEnvironmentVariable("CARD_IMAGES_PATH")
+                 ?? Path.Combine(AppContext.BaseDirectory, "CardImages");
+Directory.CreateDirectory(Path.Combine(imagesRoot, "Compiled"));
+Directory.CreateDirectory(Path.Combine(imagesRoot, "Cache"));
+
+# endregion
+
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {

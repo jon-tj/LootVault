@@ -10,4 +10,5 @@ public class Campaign : BaseEntity, ISearchableEntity
     public DateTime ValidUntil { get; set; }
     public string Name => Product.Name;
     public string Category => Product.Category.ToString();
+    public bool isExpired => DateTime.UtcNow > ValidUntil;
 }

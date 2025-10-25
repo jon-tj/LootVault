@@ -1,11 +1,16 @@
 services:
+  cardimages-permissions:
+    image: alpine:3.20
+    command: sh -c "mkdir -p /app/CardImages && chown -R 1000:1000 /app/CardImages"
+    volumes:
+      - cardimages:/app/CardImages
+    restart: "no"
+
   backend:
     container_name: lootvault-backend
-    image: mcr.microsoft.com/dotnet/sdk:9.0
-    working_dir: /app
-    volumes:
-      - ./backend/LootVault:/app
-    command: bash -c "apt-get update && apt-get install -y ca-certificates && update-ca-certificates && dotnet restore && dotnet run --urls http://0.0.0.0:5000"
+    build:
+      context: ./backend/LootVault
+      dockerfile: Dockerfile
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Redis: redis:6379
@@ -24,6 +29,7 @@ services:
       LOG_RETAIN_DAYS: "31"
       AUTO_MIGRATE: "1"
       METRICS_ENABLED: "1"
+      CARD_IMAGES_PATH: /app/CardImages
     ports:
       - "5000:5000"
     healthcheck:
@@ -31,7 +37,10 @@ services:
       interval: 30s
       timeout: 3s
       retries: 3
+    volumes:
+      - cardimages:/app/CardImages
     depends_on:
+      - cardimages-permissions
       - postgres
 
   frontend:
@@ -103,5 +112,6 @@ services:
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
 
 volumes:
+  cardimages:
   redis-data:
   pgdata:

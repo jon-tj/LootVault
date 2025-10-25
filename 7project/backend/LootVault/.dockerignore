@@ -1,6 +1,7 @@
 bin
 obj
-*.user
-*.suo
-*.swp
+.git
+.vs
+**/*.user
+**/*.swp
 logs/*

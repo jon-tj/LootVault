@@ -15,6 +15,15 @@ namespace LootVault.Controllers
     [Route("api/images")]
     public class ImageController : ControllerBase
     {
+        private static string GetImagesRoot()
+        {
+            var fromEnv = Environment.GetEnvironmentVariable("CARD_IMAGES_PATH");
+            return !string.IsNullOrWhiteSpace(fromEnv)
+                ? fromEnv
+                : Path.Combine(AppContext.BaseDirectory, "CardImages");
+        }
+
+
         [HttpGet("{name}")]
         public IActionResult GetImage(
             string name,
@@ -24,9 +33,11 @@ namespace LootVault.Controllers
             var safeName = Path.GetFileName(name);
             var baseName = Path.GetFileNameWithoutExtension(safeName);
 
-            var root = Directory.GetCurrentDirectory();
-            var sourceDir = Path.Combine(root, "CardImages", "Compiled");
-            var cacheDir  = Path.Combine(root, "CardImages", "Cache");
+            var basePath = GetImagesRoot();
+            var sourceDir = Path.Combine(basePath, "Compiled");
+            var cacheDir = Path.Combine(basePath, "Cache");
+
+            Directory.CreateDirectory(cacheDir);
 
             // find the source by base name, any supported extension
             var allowedExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -43,9 +54,9 @@ namespace LootVault.Controllers
             var outExt = requestedType switch
             {
                 "jpg" or "jpeg" => "jpg",
-                "gif"           => "gif",
-                "bmp"           => "bmp",
-                _               => "png"
+                "gif" => "gif",
+                "bmp" => "bmp",
+                _ => "png"
             };
 
             var contentType = outExt switch
@@ -53,7 +64,7 @@ namespace LootVault.Controllers
                 "jpg" => "image/jpeg",
                 "gif" => "image/gif",
                 "bmp" => "image/bmp",
-                _     => "image/png"
+                _ => "image/png"
             };
 
             // "cache" name uses base + width + output ext
@@ -83,7 +94,7 @@ namespace LootVault.Controllers
                 "jpg" => new SixLabors.ImageSharp.Formats.Jpeg.JpegEncoder { Quality = 85 },
                 "gif" => new SixLabors.ImageSharp.Formats.Gif.GifEncoder(),
                 "bmp" => new SixLabors.ImageSharp.Formats.Bmp.BmpEncoder(),
-                _     => new SixLabors.ImageSharp.Formats.Png.PngEncoder()
+                _ => new SixLabors.ImageSharp.Formats.Png.PngEncoder()
             };
 
             image.Save(cachedPath, encoder);
