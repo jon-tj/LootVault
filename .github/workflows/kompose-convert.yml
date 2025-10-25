@@ -40,79 +40,95 @@ jobs:
           chmod +x /usr/local/bin/kompose
           kompose version
 
-      - name: Verify GitHub secrets exist (masked)
+      - name: Verify all secrets exist
         shell: bash
         run: |
           set -euo pipefail
           missing=0
+          echo "🔎 Checking for required secrets..."
           for k in MAILGUN_API_KEY MAILGUN_DOMAIN JWT_Secret STRIPE_SECRET_KEY STRIPE_PUBLISHABLE_KEY \
                    POSTGRES_HOST POSTGRES_PORT POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DEV_DB POSTGRES_DB \
                    GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD; do
-            if [ -n "${!k:-}" ]; then
-              echo "$k=***"
-            else
-              echo "MISSING: $k" >&2
-              missing=1
-            fi
+            if [ -n "${!k:-}" ]; then echo "✅ $k found"; else echo "❌ Missing: $k" >&2; missing=1; fi
           done
-          # informational only; don't fail
-          : # [ "$missing" -eq 0 ]
+          if [ "$missing" -ne 0 ]; then
+            echo "❌ Missing secrets — please add them in GitHub → Settings → Secrets → Actions"
+            exit 1
+          fi
 
-      - name: Convert docker-compose to k8s
+      - name: Convert docker-compose to Kubernetes
         shell: bash
         env: {}
         run: |
           set -euo pipefail
           mkdir -p 7project/k8s
+          tmpdir="$(mktemp -d)"
+          cp 7project/docker-compose.yml "$tmpdir/docker-compose.yml"
 
-          # Run kompose with a completely empty environment (except PATH and HOME)
-          # so ${VAR} in docker-compose is NOT expanded.
+          # Run kompose in clean env to avoid value expansion
           env -i PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin" HOME="$HOME" \
-            bash -c 'cd 7project/k8s && kompose convert -f ../docker-compose.yml --with-kompose-annotation=false'
+            bash -c 'cd "$0" && kompose convert -f docker-compose.yml --with-kompose-annotation=false' "$tmpdir"
 
-      - name: Ensure no secret values leaked into generated YAMLs
+          # Move results back
+          for f in "$tmpdir"/*.yaml "$tmpdir"/*.yml; do
+            [ -e "$f" ] || continue
+            base="$(basename "$f")"
+            [ "$base" = "ingress.yml" ] && continue
+            mv -f "$f" "7project/k8s/$base"
+          done
+
+      - name: Replace env vars in manifests
         shell: bash
+        env: {}
         run: |
           set -euo pipefail
-          # Mask values in logs
-          for v in MAILGUN_API_KEY MAILGUN_DOMAIN JWT_Secret STRIPE_SECRET_KEY STRIPE_PUBLISHABLE_KEY \
-                   POSTGRES_HOST POSTGRES_PORT POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DEV_DB POSTGRES_DB \
-                   GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD; do
-            [ -n "${!v:-}" ] && echo "::add-mask::${!v}"
-          done
-
           shopt -s nullglob
-          files=(7project/k8s/*.yml 7project/k8s/*.yaml)
+          files=(7project/k8s/*.yaml 7project/k8s/*.yml)
           if [ "${#files[@]}" -eq 0 ]; then
-            echo "ERROR: No Kubernetes manifests were generated in 7project/k8s." >&2
-            exit 1
+            echo "No manifests to patch."
+            exit 0
           fi
 
-          # Search for any exact secret values; fail if found
-          leaked=0
-          for v in MAILGUN_API_KEY MAILGUN_DOMAIN JWT_Secret STRIPE_SECRET_KEY STRIPE_PUBLISHABLE_KEY \
+          patch_env_placeholder() {
+            local var="$1"
+            local placeholder="\${${var}}"
+            for f in "${files[@]}"; do
+              awk -v v="$var" -v p="$placeholder" '
+                # match exactly: - name: VAR
+                $0 ~ "^[[:space:]]*-+[[:space:]]*name:[[:space:]]*" v "[[:space:]]*$" {
+                  print;                                  # print the name line
+                  if (getline nextline) {                 # read the next line
+                    # Keep its indentation, overwrite with value: "placeholder"
+                    match(nextline, /^[[:space:]]*/)
+                    ind = substr(nextline, 1, RLENGTH)
+                    print ind "value: \"" p "\""
+                    next
+                  }
+                }
+                { print }
+              ' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+            done
+          }
+
+          for k in MAILGUN_API_KEY MAILGUN_DOMAIN JWT_Secret STRIPE_SECRET_KEY STRIPE_PUBLISHABLE_KEY \
                    POSTGRES_HOST POSTGRES_PORT POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DEV_DB POSTGRES_DB \
                    GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD; do
-            val="${!v:-}"
-            if [ -n "$val" ] && grep -qF -- "$val" "${files[@]}"; then
-              echo "ERROR: Secret value for $v appears in generated manifests." >&2
-              leaked=1
-            fi
+            patch_env_placeholder "$k"
           done
-          [ "$leaked" -eq 0 ]
+          echo "✅ Placeholders inserted."
 
-      - name: Commit and push kompose output
+      - name: Commit and push manifests
         shell: bash
         run: |
           set -euo pipefail
           git add -A -- '7project/k8s' ':!7project/k8s/ingress.yml' ':!7project/k8s/*secrets*.yaml'
 
           if git diff --cached --quiet; then
-            echo "No changes to commit."
+            echo "ℹ️  No changes to commit."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(k8s): regenerate manifests via kompose"
+          git commit -m "chore(k8s): regenerate manifests via kompose (placeholders for secrets)"
           git push

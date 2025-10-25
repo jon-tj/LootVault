@@ -64,3 +64,5 @@ Date,Name,Start,End,Tag,WorkingOn
 24.10.2025,mr_unknown,07:30,12:15,Multi-tasking,Campaigns page for admins; Moved products from dashboard to the products page; Some changes to the metrics page; Fixed some bugs; Added edit product page; Some changes to the home page (didn't show campaign part properly)
 25.10.2025,mr_unknown,11:00,12:30,Prometheus/Grafana,Made sure that we tracked front and back;
 25.10.2025,mr_unknown,12:30,13:10,Backend,Fixed small bugs* in the program.cs - database migration part;
+25.10.2025,mr_unknown,14:00,17:20,Multi-tasking,Backend and frontend changes for campaigns and products;
+25.10.2025,mr_unknown,18:00,20:40,kubernetes,Set up kompose conversion workflow; Added some secrets (I think most of them) to the github secrets;
