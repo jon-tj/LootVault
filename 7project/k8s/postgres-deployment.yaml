@@ -20,16 +20,21 @@ spec:
       containers:
         - env:
             - name: POSTGRES_DB
-            value: "${POSTGRES_DB}"
-            value: "${POSTGRES_HOST}"
+              value: "${POSTGRES_DB}"
+            - name: POSTGRES_HOST
+              value: "${POSTGRES_HOST}"
+            - name: POSTGRES_USER
+              value: "${POSTGRES_USER}"
+            - name: POSTGRES_PASSWORD
+              value: "${POSTGRES_PASSWORD}"
+            - name: POSTGRES_DEV_DB
+              value: "${POSTGRES_DEV_DB}"
             - name: POSTGRES_PORT
-            value: "${POSTGRES_PORT}"
+              value: "${POSTGRES_PORT}"
           image: postgres:16
           name: postgres
           ports:
             - containerPort: 5432
-              hostPort: 5432
-              protocol: TCP
           volumeMounts:
             - mountPath: /var/lib/postgresql/data
               name: pgdata

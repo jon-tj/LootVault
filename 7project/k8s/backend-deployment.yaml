@@ -29,6 +29,7 @@ spec:
               value: redis:6379
             - name: JWT_Secret
               value: "${JWT_Secret}"
+            - name: LOG_LEVEL
               value: Information
             - name: LOG_PATH
               value: /logs
@@ -57,17 +58,16 @@ spec:
             - name: STRIPE_SECRET_KEY
               value: "${STRIPE_SECRET_KEY}"
           livenessProbe:
-            exec:
-              command:
-                - wget -qO- http://localhost:5000/api/health || exit 1
+            httpGet:
+              path: /api/health
+              port: 5000
             failureThreshold: 3
             periodSeconds: 30
             timeoutSeconds: 3
           name: lootvault-backend
+          image: gcr.io/${GCP_PROJECT_ID}/lootvault-backend:latest
           ports:
             - containerPort: 5000
-              hostPort: 5000
-              protocol: TCP
           volumeMounts:
             - mountPath: /app/CardImages
               name: cardimages

@@ -71,7 +71,7 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y gettext-base
 
-      - name: Substitute ${VAR} placeholders
+      - name: Substitute placeholders
         shell: bash
         run: |
           set -euo pipefail
@@ -82,13 +82,45 @@ jobs:
           mkdir -p tmp_manifests
           cp "${src[@]}" tmp_manifests/
 
-          VARS='$GMAIL_USER $GMAIL_PASSWORD $GRAFANA_ADMIN_USER $GRAFANA_ADMIN_PASSWORD \
+          VARS='$GCP_PROJECT_ID $GMAIL_USER $GMAIL_PASSWORD $GRAFANA_ADMIN_USER $GRAFANA_ADMIN_PASSWORD \
                 $JWT_Secret $MAILGUN_API_KEY $MAILGUN_DOMAIN \
                 $POSTGRES_DB $POSTGRES_DEV_DB $POSTGRES_HOST $POSTGRES_PASSWORD $POSTGRES_PORT $POSTGRES_USER \
                 $STRIPE_PUBLISHABLE_KEY $STRIPE_SECRET_KEY $STATIC_IP'
           for f in tmp_manifests/*.yaml tmp_manifests/*.yml; do
             envsubst "$VARS" < "$f" > "$f.out" && mv "$f.out" "$f"
           done
+
+      - name: Fix Autopilot & image issues
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "🩹 Cleaning manifests for GKE Autopilot compatibility..."
+
+          # 1. Remove non-Kubernetes files
+          rm -f tmp_manifests/docker-compose.yml || true
+
+          # 2. Remove all hostPort lines
+          sed -i '/^[[:space:]]*hostPort:[[:space:]]*[0-9]\+[[:space:]]*$/d' tmp_manifests/* || true
+
+          # 3. Fix the malformed backend env block (duplicate 'value:')
+          awk 'NR==FNR{print > "tmp_manifests/backend-deployment.yaml"}' tmp_manifests/backend-deployment.yaml 2>/dev/null || true
+          sed -i '/JWT_Secret/{n;/value: Information/d;}' tmp_manifests/backend-deployment.yaml || true
+
+          # 4. Insert proper images if missing
+          BACKEND_IMG="gcr.io/${GCP_PROJECT_ID}/lootvault-backend:latest"
+          FRONTEND_IMG="gcr.io/${GCP_PROJECT_ID}/lootvault-frontend:latest"
+
+          # Build & push these images beforehand or from CI if needed
+          for dep in tmp_manifests/*deployment*.y*ml; do
+            if grep -q 'name:[[:space:]]*backend' "$dep" && ! grep -q 'image:' "$dep"; then
+              sed -i "/- name:[[:space:]]*lootvault-backend/a\          image: ${BACKEND_IMG}" "$dep"
+            fi
+            if grep -q 'name:[[:space:]]*frontend' "$dep"; then
+              sed -i "s|image:[[:space:]]*frontend|image: ${FRONTEND_IMG}|g" "$dep"
+            fi
+          done
+
+          echo "✅ Manifests patched."
 
       - name: (Optional) Preview diff
         run: kubectl diff -f tmp_manifests/ || true
