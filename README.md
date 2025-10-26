@@ -2,6 +2,8 @@
 
 [![Kompose Convert](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml)
 
+[![Deploy to GKE](https://github.com/dat515-2025/Group-4/actions/workflows/deploy-to-gke.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/deploy-to-gke.yml)
+
 
 ## Replication
 
