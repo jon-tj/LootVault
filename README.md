@@ -5,6 +5,8 @@
 [![Deploy to GKE](https://github.com/dat515-2025/Group-4/actions/workflows/deploy-to-gke.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/deploy-to-gke.yml)
 
 
+
+
 ## Replication
 
 ### Project requirements
@@ -71,3 +73,8 @@ Home page: <http://localhost:8080/>
 | `npm start`                            | Run all Playwright tests. Make sure backend is running first!            | `7project/frontend/lootvault-ui` |
 | `npx playwright test`                  | Run all Playwright tests. Make sure backend is running first!            | `7project/frontend/lootvault-ui` |
 | `docker compose up -d`                 | Run docker compose in the background                                     | `.` |
+
+## Troubleshooting
+
+- It's quite possible that kompose will generate faulty yaml in 7project/k8s. Recommendation is to go trough it and make sure that yaml files are okay. If they are not okay, it's most likely going to fail to run github action.
+- In order to run docker on mac and/or windows (if docker desktop is used), it is expected for you to have docker desktop open, otherwise it will complain that it can find docker socket or something similar.
