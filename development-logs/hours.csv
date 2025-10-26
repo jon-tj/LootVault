@@ -65,4 +65,6 @@ Date,Name,Start,End,Tag,WorkingOn
 25.10.2025,mr_unknown,11:00,12:30,Prometheus/Grafana,Made sure that we tracked front and back;
 25.10.2025,mr_unknown,12:30,13:10,Backend,Fixed small bugs* in the program.cs - database migration part;
 25.10.2025,mr_unknown,14:00,17:20,Multi-tasking,Backend and frontend changes for campaigns and products;
-25.10.2025,mr_unknown,18:00,20:40,kubernetes,Set up kompose conversion workflow; Added some secrets (I think most of them) to the github secrets;
+25.10.2025,mr_unknown,18:00,20:40,Kubernetes,Set up kompose conversion workflow; Added some secrets (I think most of them) to the github secrets;
+25.10.2025,mr_unknown,21:00,23:59,Kubernetes,Setup & problem solving for GKE deploy workflow;
+26.10.2025,mr_unknown,00:00,02:00,Kubernetes,Setup & problem solving for GKE deploy workflow;
