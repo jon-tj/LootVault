@@ -96,6 +96,17 @@ jobs:
             envsubst "$VARS" < "$f" > "$f.out" && mv "$f.out" "$f"
           done
 
+      - name: Replace any gcr.io references with Artifact Registry
+        run: |
+          set -euo pipefail
+          AR_BACK="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-backend"
+          AR_FRONT="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-frontend"
+          find tmp_manifests -type f \( -name "*.yaml" -o -name "*.yml" \) -print0 | xargs -0 -I{} \
+            sed -i "
+              s|gcr.io/${GCP_PROJECT_ID}/lootvault-backend|${AR_BACK}|g;
+              s|gcr.io/${GCP_PROJECT_ID}/lootvault-frontend|${AR_FRONT}|g
+            " {}
+
       - name: Fix Autopilot & set images
         shell: bash
         run: |
@@ -137,5 +148,15 @@ jobs:
       - name: (Optional) Preview diff
         run: kubectl diff -f tmp_manifests/ || true
 
-      - name: Apply manifests
-        run: kubectl apply -f tmp_manifests/
+      - name: Apply manifests + force rollout with AR images
+        run: |
+          set -euo pipefail
+          kubectl apply -f tmp_manifests/
+          # ensure running pods are recreated with the AR images we computed
+          kubectl set image deploy/backend  lootvault-backend="${BACKEND_IMG}"     --record || true
+          kubectl set image deploy/frontend lootvault-frontend="${FRONTEND_IMG}"   --record || true
+          kubectl rollout status deploy/backend  --timeout=180s || true
+          kubectl rollout status deploy/frontend --timeout=180s || true
+          echo "Live images:"
+          kubectl get deploy backend  -o=jsonpath='{.spec.template.spec.containers[0].image}{"\n"}' || true
+          kubectl get deploy frontend -o=jsonpath='{.spec.template.spec.containers[0].image}{"\n"}' || true
