@@ -1,4 +1,3 @@
-# .github/workflows/build-and-push.yml
 name: Build and Push Images
 
 on:
@@ -14,6 +13,8 @@ permissions:
   id-token: write
 
 env:
+  REGION: europe-west1
+  REPO: containers
   GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   BACKEND_IMG: gcr.io/${{ secrets.GCP_PROJECT_ID }}/lootvault-backend
   FRONTEND_IMG: gcr.io/${{ secrets.GCP_PROJECT_ID }}/lootvault-frontend
@@ -38,7 +39,7 @@ jobs:
         uses: google-github-actions/setup-gcloud@v2
 
       - name: Configure Docker to use gcloud as credential helper
-        run: gcloud auth configure-docker --quiet
+        run: gcloud auth configure-docker "${{ env.REGION }}-docker.pkg.dev" --quiet
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -53,8 +54,6 @@ jobs:
           tags: |
             ${{ env.BACKEND_IMG }}:latest
             ${{ env.BACKEND_IMG }}:${{ env.SHA_TAG }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       - name: Frontend — Build & Push
         uses: docker/build-push-action@v6
@@ -66,14 +65,8 @@ jobs:
           tags: |
             ${{ env.FRONTEND_IMG }}:latest
             ${{ env.FRONTEND_IMG }}:${{ env.SHA_TAG }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
-      - name: Print pushed tags (for reference)
+      - name: Verify pushed images
         run: |
-          echo "Backend:"
-          echo " - $BACKEND_IMG:latest"
-          echo " - $BACKEND_IMG:$SHA_TAG"
-          echo "Frontend:"
-          echo " - $FRONTEND_IMG:latest"
-          echo " - $FRONTEND_IMG:$SHA_TAG"
+          echo "Verifying images in Artifact Registry..."
+          gcloud artifacts docker images list $REGION-docker.pkg.dev/$GCP_PROJECT_ID/$REPO --limit=5

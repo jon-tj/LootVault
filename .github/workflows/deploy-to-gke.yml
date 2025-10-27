@@ -94,23 +94,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "🩹 Cleaning manifests for GKE Autopilot compatibility..."
+          echo "🩹 Cleaning manifests for GKE Autopilot + Artifact Registry..."
 
-          # 1. Remove non-Kubernetes files
           rm -f tmp_manifests/docker-compose.yml || true
-
-          # 2. Remove all hostPort lines
           sed -i '/^[[:space:]]*hostPort:[[:space:]]*[0-9]\+[[:space:]]*$/d' tmp_manifests/* || true
-
-          # 3. Fix the malformed backend env block (duplicate 'value:')
-          awk 'NR==FNR{print > "tmp_manifests/backend-deployment.yaml"}' tmp_manifests/backend-deployment.yaml 2>/dev/null || true
           sed -i '/JWT_Secret/{n;/value: Information/d;}' tmp_manifests/backend-deployment.yaml || true
 
-          # 4. Insert proper images if missing
-          BACKEND_IMG="gcr.io/${GCP_PROJECT_ID}/lootvault-backend:latest"
-          FRONTEND_IMG="gcr.io/${GCP_PROJECT_ID}/lootvault-frontend:latest"
+          BACKEND_IMG="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-backend:latest"
+          FRONTEND_IMG="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-frontend:latest"
 
-          # Build & push these images beforehand or from CI if needed
           for dep in tmp_manifests/*deployment*.y*ml; do
             if grep -q 'name:[[:space:]]*backend' "$dep" && ! grep -q 'image:' "$dep"; then
               sed -i "/- name:[[:space:]]*lootvault-backend/a\          image: ${BACKEND_IMG}" "$dep"
@@ -120,7 +112,7 @@ jobs:
             fi
           done
 
-          echo "✅ Manifests patched."
+          echo "✅ Manifests patched for Artifact Registry."
 
       - name: (Optional) Preview diff
         run: kubectl diff -f tmp_manifests/ || true
