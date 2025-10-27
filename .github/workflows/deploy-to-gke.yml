@@ -148,6 +148,20 @@ jobs:
       - name: (Optional) Preview diff
         run: kubectl diff -f tmp_manifests/ || true
 
+      - name: Create Prometheus & Grafana ConfigMaps from repo
+        run: |
+          kubectl create configmap prometheus-config \
+            --from-file=prometheus.yml=7project/prometheus/prometheus.yml \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+          kubectl create configmap grafana-provisioning \
+            --from-file=7project/grafana/provisioning/ \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+          kubectl create configmap grafana-dashboards \
+            --from-file=7project/grafana/dashboards/ \
+            --dry-run=client -o yaml | kubectl apply -f -
+
       - name: Apply manifests + force rollout with AR images
         run: |
           set -euo pipefail
@@ -160,3 +174,86 @@ jobs:
           echo "Live images:"
           kubectl get deploy backend  -o=jsonpath='{.spec.template.spec.containers[0].image}{"\n"}' || true
           kubectl get deploy frontend -o=jsonpath='{.spec.template.spec.containers[0].image}{"\n"}' || true
+
+      - name: Patch manifests (Prometheus ConfigMap, Grafana ConfigMaps, Postgres PGDATA)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          prom_dep=tmp_manifests/prometheus-deployment.yaml
+          if [ -f "$prom_dep" ]; then
+            awk '
+              {print}
+            ' "$prom_dep" > "$prom_dep.tmp" && mv "$prom_dep.tmp" "$prom_dep"
+
+            sed -i '/mountPath: \/etc\/prometheus\/prometheus\.yml/{N;N;d}' "$prom_dep" || true
+            sed -i '/volumeMounts:/a\            - name: prom-config\n              mountPath: /etc/prometheus/prometheus.yml\n              subPath: prometheus.yml' "$prom_dep"
+
+            if ! grep -q 'name:[[:space:]]*prom-config' "$prom_dep"; then
+              sed -i '/volumes:/a\        - name: prom-config\n          configMap:\n            name: prometheus-config\n            items:\n              - key: prometheus.yml\n                path: prometheus.yml' "$prom_dep"
+            fi
+          fi
+
+          graf_dep=tmp_manifests/grafana-deployment.yaml
+          if [ -f "$graf_dep" ]; then
+            sed -i '/mountPath: \/etc\/grafana\/provisioning/{N;N;d}' "$graf_dep" || true
+            sed -i '/mountPath: \/var\/lib\/grafana\/dashboards/{N;N;d}' "$graf_dep" || true
+            sed -i '/volumeMounts:/a\            - name: grafana-provisioning\n              mountPath: /etc/grafana/provisioning\n            - name: grafana-dashboards\n              mountPath: /var/lib/grafana/dashboards\n              readOnly: true' "$graf_dep"
+
+            awk '
+              /volumes:/ {print; in=1; next}
+              in && /name:[[:space:]]*grafana-claim1/ {skip=1}
+              in && /name:[[:space:]]*grafana-claim2/ {skip=1}
+              skip && /^[[:space:]]*persistentVolumeClaim:/ {next}
+              skip && /^[[:space:]]*claimName:/           {next}
+              skip && !/^[[:space:]]/ {skip=0}
+              {print}
+            ' "$graf_dep" > "$graf_dep.tmp" && mv "$graf_dep.tmp" "$graf_dep"
+
+            if ! grep -q 'name:[[:space:]]*grafana-provisioning' "$graf_dep"; then
+              sed -i '/volumes:/a\        - name: grafana-provisioning\n          configMap:\n            name: grafana-provisioning' "$graf_dep"
+            fi
+            if ! grep -q 'name:[[:space:]]*grafana-dashboards' "$graf_dep"; then
+              sed -i '/volumes:/a\        - name: grafana-dashboards\n          configMap:\n            name: grafana-dashboards' "$graf_dep"
+            fi
+          fi
+
+          pg_dep=tmp_manifests/postgres-deployment.yaml
+          if [ -f "$pg_dep" ]; then
+            grep -q 'name:[[:space:]]*PGDATA' "$pg_dep" || \
+              sed -i '/- name:[[:space:]]*POSTGRES_PASSWORD/a\            - name: PGDATA\n              value: /var/lib/postgresql/data/pgdata' "$pg_dep"
+            sed -i 's|\(mountPath:[[:space:]]*/var/lib/postgresql/data\)$|\1\n              subPath: pgdata|' "$pg_dep"
+
+            grep -q 'fsGroup:' "$pg_dep" || \
+              sed -i '/spec:[[:space:]]*$/,/containers:/{/containers:/i\      securityContext:\n        fsGroup: 999' "$pg_dep"
+
+            sed -i '/name:[[:space:]]*POSTGRES_HOST/,+1d' "$pg_dep" || true
+            sed -i '/name:[[:space:]]*POSTGRES_PORT/,+1d' "$pg_dep" || true
+            sed -i '/name:[[:space:]]*POSTGRES_DEV_DB/,+1d' "$pg_dep" || true
+          fi
+
+          echo "Patched: Prometheus (ConfigMap), Grafana (ConfigMaps), Postgres (PGDATA/subPath)."
+
+      - name: Validate manifests (client-side)
+        run: kubectl apply --dry-run=client -f tmp_manifests/
+
+      - name: Wait for deleting PVCs to finish
+        run: |
+          for pvc in pgdata grafana-claim1 grafana-claim2; do
+            ts=$(kubectl get pvc $pvc -o jsonpath='{.metadata.deletionTimestamp}' 2>/dev/null || true)
+            if [ -n "$ts" ]; then
+              echo "Waiting for PVC $pvc deletion to complete..."
+              kubectl wait pvc/$pvc --for=delete --timeout=120s || true
+            fi
+          done
+
+      - name: Apply manifests + restart stateful deployments
+        run: |
+          kubectl apply -f tmp_manifests/
+          kubectl rollout restart deploy/prometheus deploy/grafana deploy/postgres || true
+          kubectl rollout status deploy/prometheus --timeout=180s || true
+          kubectl rollout status deploy/grafana    --timeout=180s || true
+          kubectl rollout status deploy/postgres   --timeout=180s || true
+
+
+
