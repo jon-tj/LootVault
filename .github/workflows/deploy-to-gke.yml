@@ -23,6 +23,8 @@ jobs:
       GKE_CLUSTER: lootvault-auto
       GKE_LOCATION: europe-west1
       GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      REGION: europe-west1
+      REPO: containers
 
       GMAIL_USER: ${{ secrets.GMAIL_USER }}
       GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
@@ -58,13 +60,19 @@ jobs:
       - name: Install GKE auth plugin
         run: |
           gcloud components install gke-gcloud-auth-plugin --quiet
-          export USE_GKE_GCLOUD_AUTH_PLUGIN=True
+          echo "USE_GKE_GCLOUD_AUTH_PLUGIN=True" >> "$GITHUB_ENV"
 
       - name: Get GKE credentials
         run: |
           gcloud container clusters get-credentials "$GKE_CLUSTER" \
             --region "$GKE_LOCATION" \
             --project "$GCP_PROJECT_ID"
+
+      - name: Compute AR image names
+        run: |
+          echo "AR_HOST=${REGION}-docker.pkg.dev" >> "$GITHUB_ENV"
+          echo "BACKEND_IMG=${REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-backend:latest" >> "$GITHUB_ENV"
+          echo "FRONTEND_IMG=${REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-frontend:latest" >> "$GITHUB_ENV"
 
       - name: Install envsubst
         run: |
@@ -78,10 +86,8 @@ jobs:
           shopt -s nullglob
           src=(7project/k8s/*.yaml 7project/k8s/*.yml)
           [ "${#src[@]}" -gt 0 ] || { echo "No manifests to process"; exit 1; }
-
           mkdir -p tmp_manifests
           cp "${src[@]}" tmp_manifests/
-
           VARS='$GCP_PROJECT_ID $GMAIL_USER $GMAIL_PASSWORD $GRAFANA_ADMIN_USER $GRAFANA_ADMIN_PASSWORD \
                 $JWT_Secret $MAILGUN_API_KEY $MAILGUN_DOMAIN \
                 $POSTGRES_DB $POSTGRES_DEV_DB $POSTGRES_HOST $POSTGRES_PASSWORD $POSTGRES_PORT $POSTGRES_USER \
@@ -90,29 +96,43 @@ jobs:
             envsubst "$VARS" < "$f" > "$f.out" && mv "$f.out" "$f"
           done
 
-      - name: Fix Autopilot & image issues
+      - name: Fix Autopilot & set images
         shell: bash
         run: |
           set -euo pipefail
-          echo "🩹 Cleaning manifests for GKE Autopilot + Artifact Registry..."
-
           rm -f tmp_manifests/docker-compose.yml || true
           sed -i '/^[[:space:]]*hostPort:[[:space:]]*[0-9]\+[[:space:]]*$/d' tmp_manifests/* || true
           sed -i '/JWT_Secret/{n;/value: Information/d;}' tmp_manifests/backend-deployment.yaml || true
 
-          BACKEND_IMG="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-backend:latest"
-          FRONTEND_IMG="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-frontend:latest"
-
           for dep in tmp_manifests/*deployment*.y*ml; do
-            if grep -q 'name:[[:space:]]*backend' "$dep" && ! grep -q 'image:' "$dep"; then
-              sed -i "/- name:[[:space:]]*lootvault-backend/a\          image: ${BACKEND_IMG}" "$dep"
+            if grep -q 'kind:[[:space:]]*Deployment' "$dep" && grep -q 'name:[[:space:]]*backend' "$dep"; then
+              if grep -q 'image:' "$dep"; then
+                awk -v img="$BACKEND_IMG" '
+                  BEGIN{inC=0}
+                  /containers:[[:space:]]*$/ {inC=1}
+                  inC && /image:[[:space:]]*/ {sub(/image:.*/,"image: " img); inC=0}
+                  {print}
+                ' "$dep" > "$dep.tmp" && mv "$dep.tmp" "$dep"
+              else
+                sed -i "/- name:[[:space:]]*lootvault-backend/a\          image: ${BACKEND_IMG}" "$dep"
+              fi
             fi
-            if grep -q 'name:[[:space:]]*frontend' "$dep"; then
-              sed -i "s|image:[[:space:]]*frontend|image: ${FRONTEND_IMG}|g" "$dep"
+            if grep -q 'kind:[[:space:]]*Deployment' "$dep" && grep -q 'name:[[:space:]]*frontend' "$dep"; then
+              if grep -q 'image:' "$dep"; then
+                awk -v img="$FRONTEND_IMG" '
+                  BEGIN{inC=0}
+                  /containers:[[:space:]]*$/ {inC=1}
+                  inC && /image:[[:space:]]*/ {sub(/image:.*/,"image: " img); inC=0}
+                  {print}
+                ' "$dep" > "$dep.tmp" && mv "$dep.tmp" "$dep"
+              else
+                sed -i "/- name:[[:space:]]*lootvault-frontend/a\          image: ${FRONTEND_IMG}" "$dep"
+              fi
             fi
           done
 
-          echo "✅ Manifests patched for Artifact Registry."
+      - name: Show images used
+        run: grep -RIn 'image:' tmp_manifests || true
 
       - name: (Optional) Preview diff
         run: kubectl diff -f tmp_manifests/ || true
