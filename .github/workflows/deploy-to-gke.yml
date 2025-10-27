@@ -136,9 +136,16 @@ jobs:
 
           graf_dep=tmp_manifests/grafana-deployment.yaml
           if [ -f "$graf_dep" ]; then
-            sed -i '/mountPath: \/etc\/grafana\/provisioning/{N;N;d}' "$graf_dep" || true
-            sed -i '/mountPath: \/var\/lib\/grafana\/dashboards/{N;N;d}' "$graf_dep" || true
-            sed -i '/volumeMounts:/a\            - name: grafana-provisioning\n              mountPath: /etc/grafana/provisioning\n            - name: grafana-dashboards\n              mountPath: /var/lib/grafana/dashboards\n              readOnly: true' "$graf_dep"
+            sed -i '/^[[:space:]]*-[[:space:]]*name:[[:space:]]*grafana-provisioning/{:a;N;/^[[:space:]]*-[[:space:]]*name:\|^[[:space:]]*volumes:/{b};ba;d}' "$graf_dep"
+            sed -i '/^[[:space:]]*-[[:space:]]*name:[[:space:]]*grafana-dashboards/{:a;N;/^[[:space:]]*-[[:space:]]*name:\|^[[:space:]]*volumes:/{b};ba;d}' "$graf_dep"
+
+            sed -i '/volumeMounts:/a\
+                      - name: grafana-provisioning\n\
+                        mountPath: /etc/grafana/provisioning\n\
+                      - name: grafana-dashboards\n\
+                        mountPath: /var/lib/grafana/dashboards\n\
+                        readOnly: true' "$graf_dep"
+
             awk '
               /volumes:/ {print; in=1; next}
               in && /name:[[:space:]]*grafana-claim1/ {skip=1}
@@ -148,11 +155,20 @@ jobs:
               skip && !/^[[:space:]]/ {skip=0}
               {print}
             ' "$graf_dep" > "$graf_dep.tmp" && mv "$graf_dep.tmp" "$graf_dep"
+
             grep -q 'name:[[:space:]]*grafana-provisioning' "$graf_dep" || \
-              sed -i '/volumes:/a\        - name: grafana-provisioning\n          configMap:\n            name: grafana-provisioning' "$graf_dep"
+              sed -i '/volumes:/a\
+                  - name: grafana-provisioning\n\
+                    configMap:\n\
+                      name: grafana-provisioning' "$graf_dep"
+
             grep -q 'name:[[:space:]]*grafana-dashboards' "$graf_dep" || \
-              sed -i '/volumes:/a\        - name: grafana-dashboards\n          configMap:\n            name: grafana-dashboards' "$graf_dep"
+              sed -i '/volumes:/a\
+                  - name: grafana-dashboards\n\
+                    configMap:\n\
+                      name: grafana-dashboards' "$graf_dep"
           fi
+
 
           pg_dep=tmp_manifests/postgres-deployment.yaml
           if [ -f "$pg_dep" ]; then
