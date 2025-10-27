@@ -48,12 +48,13 @@ const EditProduct = () => {
 					setLoading(false);
 					return;
 				}
+				const safePic = p.imageUrl ? encodeURIComponent(p.imageUrl) : null;
 				setProd(p);
 				setName(p.name || "");
 				setDesc(p.description || "");
 				setPrice(String(p.price ?? ""));
 				setCategory(p.category);
-				setImagePreview(p.imageUrl ? `/api/images/${p.imageUrl}.png` : null);
+				setImagePreview(safePic ? `/api/images/${safePic}.png` : null);
 			} catch (e) {
 				setError("Failed to load product.");
 			} finally {
