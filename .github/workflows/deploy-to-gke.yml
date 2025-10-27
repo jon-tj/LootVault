@@ -79,7 +79,7 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y gettext-base
 
-      - name: Substitute placeholders
+      - name: Substitute placeholders & stage manifests
         shell: bash
         run: |
           set -euo pipefail
@@ -114,66 +114,12 @@ jobs:
           rm -f tmp_manifests/docker-compose.yml || true
           sed -i '/^[[:space:]]*hostPort:[[:space:]]*[0-9]\+[[:space:]]*$/d' tmp_manifests/* || true
           sed -i '/JWT_Secret/{n;/value: Information/d;}' tmp_manifests/backend-deployment.yaml || true
-
+          BACKEND_IMG="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-backend:latest"
+          FRONTEND_IMG="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-frontend:latest"
           for dep in tmp_manifests/*deployment*.y*ml; do
-            if grep -q 'kind:[[:space:]]*Deployment' "$dep" && grep -q 'name:[[:space:]]*backend' "$dep"; then
-              if grep -q 'image:' "$dep"; then
-                awk -v img="$BACKEND_IMG" '
-                  BEGIN{inC=0}
-                  /containers:[[:space:]]*$/ {inC=1}
-                  inC && /image:[[:space:]]*/ {sub(/image:.*/,"image: " img); inC=0}
-                  {print}
-                ' "$dep" > "$dep.tmp" && mv "$dep.tmp" "$dep"
-              else
-                sed -i "/- name:[[:space:]]*lootvault-backend/a\          image: ${BACKEND_IMG}" "$dep"
-              fi
-            fi
-            if grep -q 'kind:[[:space:]]*Deployment' "$dep" && grep -q 'name:[[:space:]]*frontend' "$dep"; then
-              if grep -q 'image:' "$dep"; then
-                awk -v img="$FRONTEND_IMG" '
-                  BEGIN{inC=0}
-                  /containers:[[:space:]]*$/ {inC=1}
-                  inC && /image:[[:space:]]*/ {sub(/image:.*/,"image: " img); inC=0}
-                  {print}
-                ' "$dep" > "$dep.tmp" && mv "$dep.tmp" "$dep"
-              else
-                sed -i "/- name:[[:space:]]*lootvault-frontend/a\          image: ${FRONTEND_IMG}" "$dep"
-              fi
-            fi
+            if grep -q 'name:[[:space:]]*backend' "$dep";   then sed -i "0,/image:/{s|image:.*|image: ${BACKEND_IMG}|}"  "$dep"; fi
+            if grep -q 'name:[[:space:]]*frontend' "$dep"; then sed -i "0,/image:/{s|image:.*|image: ${FRONTEND_IMG}|}" "$dep"; fi
           done
-
-      - name: Show images used
-        run: grep -RIn 'image:' tmp_manifests || true
-
-      - name: (Optional) Preview diff
-        run: kubectl diff -f tmp_manifests/ || true
-
-      - name: Create Prometheus & Grafana ConfigMaps from repo
-        run: |
-          kubectl create configmap prometheus-config \
-            --from-file=prometheus.yml=7project/prometheus/prometheus.yml \
-            --dry-run=client -o yaml | kubectl apply -f -
-
-          kubectl create configmap grafana-provisioning \
-            --from-file=7project/grafana/provisioning/ \
-            --dry-run=client -o yaml | kubectl apply -f -
-
-          kubectl create configmap grafana-dashboards \
-            --from-file=7project/grafana/dashboards/ \
-            --dry-run=client -o yaml | kubectl apply -f -
-
-      - name: Apply manifests + force rollout with AR images
-        run: |
-          set -euo pipefail
-          kubectl apply -f tmp_manifests/
-          # ensure running pods are recreated with the AR images we computed
-          kubectl set image deploy/backend  lootvault-backend="${BACKEND_IMG}"     --record || true
-          kubectl set image deploy/frontend lootvault-frontend="${FRONTEND_IMG}"   --record || true
-          kubectl rollout status deploy/backend  --timeout=180s || true
-          kubectl rollout status deploy/frontend --timeout=180s || true
-          echo "Live images:"
-          kubectl get deploy backend  -o=jsonpath='{.spec.template.spec.containers[0].image}{"\n"}' || true
-          kubectl get deploy frontend -o=jsonpath='{.spec.template.spec.containers[0].image}{"\n"}' || true
 
       - name: Patch manifests (Prometheus ConfigMap, Grafana ConfigMaps, Postgres PGDATA)
         shell: bash
@@ -182,16 +128,10 @@ jobs:
 
           prom_dep=tmp_manifests/prometheus-deployment.yaml
           if [ -f "$prom_dep" ]; then
-            awk '
-              {print}
-            ' "$prom_dep" > "$prom_dep.tmp" && mv "$prom_dep.tmp" "$prom_dep"
-
             sed -i '/mountPath: \/etc\/prometheus\/prometheus\.yml/{N;N;d}' "$prom_dep" || true
             sed -i '/volumeMounts:/a\            - name: prom-config\n              mountPath: /etc/prometheus/prometheus.yml\n              subPath: prometheus.yml' "$prom_dep"
-
-            if ! grep -q 'name:[[:space:]]*prom-config' "$prom_dep"; then
+            grep -q 'name:[[:space:]]*prom-config' "$prom_dep" || \
               sed -i '/volumes:/a\        - name: prom-config\n          configMap:\n            name: prometheus-config\n            items:\n              - key: prometheus.yml\n                path: prometheus.yml' "$prom_dep"
-            fi
           fi
 
           graf_dep=tmp_manifests/grafana-deployment.yaml
@@ -199,23 +139,19 @@ jobs:
             sed -i '/mountPath: \/etc\/grafana\/provisioning/{N;N;d}' "$graf_dep" || true
             sed -i '/mountPath: \/var\/lib\/grafana\/dashboards/{N;N;d}' "$graf_dep" || true
             sed -i '/volumeMounts:/a\            - name: grafana-provisioning\n              mountPath: /etc/grafana/provisioning\n            - name: grafana-dashboards\n              mountPath: /var/lib/grafana/dashboards\n              readOnly: true' "$graf_dep"
-
             awk '
               /volumes:/ {print; in=1; next}
               in && /name:[[:space:]]*grafana-claim1/ {skip=1}
               in && /name:[[:space:]]*grafana-claim2/ {skip=1}
               skip && /^[[:space:]]*persistentVolumeClaim:/ {next}
-              skip && /^[[:space:]]*claimName:/           {next}
+              skip && /^[[:space:]]*claimName:/ {next}
               skip && !/^[[:space:]]/ {skip=0}
               {print}
             ' "$graf_dep" > "$graf_dep.tmp" && mv "$graf_dep.tmp" "$graf_dep"
-
-            if ! grep -q 'name:[[:space:]]*grafana-provisioning' "$graf_dep"; then
+            grep -q 'name:[[:space:]]*grafana-provisioning' "$graf_dep" || \
               sed -i '/volumes:/a\        - name: grafana-provisioning\n          configMap:\n            name: grafana-provisioning' "$graf_dep"
-            fi
-            if ! grep -q 'name:[[:space:]]*grafana-dashboards' "$graf_dep"; then
+            grep -q 'name:[[:space:]]*grafana-dashboards' "$graf_dep" || \
               sed -i '/volumes:/a\        - name: grafana-dashboards\n          configMap:\n            name: grafana-dashboards' "$graf_dep"
-            fi
           fi
 
           pg_dep=tmp_manifests/postgres-deployment.yaml
@@ -223,19 +159,50 @@ jobs:
             grep -q 'name:[[:space:]]*PGDATA' "$pg_dep" || \
               sed -i '/- name:[[:space:]]*POSTGRES_PASSWORD/a\            - name: PGDATA\n              value: /var/lib/postgresql/data/pgdata' "$pg_dep"
             sed -i 's|\(mountPath:[[:space:]]*/var/lib/postgresql/data\)$|\1\n              subPath: pgdata|' "$pg_dep"
-
             grep -q 'fsGroup:' "$pg_dep" || \
               sed -i '/spec:[[:space:]]*$/,/containers:/{/containers:/i\      securityContext:\n        fsGroup: 999' "$pg_dep"
-
             sed -i '/name:[[:space:]]*POSTGRES_HOST/,+1d' "$pg_dep" || true
             sed -i '/name:[[:space:]]*POSTGRES_PORT/,+1d' "$pg_dep" || true
             sed -i '/name:[[:space:]]*POSTGRES_DEV_DB/,+1d' "$pg_dep" || true
           fi
 
-          echo "Patched: Prometheus (ConfigMap), Grafana (ConfigMaps), Postgres (PGDATA/subPath)."
+      - name: Create Prometheus & Grafana ConfigMaps from repo
+        shell: bash
+        run: |
+          set -euo pipefail
+          kubectl create configmap prometheus-config \
+            --from-file=prometheus.yml=7project/prometheus/prometheus.yml \
+            --dry-run=client -o yaml | kubectl apply -f -
 
-      - name: Validate manifests (client-side)
-        run: kubectl apply --dry-run=client -f tmp_manifests/
+          if [ -d 7project/grafana/provisioning ] && [ "$(ls -A 7project/grafana/provisioning 2>/dev/null)" ]; then
+            kubectl create configmap grafana-provisioning \
+              --from-file=7project/grafana/provisioning/ \
+              --dry-run=client -o yaml | kubectl apply -f -
+          else
+            echo "No grafana/provisioning files found; skipping."
+          fi
+
+          if [ -d 7project/grafana/dashboards ] && ls 7project/grafana/dashboards/*.json >/dev/null 2>&1; then
+            kubectl create configmap grafana-dashboards \
+              --from-file=7project/grafana/dashboards/ \
+              --dry-run=client -o yaml | kubectl apply -f -
+          else
+            echo "No grafana/dashboards JSON files found; skipping."
+          fi
+
+      - name: Validate manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in tmp_manifests/*.y*ml; do
+            echo "::group::Validating $f"
+            if ! kubectl apply --dry-run=client -f "$f"; then
+              echo "Invalid YAML in: $f"
+              nl -ba "$f" | sed -n '1,120p'
+              exit 1
+            fi
+            echo "::endgroup::"
+          done
 
       - name: Wait for deleting PVCs to finish
         run: |
@@ -243,17 +210,18 @@ jobs:
             ts=$(kubectl get pvc $pvc -o jsonpath='{.metadata.deletionTimestamp}' 2>/dev/null || true)
             if [ -n "$ts" ]; then
               echo "Waiting for PVC $pvc deletion to complete..."
-              kubectl wait pvc/$pvc --for=delete --timeout=120s || true
+              kubectl wait pvc/$pvc --for=delete --timeout=180s || true
             fi
           done
 
-      - name: Apply manifests + restart stateful deployments
+      - name: Apply manifests + rollout
         run: |
           kubectl apply -f tmp_manifests/
           kubectl rollout restart deploy/prometheus deploy/grafana deploy/postgres || true
+          kubectl set image deploy/backend  lootvault-backend="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-backend:latest"   --record || true
+          kubectl set image deploy/frontend lootvault-frontend="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-frontend:latest" --record || true
+          kubectl rollout status deploy/backend  --timeout=180s || true
+          kubectl rollout status deploy/frontend --timeout=180s || true
           kubectl rollout status deploy/prometheus --timeout=180s || true
           kubectl rollout status deploy/grafana    --timeout=180s || true
           kubectl rollout status deploy/postgres   --timeout=180s || true
-
-
-
