@@ -2,15 +2,19 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: postgres
-  labels: { io.kompose.service: postgres }
+  labels:
+    io.kompose.service: postgres
 spec:
   replicas: 1
   selector:
-    matchLabels: { io.kompose.service: postgres }
-  strategy: { type: Recreate }
+    matchLabels:
+      io.kompose.service: postgres
+  strategy:
+    type: Recreate
   template:
     metadata:
-      labels: { io.kompose.service: postgres }
+      labels:
+        io.kompose.service: postgres
     spec:
       securityContext:
         fsGroup: 999
@@ -18,11 +22,16 @@ spec:
         - name: postgres
           image: postgres:16
           env:
-            - name: POSTGRES_DB        ; value: "${POSTGRES_DB}"
-            - name: POSTGRES_USER      ; value: "${POSTGRES_USER}"
-            - name: POSTGRES_PASSWORD  ; value: "${POSTGRES_PASSWORD}"
-            - name: PGDATA             ; value: /var/lib/postgresql/data/pgdata
-          ports: [{ containerPort: 5432 }]
+            - name: POSTGRES_DB
+              value: "${POSTGRES_DB}"
+            - name: POSTGRES_USER
+              value: "${POSTGRES_USER}"
+            - name: POSTGRES_PASSWORD
+              value: "${POSTGRES_PASSWORD}"
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - containerPort: 5432
           volumeMounts:
             - name: pgdata
               mountPath: /var/lib/postgresql/data

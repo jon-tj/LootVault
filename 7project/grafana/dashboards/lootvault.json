@@ -1,0 +1,154 @@
+{
+  "id": null,
+  "uid": "lootvault-main",
+  "title": "LootVault — App Overview",
+  "tags": ["lootvault", "aspnet", "prometheus"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "namespace",
+        "label": "K8s Namespace",
+        "type": "query",
+        "datasource": "Prometheus",
+        "query": "label_values(kube_pod_info, namespace)",
+        "current": { "selected": false, "text": "default", "value": "default" },
+        "refresh": 2,
+        "sort": 1,
+        "includeAll": false
+      },
+      {
+        "name": "pod",
+        "label": "Pod",
+        "type": "query",
+        "datasource": "Prometheus",
+        "query": "label_values(kube_pod_info{namespace=\"$namespace\"}, pod)",
+        "refresh": 2,
+        "includeAll": true
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Requests / s",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(rate(http_requests_received_total{pod=~\"$pod\",namespace=\"$namespace\"}[5m]))",
+          "legendFormat": "rps",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "5xx Error Rate",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "datasource": "Prometheus",
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
+      "targets": [
+        {
+          "expr": "100 * ( sum(rate(http_requests_received_total{code=~\"5..\",pod=~\"$pod\",namespace=\"$namespace\"}[5m])) / sum(rate(http_requests_received_total{pod=~\"$pod\",namespace=\"$namespace\"}[5m])) )",
+          "legendFormat": "error %",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Requests In Progress",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(http_requests_in_progress{pod=~\"$pod\",namespace=\"$namespace\"})",
+          "legendFormat": "in-flight",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Latency (p50 / p90 / p99)",
+      "gridPos": { "x": 0, "y": 4, "w": 18, "h": 8 },
+      "datasource": "Prometheus",
+      "fieldConfig": { "defaults": { "custom": { "lineInterpolation": "smooth" } } },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum(rate(http_request_duration_seconds_bucket{pod=~\"$pod\",namespace=\"$namespace\"}[5m])) by (le))",
+          "legendFormat": "p50",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.9, sum(rate(http_request_duration_seconds_bucket{pod=~\"$pod\",namespace=\"$namespace\"}[5m])) by (le))",
+          "legendFormat": "p90",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{pod=~\"$pod\",namespace=\"$namespace\"}[5m])) by (le))",
+          "legendFormat": "p99",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "type": "barchart",
+      "title": "API Requests by Endpoint (1h rate)",
+      "gridPos": { "x": 0, "y": 12, "w": 9, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum by (endpoint) (rate(backend_api_requests_total{pod=~\"$pod\",namespace=\"$namespace\"}[1h]))",
+          "legendFormat": "{{endpoint}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "barchart",
+      "title": "API Requests by Method (1h rate)",
+      "gridPos": { "x": 9, "y": 12, "w": 9, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum by (method) (rate(backend_api_requests_total{pod=~\"$pod\",namespace=\"$namespace\"}[1h]))",
+          "legendFormat": "{{method}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "barchart",
+      "title": "Frontend Pageviews by Path (1h rate)",
+      "gridPos": { "x": 0, "y": 20, "w": 9, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum by (path) (rate(frontend_pageviews_total{pod=~\"$pod\",namespace=\"$namespace\"}[1h]))",
+          "legendFormat": "{{path}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Top Erroring Endpoints (5xx, last 1h)",
+      "gridPos": { "x": 9, "y": 20, "w": 9, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "topk(10, sum by (route,method,code) (rate(http_requests_received_total{code=~\"5..\",pod=~\"$pod\",namespace=\"$namespace\"}[1h])))",
+          "legendFormat": "{{method}} {{route}} {{code}}",
+          "refId": "A"
+        }
+      ],
+      "options": { "showHeader": true }
+    }
+  ]
+}

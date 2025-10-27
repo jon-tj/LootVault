@@ -169,26 +169,28 @@ jobs:
       - name: Create Prometheus & Grafana ConfigMaps from repo
         shell: bash
         run: |
-          set -euo pipefail
-          kubectl create configmap prometheus-config \
-            --from-file=prometheus.yml=7project/prometheus/prometheus.yml \
-            --dry-run=client -o yaml | kubectl apply -f -
+            set -euo pipefail
+            kubectl create configmap prometheus-config \
+              --from-file=prometheus.yml=7project/prometheus/prometheus.yml \
+              --dry-run=client -o yaml | kubectl apply -f -
 
-          if [ -d 7project/grafana/provisioning ] && [ "$(ls -A 7project/grafana/provisioning 2>/dev/null)" ]; then
             kubectl create configmap grafana-provisioning \
               --from-file=7project/grafana/provisioning/ \
               --dry-run=client -o yaml | kubectl apply -f -
-          else
-            echo "No grafana/provisioning files found; skipping."
-          fi
 
-          if [ -d 7project/grafana/dashboards ] && ls 7project/grafana/dashboards/*.json >/dev/null 2>&1; then
-            kubectl create configmap grafana-dashboards \
-              --from-file=7project/grafana/dashboards/ \
-              --dry-run=client -o yaml | kubectl apply -f -
-          else
-            echo "No grafana/dashboards JSON files found; skipping."
-          fi
+            dash_dir=""
+            if [ -d 7project/grafana/dashboards ] && ls 7project/grafana/dashboards/*.json >/dev/null 2>&1; then
+              dash_dir=7project/grafana/dashboards/
+            elif [ -d 7project/grafana/provisioning/dashboards ] && ls 7project/grafana/provisioning/dashboards/*.json >/dev/null 2>&1; then
+              dash_dir=7project/grafana/provisioning/dashboards/
+            fi
+            if [ -n "$dash_dir" ]; then
+              kubectl create configmap grafana-dashboards \
+                --from-file="$dash_dir" \
+                --dry-run=client -o yaml | kubectl apply -f -
+            else
+              echo "No Grafana dashboard JSON files found; skipping."
+            fi
 
       - name: Validate manifests
         shell: bash
