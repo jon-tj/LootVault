@@ -1,44 +1,32 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  labels:
-    io.kompose.service: postgres
   name: postgres
+  labels: { io.kompose.service: postgres }
 spec:
   replicas: 1
   selector:
-    matchLabels:
-      io.kompose.service: postgres
-  strategy:
-    type: Recreate
+    matchLabels: { io.kompose.service: postgres }
+  strategy: { type: Recreate }
   template:
     metadata:
-      labels:
-        io.kompose.network/tmpqq86lf7azx-default: "true"
-        io.kompose.service: postgres
+      labels: { io.kompose.service: postgres }
     spec:
+      securityContext:
+        fsGroup: 999
       containers:
-        - env:
-            - name: POSTGRES_DB
-              value: "${POSTGRES_DB}"
-            - name: POSTGRES_HOST
-              value: "${POSTGRES_HOST}"
-            - name: POSTGRES_USER
-              value: "${POSTGRES_USER}"
-            - name: POSTGRES_PASSWORD
-              value: "${POSTGRES_PASSWORD}"
-            - name: POSTGRES_DEV_DB
-              value: "${POSTGRES_DEV_DB}"
-            - name: POSTGRES_PORT
-              value: "${POSTGRES_PORT}"
+        - name: postgres
           image: postgres:16
-          name: postgres
-          ports:
-            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB        ; value: "${POSTGRES_DB}"
+            - name: POSTGRES_USER      ; value: "${POSTGRES_USER}"
+            - name: POSTGRES_PASSWORD  ; value: "${POSTGRES_PASSWORD}"
+            - name: PGDATA             ; value: /var/lib/postgresql/data/pgdata
+          ports: [{ containerPort: 5432 }]
           volumeMounts:
-            - mountPath: /var/lib/postgresql/data
-              name: pgdata
-      restartPolicy: Always
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+              subPath: pgdata
       volumes:
         - name: pgdata
           persistentVolumeClaim:
