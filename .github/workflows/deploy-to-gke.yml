@@ -2,7 +2,7 @@ name: Deploy to GKE
 
 on:
   workflow_run:
-    workflows: ["Kompose Convert"]
+    workflows: ["Build and Push Images"]
     types: [completed]
   workflow_dispatch:
 
