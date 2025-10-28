@@ -127,7 +127,7 @@ jobs:
           set -euo pipefail
           kubectl create configmap prometheus-config \
             --from-file=prometheus.yml=7project/prometheus/prometheus.yml \
-            --dry-run=server -o yaml | kubectl apply -f -
+            --dry-run=client -o yaml | kubectl apply -f -
 
           dash_dir=""
           if [ -d 7project/grafana/dashboards ] && ls 7project/grafana/dashboards/*.json >/dev/null 2>&1; then
@@ -138,7 +138,7 @@ jobs:
           if [ -n "$dash_dir" ]; then
             kubectl create configmap grafana-dashboards \
               --from-file="$dash_dir" \
-              --dry-run=server -o yaml | kubectl apply -f -
+              --dry-run=client -o yaml | kubectl apply -f -
           else
             echo "No Grafana dashboard JSON files found; skipping."
           fi
