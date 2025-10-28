@@ -49,11 +49,12 @@ const EditProduct = () => {
 					return;
 				}
 				const safePic = p.imageUrl ? encodeURIComponent(p.imageUrl) : null;
+				const catValue = typeof p.category === "number" ? String(p.category) : String(categoryOptions.find((c) => c.label === p.category)?.id ?? "");
 				setProd(p);
 				setName(p.name || "");
 				setDesc(p.description || "");
 				setPrice(String(p.price ?? ""));
-				setCategory(p.category);
+				setCategory(catValue);
 				setImagePreview(safePic ? `/api/images/${safePic}.png` : null);
 			} catch (e) {
 				setError("Failed to load product.");
