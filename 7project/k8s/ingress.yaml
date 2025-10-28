@@ -5,8 +5,11 @@ metadata:
   annotations:
     kubernetes.io/ingress.class: "gce"
     kubernetes.io/ingress.global-static-ip-name: lootvault-ip
+    networking.gke.io/managed-certificates: lootvault-cert
+    networking.gke.io/frontend-config: web-frontend-config
 spec:
   rules:
+    - host: lootvault.phodra.vip
     - http:
         paths:
           - path: /grafana
