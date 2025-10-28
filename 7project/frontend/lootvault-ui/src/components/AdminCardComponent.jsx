@@ -105,7 +105,6 @@ const AdminCardComponent = ({ product, setProducts, onSave, onDelete, isNew = fa
         <button onClick={() => onSave(product)} style={styles.button}>
           {isNew ? "Add Product" : "Save"}
         </button>
-        {console.log("avc", product, "|", onDelete,"|")}
         {!isNew && onDelete && (
           <button
             onClick={() => onDelete(product.id)}

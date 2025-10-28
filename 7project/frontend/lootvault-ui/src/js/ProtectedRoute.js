@@ -6,7 +6,7 @@ export const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   const { user, token } = useContext(AuthContext);
 
   if (token && user === null) {
-    console.log("Still loading user...");
+    // console.log("Still loading user...");
     return <div>Loading...</div>;
   }
 
