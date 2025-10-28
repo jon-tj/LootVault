@@ -129,10 +129,6 @@ jobs:
             --from-file=prometheus.yml=7project/prometheus/prometheus.yml \
             --dry-run=client -o yaml | kubectl apply -f -
 
-          kubectl create configmap grafana-provisioning \
-            --from-file=7project/grafana/provisioning/ \
-            --dry-run=client -o yaml | kubectl apply -f -
-
           dash_dir=""
           if [ -d 7project/grafana/dashboards ] && ls 7project/grafana/dashboards/*.json >/dev/null 2>&1; then
             dash_dir=7project/grafana/dashboards/
@@ -176,6 +172,10 @@ jobs:
           if ls tmp_manifests/postgres-config.y*ml >/dev/null 2>&1; then
             echo "Applying postgres-config..."
             kubectl apply -f tmp_manifests/postgres-config.yaml
+          fi
+          if ls tmp_manifests/grafana-configmap.y*ml >/dev/null 2>&1; then
+            echo "Applying grafana-provisioning configmap..."
+            kubectl apply -f tmp_manifests/grafana-configmap.yaml || kubectl apply -f tmp_manifests/grafana-configmap.yml
           fi
           kubectl apply -f tmp_manifests/
           kubectl annotate svc backend 'cloud.google.com/neg={"ingress": true}' --overwrite

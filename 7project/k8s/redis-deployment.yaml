@@ -14,16 +14,26 @@ spec:
   template:
     metadata:
       labels:
-        io.kompose.network/tmpqq86lf7azx-default: "true"
         io.kompose.service: redis
     spec:
       containers:
-        - args:
-            - redis-server
-            - --appendonly
-            - "yes"
+        - name: redis
           image: redis:7-alpine
-          name: redis
+          args: ["redis-server","--appendonly","yes"]
+          ports:
+            - containerPort: 6379
+          readinessProbe:
+            tcpSocket:
+              port: 6379
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            tcpSocket:
+              port: 6379
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
           volumeMounts:
             - mountPath: /data
               name: redis-data
