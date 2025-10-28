@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-script
+data:
+  create-extra-dbs.sh: |
+    #!/bin/bash
+    set -e
+    echo "Creating additional database: ${POSTGRES_DB}"
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
+        CREATE DATABASE "${POSTGRES_DB}";
+        CREATE DATABASE "${POSTGRES_DEV_DB}";
+    EOSQL

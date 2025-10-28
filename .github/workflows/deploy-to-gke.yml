@@ -173,14 +173,18 @@ jobs:
 
       - name: Apply manifests + rollout
         run: |
+          if ls tmp_manifests/postgres-config.y*ml >/dev/null 2>&1; then
+            echo "Applying postgres-config..."
+            kubectl apply -f tmp_manifests/postgres-config.yaml
+          fi
           kubectl apply -f tmp_manifests/
           kubectl annotate svc backend 'cloud.google.com/neg={"ingress": true}' --overwrite
           kubectl annotate svc backend 'cloud.google.com/backend-config={"default":"backend-config"}' --overwrite
-          kubectl annotate svc grafana  'cloud.google.com/neg={"ingress": true}' --overwrite
-          kubectl annotate svc grafana  'cloud.google.com/backend-config={"default":"grafana-backend-config"}' --overwrite
+          kubectl annotate svc grafana 'cloud.google.com/neg={"ingress": true}' --overwrite
+          kubectl annotate svc grafana 'cloud.google.com/backend-config={"default":"grafana-backend-config"}' --overwrite
           kubectl rollout restart deploy/prometheus deploy/grafana deploy/postgres || true
-          kubectl set image deploy/backend  lootvault-backend="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-backend:latest"   --record || true
-          kubectl set image deploy/frontend lootvault-frontend="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-frontend:latest" --record || true
+          kubectl set image deploy/backend  lootvault-backend="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-backend:latest" || true
+          kubectl set image deploy/frontend lootvault-frontend="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-frontend:latest" || true
           kubectl rollout status deploy/backend  --timeout=180s || true
           kubectl rollout status deploy/frontend --timeout=180s || true
           kubectl rollout status deploy/prometheus --timeout=180s || true
