@@ -23,7 +23,7 @@ spec:
           image: postgres:16
           env:
             - name: POSTGRES_DB
-              value: "${POSTGRES_DB}"
+              value: "${POSTGRES_DEV_DB}"
             - name: POSTGRES_USER
               value: "${POSTGRES_USER}"
             - name: POSTGRES_PASSWORD
