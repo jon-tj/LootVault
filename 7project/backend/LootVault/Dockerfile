@@ -29,7 +29,7 @@ ENV ASPNETCORE_URLS=http://0.0.0.0:5000 \
     CARD_IMAGES_PATH=/app/CardImages
 
 # Copy over images
-COPY LootVault/CardImages /app/CardImages
+COPY /CardImages /app/CardImages
 
 EXPOSE 5000
 USER appuser
