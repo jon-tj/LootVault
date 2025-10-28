@@ -121,7 +121,7 @@ jobs:
             if grep -q 'name:[[:space:]]*frontend' "$dep"; then sed -i "0,/image:/{s|image:.*|image: ${FRONTEND_IMG}|}" "$dep"; fi
           done
 
-      - name: Patch manifests (Prometheus ConfigMap, Grafana ConfigMaps, Postgres PGDATA)
+      - name: Patch manifests (Prometheus ConfigMap, Postgres PGDATA)
         shell: bash
         run: |
           set -euo pipefail
@@ -132,76 +132,6 @@ jobs:
             sed -i '/volumeMounts:/a\            - name: prom-config\n              mountPath: /etc/prometheus/prometheus.yml\n              subPath: prometheus.yml' "$prom_dep"
             grep -q 'name:[[:space:]]*prom-config' "$prom_dep" || \
               sed -i '/volumes:/a\        - name: prom-config\n          configMap:\n            name: prometheus-config\n            items:\n              - key: prometheus.yml\n                path: prometheus.yml' "$prom_dep"
-          fi
-
-          graf_dep=tmp_manifests/grafana-deployment.yaml
-          if [ -f "$graf_dep" ]; then
-            sed -i '/volumeMounts:/,/volumes:/{
-              /^\s*-\s*name:/{
-                h
-                :loop
-                n
-                /^\s*-\s*name:/!{
-                  /mountPath:\s*\/etc\/grafana\/provisioning/{
-                    x; s/.*//; x
-                  }
-                  /volumes:/!b loop
-                }
-                x
-                /^$/!p
-              }
-              p
-            }' "$graf_dep"
-
-            sed -i '/volumeMounts:/,/volumes:/{
-              /^\s*-\s*name:/{
-                h
-                :loop
-                n
-                /^\s*-\s*name:/!{
-                  /mountPath:\s*\/var\/lib\/grafana\/dashboards/{
-                    x; s/.*//; x
-                  }
-                  /volumes:/!b loop
-                }
-                x
-                /^$/!p
-              }
-              p
-            }' "$graf_dep"
-
-            grep -q 'mountPath: /etc/grafana/provisioning' "$graf_dep" || \
-              sed -i '/volumeMounts:/a\
-                      - name: grafana-provisioning\n\
-                        mountPath: /etc/grafana/provisioning' "$graf_dep"
-
-            grep -q 'mountPath: /var/lib/grafana/dashboards' "$graf_dep" || \
-              sed -i '/volumeMounts:/a\
-                      - name: grafana-dashboards\n\
-                        mountPath: /var/lib/grafana/dashboards\n\
-                        readOnly: true' "$graf_dep"
-
-            awk '
-              /volumes:/ {print; in=1; next}
-              in && /name:[[:space:]]*grafana-provisioning/ {skip=1}
-              in && /name:[[:space:]]*grafana-dashboards/   {skip=1}
-              skip && /^[[:space:]]*configMap:/ {next}
-              skip && /^[[:space:]]*persistentVolumeClaim:/ {next}
-              skip && !/^[[:space:]]/ {skip=0}
-              {print}
-            ' "$graf_dep" > "$graf_dep.tmp" && mv "$graf_dep.tmp" "$graf_dep"
-
-            grep -q 'name:[[:space:]]*grafana-provisioning' "$graf_dep" || \
-              sed -i '/volumes:/a\
-                  - name: grafana-provisioning\n\
-                    configMap:\n\
-                      name: grafana-provisioning' "$graf_dep"
-
-            grep -q 'name:[[:space:]]*grafana-dashboards' "$graf_dep" || \
-              sed -i '/volumes:/a\
-                  - name: grafana-dashboards\n\
-                    configMap:\n\
-                      name: grafana-dashboards' "$graf_dep"
           fi
 
           pg_dep=tmp_manifests/postgres-deployment.yaml
