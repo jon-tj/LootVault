@@ -17,6 +17,24 @@ spec:
         io.kompose.network/tmpqq86lf7azx-default: "true"
         io.kompose.service: backend
     spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        fsGroupChangePolicy: "OnRootMismatch"
+      initContainers:
+        - name: init-cardimages
+          image: alpine:3.20
+          command: ["sh","-c"]
+          args:
+            - |
+              set -e
+              mkdir -p /app/CardImages/Compiled /app/CardImages/Cache
+              chown -R 1000:1000 /app/CardImages
+          volumeMounts:
+            - name: cardimages
+              mountPath: /app/CardImages
       containers:
         - env:
             - name: ASPNETCORE_ENVIRONMENT
@@ -69,8 +87,8 @@ spec:
           ports:
             - containerPort: 5000
           volumeMounts:
-            - mountPath: /app/CardImages
-              name: cardimages
+            - name: cardimages
+              mountPath: /app/CardImages
       restartPolicy: Always
       volumes:
         - name: cardimages
