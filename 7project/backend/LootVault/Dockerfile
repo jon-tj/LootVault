@@ -1,4 +1,4 @@
-# ---- Build stage ----
+# Build
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /src
 COPY . .
@@ -7,7 +7,7 @@ ARG CONFIG=Release
 RUN dotnet build -c $CONFIG --no-restore
 RUN dotnet publish -c $CONFIG -o /app --no-restore
 
-# ---- Runtime stage ----
+# Runtime
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
 WORKDIR /app
 
@@ -27,6 +27,9 @@ ENV ASPNETCORE_URLS=http://0.0.0.0:5000 \
     DOTNET_RUNNING_IN_CONTAINER=true \
     LOG_PATH=/logs \
     CARD_IMAGES_PATH=/app/CardImages
+
+# Copy over images
+COPY LootVault/CardImages /app/CardImages
 
 EXPOSE 5000
 USER appuser
