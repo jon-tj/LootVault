@@ -136,22 +136,57 @@ jobs:
 
           graf_dep=tmp_manifests/grafana-deployment.yaml
           if [ -f "$graf_dep" ]; then
-            sed -i '/^[[:space:]]*-[[:space:]]*name:[[:space:]]*grafana-provisioning/{:a;N;/^[[:space:]]*-[[:space:]]*name:\|^[[:space:]]*volumes:/{b};ba;d}' "$graf_dep"
-            sed -i '/^[[:space:]]*-[[:space:]]*name:[[:space:]]*grafana-dashboards/{:a;N;/^[[:space:]]*-[[:space:]]*name:\|^[[:space:]]*volumes:/{b};ba;d}' "$graf_dep"
+            sed -i '/volumeMounts:/,/volumes:/{
+              /^\s*-\s*name:/{
+                h
+                :loop
+                n
+                /^\s*-\s*name:/!{
+                  /mountPath:\s*\/etc\/grafana\/provisioning/{
+                    x; s/.*//; x
+                  }
+                  /volumes:/!b loop
+                }
+                x
+                /^$/!p
+              }
+              p
+            }' "$graf_dep"
 
-            sed -i '/volumeMounts:/a\
+            sed -i '/volumeMounts:/,/volumes:/{
+              /^\s*-\s*name:/{
+                h
+                :loop
+                n
+                /^\s*-\s*name:/!{
+                  /mountPath:\s*\/var\/lib\/grafana\/dashboards/{
+                    x; s/.*//; x
+                  }
+                  /volumes:/!b loop
+                }
+                x
+                /^$/!p
+              }
+              p
+            }' "$graf_dep"
+
+            grep -q 'mountPath: /etc/grafana/provisioning' "$graf_dep" || \
+              sed -i '/volumeMounts:/a\
                       - name: grafana-provisioning\n\
-                        mountPath: /etc/grafana/provisioning\n\
+                        mountPath: /etc/grafana/provisioning' "$graf_dep"
+
+            grep -q 'mountPath: /var/lib/grafana/dashboards' "$graf_dep" || \
+              sed -i '/volumeMounts:/a\
                       - name: grafana-dashboards\n\
                         mountPath: /var/lib/grafana/dashboards\n\
                         readOnly: true' "$graf_dep"
 
             awk '
               /volumes:/ {print; in=1; next}
-              in && /name:[[:space:]]*grafana-claim1/ {skip=1}
-              in && /name:[[:space:]]*grafana-claim2/ {skip=1}
+              in && /name:[[:space:]]*grafana-provisioning/ {skip=1}
+              in && /name:[[:space:]]*grafana-dashboards/   {skip=1}
+              skip && /^[[:space:]]*configMap:/ {next}
               skip && /^[[:space:]]*persistentVolumeClaim:/ {next}
-              skip && /^[[:space:]]*claimName:/ {next}
               skip && !/^[[:space:]]/ {skip=0}
               {print}
             ' "$graf_dep" > "$graf_dep.tmp" && mv "$graf_dep.tmp" "$graf_dep"
@@ -169,7 +204,6 @@ jobs:
                       name: grafana-dashboards' "$graf_dep"
           fi
 
-
           pg_dep=tmp_manifests/postgres-deployment.yaml
           if [ -f "$pg_dep" ]; then
             grep -q 'name:[[:space:]]*PGDATA' "$pg_dep" || \
@@ -185,28 +219,28 @@ jobs:
       - name: Create Prometheus & Grafana ConfigMaps from repo
         shell: bash
         run: |
-            set -euo pipefail
-            kubectl create configmap prometheus-config \
-              --from-file=prometheus.yml=7project/prometheus/prometheus.yml \
-              --dry-run=client -o yaml | kubectl apply -f -
+          set -euo pipefail
+          kubectl create configmap prometheus-config \
+            --from-file=prometheus.yml=7project/prometheus/prometheus.yml \
+            --dry-run=client -o yaml | kubectl apply -f -
 
-            kubectl create configmap grafana-provisioning \
-              --from-file=7project/grafana/provisioning/ \
-              --dry-run=client -o yaml | kubectl apply -f -
+          kubectl create configmap grafana-provisioning \
+            --from-file=7project/grafana/provisioning/ \
+            --dry-run=client -o yaml | kubectl apply -f -
 
-            dash_dir=""
-            if [ -d 7project/grafana/dashboards ] && ls 7project/grafana/dashboards/*.json >/dev/null 2>&1; then
-              dash_dir=7project/grafana/dashboards/
-            elif [ -d 7project/grafana/provisioning/dashboards ] && ls 7project/grafana/provisioning/dashboards/*.json >/dev/null 2>&1; then
-              dash_dir=7project/grafana/provisioning/dashboards/
-            fi
-            if [ -n "$dash_dir" ]; then
-              kubectl create configmap grafana-dashboards \
-                --from-file="$dash_dir" \
-                --dry-run=client -o yaml | kubectl apply -f -
-            else
-              echo "No Grafana dashboard JSON files found; skipping."
-            fi
+          dash_dir=""
+          if [ -d 7project/grafana/dashboards ] && ls 7project/grafana/dashboards/*.json >/dev/null 2>&1; then
+            dash_dir=7project/grafana/dashboards/
+          elif [ -d 7project/grafana/provisioning/dashboards ] && ls 7project/grafana/provisioning/dashboards/*.json >/dev/null 2>&1; then
+            dash_dir=7project/grafana/provisioning/dashboards/
+          fi
+          if [ -n "$dash_dir" ]; then
+            kubectl create configmap grafana-dashboards \
+              --from-file="$dash_dir" \
+              --dry-run=client -o yaml | kubectl apply -f -
+          else
+            echo "No Grafana dashboard JSON files found; skipping."
+          fi
 
       - name: Validate manifests
         shell: bash
