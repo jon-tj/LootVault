@@ -51,6 +51,11 @@ spec:
         - name: grafana-provisioning
           configMap:
             name: grafana-provisioning
+            items:
+              - key: prometheus.yml
+                path: datasources/prometheus.yml
+              - key: dashboards.yaml
+                path: dashboards/dashboards.yaml
         - name: grafana-dashboards
           configMap:
             name: grafana-dashboards

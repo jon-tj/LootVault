@@ -4,7 +4,7 @@ kind: ConfigMap
 metadata:
   name: grafana-provisioning
 data:
-  datasources/prometheus.yml: |
+  prometheus.yml: |
     apiVersion: 1
     datasources:
       - name: Prometheus
@@ -14,7 +14,7 @@ data:
         url: http://prometheus:9090
         jsonData:
           httpMethod: GET
-  dashboards/dashboards.yaml: |
+  dashboards.yaml: |
     apiVersion: 1
     providers:
       - name: default
