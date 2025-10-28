@@ -21,9 +21,12 @@ namespace LootVault.Controllers
 
         // GET /api/products?category=Electronics
         [HttpGet]
-        public IActionResult Get([FromQuery] string? category, [FromQuery] string? name)
+        public IActionResult Get([FromQuery] string? category, [FromQuery] string? name, [FromQuery] int page = 1, [FromQuery] int itemsPerPage = 15)
         {
-            return Ok(_products.GetProducts(category, name));
+            if (itemsPerPage > 20)
+                return BadRequest("Cannot get more than 20 items per request");
+            var pageOffset = (page - 1) * itemsPerPage;
+            return Ok(_products.GetProducts(category, name).Skip(pageOffset).Take(itemsPerPage).AsEnumerable());
         }
 
         // GET /api/products/categories

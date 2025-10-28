@@ -70,7 +70,7 @@ public class ProductService
                 Category = p.Category,
                 Description = p.Description,
                 ImageUrl = p.ImageUrl
-            }).AsEnumerable();
+            });
     }
 
     // READ BY ID

@@ -1,4 +1,3 @@
-// lootvault-ui/src/pages/Home.jsx
 import { useCallback, useState, useEffect } from "react";
 import ProductCard from "../components/ProductCard";
 import { useSearchParams } from "react-router-dom";
@@ -7,6 +6,10 @@ import { productNameToUrl } from "../services/products";
 import IconCard from "../components/IconCard";
 
 const Home = () => {
+	const productsPerPage = 8;
+	const [page, setPage] = useState(1);
+	const [hasMore, setHasMore] = useState(true);
+
 	const [products, setProducts] = useState([]);
 	const [categories, setCategories] = useState([]);
 
@@ -19,29 +22,64 @@ const Home = () => {
 		document.title = searchTerm ? "Searching for: " + searchTerm : "LootVault";
 	}, [searchTerm]);
 
-	const loadResourcesFromDatabase = useCallback(async () => {
-		try {
-			const catRes = await fetch("/api/products/categories");
-			setCategories(await catRes.json());
-		} catch (error) {
-			console.log("Error loading categories:", error);
-		}
+	// Load categories (only once)
+	useEffect(() => {
+		const loadCategories = async () => {
+			try {
+				const catRes = await fetch("/api/products/categories");
+				setCategories(await catRes.json());
+			} catch (error) {
+				console.log("Error loading categories:", error);
+			}
+		};
+		loadCategories();
+	}, []);
 
+	// Load products for the current page
+	const loadProducts = useCallback(async () => {
 		try {
 			const query = new URLSearchParams();
 			if (filter) query.append("category", filter);
 			if (nameQuery) query.append("name", nameQuery);
+			query.append("page", page);
+			query.append("itemsPerPage", productsPerPage);
 
 			const prodRes = await fetch(`/api/products?${query.toString()}`);
-			setProducts(await prodRes.json());
+			const newProducts = await prodRes.json();
+
+			if (newProducts.length < productsPerPage) {
+				setHasMore(false);
+			}
+
+			setProducts((prev) => (page === 1 ? newProducts : [...prev, ...newProducts]));
 		} catch (error) {
 			console.log("Error loading products:", error);
 		}
-	}, [filter, nameQuery]);
+	}, [filter, nameQuery, page]);
 
 	useEffect(() => {
-		loadResourcesFromDatabase();
-	}, [loadResourcesFromDatabase]);
+		loadProducts();
+	}, [loadProducts]);
+
+	// Reset when filters or search changes
+	useEffect(() => {
+		setProducts([]);
+		setPage(1);
+		setHasMore(true);
+	}, [filter, nameQuery]);
+
+	// Infinite scroll listener
+	useEffect(() => {
+		const handleScroll = () => {
+			if (!hasMore) return;
+			if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 200) {
+				setPage((prev) => prev + 1);
+			}
+		};
+
+		window.addEventListener("scroll", handleScroll);
+		return () => window.removeEventListener("scroll", handleScroll);
+	}, [hasMore]);
 
 	const handleSearch = (term) => {
 		const newParams = {};
@@ -55,7 +93,13 @@ const Home = () => {
 	return (
 		<section>
 			<div style={{ margin: "auto", width: "fit-content", marginBottom: "2em" }}>
-				<SearchBar placeholder="Search products..." value={searchTerm} onChange={setSearchTerm} onSearch={handleSearch} debouncedSearch={true} />
+				<SearchBar
+					placeholder="Search products..."
+					value={searchTerm}
+					onChange={setSearchTerm}
+					onSearch={handleSearch}
+					debouncedSearch={true}
+				/>
 			</div>
 
 			<div className="info">
@@ -65,7 +109,13 @@ const Home = () => {
 						{categories
 							.filter((c) => c.name !== "Unknown")
 							.map((c, i) => (
-								<IconCard key={i} title={c.name} selected={c.name === filter} icon={c.icon} href={c.name === filter ? "" : `/?filter=${c.name}${nameQuery ? `&name=${nameQuery}` : ""}`} />
+								<IconCard
+									key={i}
+									title={c.name}
+									selected={c.name === filter}
+									icon={c.icon}
+									href={c.name === filter ? "" : `/?filter=${c.name}${nameQuery ? `&name=${nameQuery}` : ""}`}
+								/>
 							))}
 					</ul>
 				) : (
@@ -78,7 +128,15 @@ const Home = () => {
 				{discountedProducts.length > 0 ? (
 					<ul className="campaigns list">
 						{discountedProducts.map((p) => (
-							<ProductCard key={p.id} title={p.name} price={p.discountedPrice} priceBeforeCampaign={p.price} href={`/product/${productNameToUrl(p.name)}?source=discount`} description={p.description} img={`api/images/${p.imageUrl}.png`} />
+							<ProductCard
+								key={p.id}
+								title={p.name}
+								price={p.discountedPrice}
+								priceBeforeCampaign={p.price}
+								href={`/product/${productNameToUrl(p.name)}?source=discount`}
+								description={p.description}
+								img={`api/images/${p.imageUrl}.png`}
+							/>
 						))}
 					</ul>
 				) : (
@@ -95,12 +153,23 @@ const Home = () => {
 							const displayPrice = isDiscounted ? p.discountedPrice : p.price;
 							const priceBefore = isDiscounted ? p.price : -1;
 
-							return <ProductCard key={p.id} title={p.name} price={displayPrice} priceBeforeCampaign={priceBefore} href={`/product/${productNameToUrl(p.name)}`} description={p.description} img={`api/images/${p.imageUrl}.png`} />;
+							return (
+								<ProductCard
+									key={p.id}
+									title={p.name}
+									price={displayPrice}
+									priceBeforeCampaign={priceBefore}
+									href={`/product/${productNameToUrl(p.name)}`}
+									description={p.description}
+									img={`api/images/${p.imageUrl}.png`}
+								/>
+							);
 						})}
 					</ul>
 				) : (
 					<p className="fallback error">Oops! No products match your search. 😥</p>
 				)}
+				{hasMore && <p style={{ textAlign: "center", marginTop: "1em" }}>Loading more products...</p>}
 			</div>
 		</section>
 	);
