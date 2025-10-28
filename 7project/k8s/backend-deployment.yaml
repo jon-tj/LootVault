@@ -57,6 +57,12 @@ spec:
               value: "${MAILGUN_API_KEY}"
             - name: MAILGUN_DOMAIN
               value: "${MAILGUN_DOMAIN}"
+            - name: GMAIL_USERNAME
+              value: "${GMAIL_USER}"
+            - name: GMAIL_PASSWORD
+              value: "${GMAIL_PASSWORD}"
+            - name: FROM_EMAIL
+              value: "${FROM_EMAIL}"
             - name: METRICS_ENABLED
               value: "1"
             - name: POSTGRES_DB
