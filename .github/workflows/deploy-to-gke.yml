@@ -127,7 +127,7 @@ jobs:
           set -euo pipefail
           kubectl create configmap prometheus-config \
             --from-file=prometheus.yml=7project/prometheus/prometheus.yml \
-            --dry-run=client -o yaml | kubectl apply -f -
+            --dry-run=server -o yaml | kubectl apply -f -
 
           dash_dir=""
           if [ -d 7project/grafana/dashboards ] && ls 7project/grafana/dashboards/*.json >/dev/null 2>&1; then
@@ -138,7 +138,7 @@ jobs:
           if [ -n "$dash_dir" ]; then
             kubectl create configmap grafana-dashboards \
               --from-file="$dash_dir" \
-              --dry-run=client -o yaml | kubectl apply -f -
+              --dry-run=server -o yaml | kubectl apply -f -
           else
             echo "No Grafana dashboard JSON files found; skipping."
           fi
@@ -149,7 +149,7 @@ jobs:
           set -euo pipefail
           for f in tmp_manifests/*.y*ml; do
             echo "::group::Validating $f"
-            if ! kubectl apply --dry-run=client -f "$f"; then
+            if ! kubectl apply --dry-run=server -f "$f"; then
               echo "Invalid YAML in: $f"
               nl -ba "$f" | sed -n '1,120p'
               exit 1
@@ -177,6 +177,9 @@ jobs:
             echo "Applying grafana-provisioning configmap..."
             kubectl apply -f tmp_manifests/grafana-configmap.yaml
           fi
+          kubectl apply -f tmp_manifests/frontend-config.yaml || true
+          kubectl apply -f tmp_manifests/managed-certificate.yaml || true
+          kubectl apply -f tmp_manifests/ingress.yaml || true
           kubectl apply -f tmp_manifests/
           kubectl annotate svc backend 'cloud.google.com/neg={"ingress": true}' --overwrite
           kubectl annotate svc backend 'cloud.google.com/backend-config={"default":"backend-config"}' --overwrite
@@ -190,3 +193,8 @@ jobs:
           kubectl rollout status deploy/prometheus --timeout=180s || true
           kubectl rollout status deploy/grafana    --timeout=180s || true
           kubectl rollout status deploy/postgres   --timeout=180s || true
+
+      - name: Force resync ingress
+        run: |
+          kubectl annotate ingress web force-sync="$(date +%s)" --overwrite
+
