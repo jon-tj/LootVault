@@ -17,7 +17,7 @@ namespace LootVault.Controllers
         public HuggingFaceChatController(IHttpClientFactory httpClientFactory)
         {
             _httpClientFactory = httpClientFactory;
-            _hfToken = "add_me";
+            _hfToken = Environment.GetEnvironmentVariable("HUGGINGFACE_API_TOKEN") ?? "";
         }
 
         public class ChatRequest
