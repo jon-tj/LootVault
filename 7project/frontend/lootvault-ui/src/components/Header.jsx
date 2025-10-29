@@ -17,14 +17,13 @@ const Header = () => {
         <Link style={styles.link} to="/">Home</Link>
         <Link style={styles.link} to="/cart">Cart</Link>
 
-        {username && (!admin) && (
+        {username /*&& (!admin)*/ && (
           <Link style={styles.link} to="/user">{username}</Link>
         )}
 
         {admin && (
           <>
             <Link style={styles.link} to="/admin/dashboard">Admin</Link>
-            <a style={styles.link} href="/grafana" target="_blank">Grafana</a>
           </>
         )}
 

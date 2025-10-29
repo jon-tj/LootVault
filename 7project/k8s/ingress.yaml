@@ -26,6 +26,13 @@ spec:
                 name: backend
                 port:
                   number: 5000
+          - path: /swagger
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 5000
           - path: /
             pathType: Prefix
             backend:

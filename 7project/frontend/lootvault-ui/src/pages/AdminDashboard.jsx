@@ -39,8 +39,46 @@ const CARDS = [
     bg: "linear-gradient(135deg, rgba(245,158,11,0.12), rgba(245,158,11,0.05))",
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M4 8l8-5 8 5v8l-8 5-8-5V8z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/>
-        <path d="M9 12h6M9 15h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+        <path d="M4 8l8-5 8 5v8l-8 5-8-5V8z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M9 12h6M9 15h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    key: 3,
+    title: "Grafana",
+    desc: "View real-time system metrics and dashboards.",
+    route: "/grafana",
+    color: "#e879f9",
+    bg: "linear-gradient(135deg, rgba(232,121,249,0.12), rgba(232,121,249,0.05))",
+    icon: (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M12 2a10 10 0 1010 10A10.011 10.011 0 0012 2zm0 14a4 4 0 114-4 4.005 4.005 0 01-4 4z"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <path d="M12 6v2M12 16v2M6 12H4M20 12h2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    key: 4,
+    title: "Swagger",
+    desc: "Explore and test API endpoints directly.",
+    route: "/admin/swagger",
+    color: "#3b82f6",
+    bg: "linear-gradient(135deg, rgba(59,130,246,0.12), rgba(59,130,246,0.05))",
+    icon: (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M4 4h16v16H4zM8 12h8M8 8h8M8 16h5"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     ),
   },
@@ -50,7 +88,13 @@ const AdminDashboard = () => {
   const [hovered, setHovered] = useState(null);
   const navigate = useNavigate();
 
-  const handleClick = (route) => navigate(route);
+  const handleClick = (route) => {
+    if (route.startsWith("http") || route.startsWith("/grafana")) {
+      window.open(route, "_blank", "noopener,noreferrer");
+    } else {
+      navigate(route);
+    }
+  };
 
   return (
     <section style={styles.container}>

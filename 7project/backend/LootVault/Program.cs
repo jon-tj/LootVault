@@ -14,9 +14,46 @@ using Stripe;
 using Microsoft.Extensions.Logging;
 using Serilog.Events;
 using Serilog;
+using Microsoft.AspNetCore.HttpOverrides;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 
 var builder = WebApplication.CreateBuilder(args);
+
+#region Setup Swagger
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new() { Title = "LootVault API", Version = "v1" });
+
+    var securityScheme = new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Description = "Enter: Bearer {JWT}",
+        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+        Scheme = JwtBearerDefaults.AuthenticationScheme,
+        BearerFormat = "JWT",
+        Reference = new Microsoft.OpenApi.Models.OpenApiReference
+        {
+            Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+            Id = JwtBearerDefaults.AuthenticationScheme
+        }
+    };
+    c.AddSecurityDefinition(JwtBearerDefaults.AuthenticationScheme, securityScheme);
+    c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    {
+        { securityScheme, Array.Empty<string>() }
+    });
+
+    var xml = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xml);
+    if (System.IO.File.Exists(xmlPath)) c.IncludeXmlComments(xmlPath);
+});
+
+#endregion
 
 #region Setup Logging
 
@@ -151,6 +188,8 @@ var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET") ?? builder.Configu
 var jwtIssuer = builder.Configuration.GetValue<string>("Jwt:Issuer");
 var jwtAudience = builder.Configuration.GetValue<string>("Jwt:Audience");
 
+JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -167,7 +206,9 @@ builder.Services.AddAuthentication(options =>
         ValidateIssuerSigningKey = true,
         ValidIssuer = jwtIssuer,
         ValidAudience = jwtAudience,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        RoleClaimType = ClaimTypes.Role,
+        NameClaimType = JwtRegisteredClaimNames.Sub
     };
 });
 
@@ -215,6 +256,10 @@ Directory.CreateDirectory(Path.Combine(imagesRoot, "Cache"));
 
 # endregion
 
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -222,6 +267,12 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error");
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+var useHTTPS = (Environment.GetEnvironmentVariable("USE_HTTPS_REDIRECT") ?? "1") == "1";
+if (useHTTPS)
+{
     app.UseHttpsRedirection();
 }
 
@@ -249,7 +300,33 @@ app.UseCors();  // enable CORS so React can call APIs, must be called before aut
 app.UseAuthentication();
 app.UseAuthorization();
 
+#region Swagger middleware
 
+app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/swagger"), // /swagger/v1/swagger.json
+    admin =>
+    {
+        admin.Use(async (context, next) =>
+        {
+            var user = context.User;
+            if (user?.Identity?.IsAuthenticated == true && user.IsInRole("Admin"))
+            {
+                await next();
+            }
+            else
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            }
+        });
+    });
+
+app.UseSwagger();
+app.UseSwaggerUI(c =>
+{
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "LootVault API v1");
+    c.RoutePrefix = "swagger";
+});
+
+#endregion
 
 #region Setup metrics - Prometheus
 var metricsEnabled = (Environment.GetEnvironmentVariable("METRICS_ENABLED") ?? "1") == "1";

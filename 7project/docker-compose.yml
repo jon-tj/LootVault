@@ -19,7 +19,7 @@ services:
       GMAIL_USERNAME: ${GMAIL_USER}
       GMAIL_PASSWORD: ${GMAIL_PASSWORD}
       FROM_EMAIL: ${FROM_EMAIL}
-      JWT_Secret: ${JWT_Secret}
+      JWT_SECRET: ${JWT_SECRET}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
       STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY}
       POSTGRES_HOST: ${POSTGRES_HOST}
@@ -34,6 +34,7 @@ services:
       AUTO_MIGRATE: "1"
       METRICS_ENABLED: "1"
       CARD_IMAGES_PATH: /app/CardImages
+      USE_HTTPS_REDIRECT: "0"
     ports:
       - "5000:5000"
     healthcheck:

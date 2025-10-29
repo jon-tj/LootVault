@@ -8,6 +8,7 @@ import AdminProducts from "./pages/AdminProducts";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminCampaigns from "./pages/AdminCampaigns";
 import AdminMetrics from "./pages/AdminMetrics";
+import AdminSwagger from "./pages/AdminSwagger";
 import User from "./pages/User";
 import Product from "./pages/Product";
 import EditProduct from "./pages/EditProduct";
@@ -68,6 +69,15 @@ function AppContent() {
 						element={
 							<ProtectedRoute allowedRoles={["Admin"]}>
 								<AdminCampaigns />
+							</ProtectedRoute>
+						}
+					/>
+
+					<Route
+						path="/admin/swagger"
+						element={
+							<ProtectedRoute allowedRoles={["Admin"]}>
+								<AdminSwagger />
 							</ProtectedRoute>
 						}
 					/>
