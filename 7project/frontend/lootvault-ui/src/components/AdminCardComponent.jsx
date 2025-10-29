@@ -1,4 +1,3 @@
-import React from "react";
 import { categoryOptions as DEFAULT_CATEGORY_OPTIONS } from "../services/categories";
 
 const AdminCardComponent = ({ product, setProducts, onSave, onDelete, isNew = false, categoryOptions = DEFAULT_CATEGORY_OPTIONS }) => {

@@ -10,6 +10,7 @@ import AdminCampaigns from "./pages/AdminCampaigns";
 import AdminMetrics from "./pages/AdminMetrics";
 import AdminSwagger from "./pages/AdminSwagger";
 import User from "./pages/User";
+import OrderPage from "./pages/Order";
 import Product from "./pages/Product";
 import EditProduct from "./pages/EditProduct";
 import Login from "./pages/Login";
@@ -84,9 +85,10 @@ function AppContent() {
 					/>
 
 					<Route path="/product/:productName" element={<Product />} />
-          <Route path="/chatbot" element={<ChatBot />} />
+					<Route path="/chatbot" element={<ChatBot />} />
 
 					<Route path="/product/:productName/edit" element={<EditProduct />} />
+					<Route path="/order/:id" element={<OrderPage />} />
 				</Routes>
 			</main>
 			<ChatBot />

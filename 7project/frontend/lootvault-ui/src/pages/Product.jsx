@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { AuthContext } from "../js/AuthContext";
 import AdminBox from "../components/AdminBox";
 import { PriceTag } from "../components/PriceTag";
@@ -107,9 +107,9 @@ const Product = () => {
 
 					{isUserLoggedIn && isAdmin && (
 						<AdminBox>
-							<a href={window.location.href.split("?")[0] + "/edit"}>
+							<Link to={window.location.pathname + "/edit"}>
 								<button className="b-secondary">Edit product page</button>
-							</a>
+							</Link>
 						</AdminBox>
 					)}
 				</div>
