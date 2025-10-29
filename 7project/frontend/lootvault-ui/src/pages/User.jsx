@@ -3,6 +3,20 @@ import { AuthContext } from "../js/AuthContext";
 import { PriceTag } from '../components/PriceTag';
 import "./Cart.css"; // reuse the same table/button styles
 
+// TODO: Change how the orderstatus is handled
+// e.g. of values that we can expect:
+/*
+id	"B352-06BC"
+orderReceivedTime	"2025-10-28T22:05:31.948292Z"
+status	"PaymentPending"
+totalAmount	79.96
+userId	null
+*/
+
+// TODO: Check why userId is null
+
+// TODO: Add page order
+
 const User = () => {
     const { user, token } = useContext(AuthContext);
     const [orders, setOrders] = useState([]);
