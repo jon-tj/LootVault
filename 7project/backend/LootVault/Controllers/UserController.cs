@@ -76,6 +76,40 @@ public class UserController : ControllerBase
     }
 
     [Authorize]
+    [HttpGet("order/{id}")]
+    public async Task<IActionResult> GetOrderById([FromRoute] string id)
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("User ID not found in token.");
+
+        var user = await _userService.GetUserById(userId);
+        if (user == null)
+            return NotFound("User not found.");
+
+        var orders = await _orderService.GetOrdersByUser(userId);
+        var order = orders.FirstOrDefault(o => ObfuscateOrderId(o.Id).Equals(id, StringComparison.OrdinalIgnoreCase));
+
+        if (order == null)
+            return NotFound("Order not found.");
+
+        var orderDto = new OrderDto()
+        {
+            Id = ObfuscateOrderId(order.Id),
+            TotalAmount = order.Lines.Sum(l => l.Quantity * l.UnitPrice),
+            OrderReceivedTime = order.ReceivedAt ?? order.CreatedAt,
+            Status = order.Status,
+            Lines = order.Lines.Select(l => new OrderLineDto()
+            {
+                ProductName = l.ProductName,
+                Quantity = l.Quantity
+            }).ToArray()
+        };
+
+        return Ok(orderDto);
+    }
+
+    [Authorize]
     [HttpGet("cart")]
     public async Task<IActionResult> GetCart()
     {
