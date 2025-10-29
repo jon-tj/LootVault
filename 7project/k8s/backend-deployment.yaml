@@ -92,6 +92,7 @@ spec:
             timeoutSeconds: 3
           name: lootvault-backend
           image: gcr.io/${GCP_PROJECT_ID}/lootvault-backend:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 5000
           volumeMounts:

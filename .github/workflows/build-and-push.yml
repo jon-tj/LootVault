@@ -74,4 +74,5 @@ jobs:
       - name: Verify pushed images
         run: |
           echo "Verifying images in Artifact Registry..."
-          gcloud artifacts docker images list $REGION-docker.pkg.dev/$GCP_PROJECT_ID/$REPO --limit=5
+          gcloud artifacts docker images list $REGION-docker.pkg.dev/$GCP_PROJECT_ID/$REPO --limit=10 --sort-by=~UPDATE_TIME
+          gcloud artifacts docker tags describe "${AR_PATH}/lootvault-backend:latest" --format='value(digest)'
