@@ -199,3 +199,7 @@ jobs:
         run: |
           kubectl annotate ingress web force-sync="$(date +%s)" --overwrite
 
+      - name: Restart backend and frontend pods
+        run: |
+          kubectl rollout restart deploy/backend
+          kubectl rollout restart deploy/frontend
