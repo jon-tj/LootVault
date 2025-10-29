@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { SearchBar } from "../components/SearchBar";
 import { productNameToUrl } from "../services/products";
 import IconCard from "../components/IconCard";
+import { imageSrc } from "../services/images";
 
 const Home = () => {
 	const productsPerPage = 8;
@@ -135,7 +136,7 @@ const Home = () => {
 								priceBeforeCampaign={p.price}
 								href={`/product/${productNameToUrl(p.name)}?source=discount`}
 								description={p.description}
-								img={`api/images/${p.imageUrl}.png`}
+								img={imageSrc(p.imageUrl)}
 							/>
 						))}
 					</ul>
@@ -161,7 +162,7 @@ const Home = () => {
 									priceBeforeCampaign={priceBefore}
 									href={`/product/${productNameToUrl(p.name)}`}
 									description={p.description}
-									img={`api/images/${p.imageUrl}.png`}
+									img={imageSrc(p.imageUrl)}
 								/>
 							);
 						})}

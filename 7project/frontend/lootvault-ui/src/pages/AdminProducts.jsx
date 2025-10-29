@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext, useMemo } from "react";
 import AdminCardComponent from "../components/AdminCardComponent";
 import { AuthContext } from "../js/AuthContext";
+import { imageSrc } from "../services/images";
 
 const CATEGORY_NAMES = ["Unknown", "Games", "Accessories", "Consoles", "Merch", "Buffs"];
 const toCategoryId = (catg) => {
@@ -48,7 +49,7 @@ const AdminProducts = () => {
 					category: idString,
 					_categoryId: idString,
 					_categoryName: name,
-					imagePreview: p.imageUrl ? `/api/images/${p.imageUrl}.png` : null,
+					imagePreview: imageSrc(p.imageUrl),
 				};
 			});
 

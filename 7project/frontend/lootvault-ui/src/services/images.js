@@ -1,0 +1,2 @@
+export const imageSrc = (imageUrl) => (imageUrl ? `/api/images/${imageUrl}.png` : "");
+// Added this so that we could use imageSrc in other files.. It should be easier for us to change things in the future if needed.

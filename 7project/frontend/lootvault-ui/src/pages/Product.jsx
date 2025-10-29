@@ -7,6 +7,7 @@ import { categoryOptions } from "../services/categories";
 import ProductCard from "../components/ProductCard";
 import { productNameToUrl } from "../services/products";
 import ProductReviewContainer from "../components/ProductReviewContainer";
+import { imageSrc } from "../services/images";
 
 const Product = () => {
 	const { user, token } = useContext(AuthContext);
@@ -76,7 +77,7 @@ const Product = () => {
 		<>
 			<div className="product-detail">
 				<div className="product-image-container">
-					<img src={`/api/images/${product.imageUrl}.png`} alt={product.name} className="detail-image" />
+					<img src={imageSrc(product.imageUrl)} alt={product.name} className="detail-image" />
 				</div>
 
 				<div className="product-info">
@@ -126,7 +127,7 @@ const Product = () => {
 										const recDisplay = recDiscounted ? p.discountedPrice : p.price;
 										const recBefore = recDiscounted ? p.price : -1;
 
-										return <ProductCard key={p.id} title={p.name} price={recDisplay} priceBeforeCampaign={recBefore} href={`/product/${productNameToUrl(p.name)}`} description={p.description} img={`../api/images/${p.imageUrl}.png`} />;
+										return <ProductCard key={p.id} title={p.name} price={recDisplay} priceBeforeCampaign={recBefore} href={`/product/${productNameToUrl(p.name)}`} description={p.description} img={imageSrc(p.imageUrl)} />;
 									})}
 								</ul>
 							</section>

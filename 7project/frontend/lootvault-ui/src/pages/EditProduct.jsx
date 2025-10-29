@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { AuthContext } from "../js/AuthContext";
 import { categoryOptions } from "../services/categories";
+import { imageSrc } from "../services/images";
 
 const EditProduct = () => {
 	const { productName } = useParams();
@@ -55,7 +56,7 @@ const EditProduct = () => {
 				setDesc(p.description || "");
 				setPrice(String(p.price ?? ""));
 				setCategory(catValue);
-				setImagePreview(safePic ? `/api/images/${safePic}.png` : null);
+				setImagePreview(imageSrc(safePic));
 			} catch (e) {
 				setError("Failed to load product.");
 			} finally {
