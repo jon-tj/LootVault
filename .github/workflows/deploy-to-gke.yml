@@ -115,7 +115,7 @@ jobs:
           set -euo pipefail
           rm -f tmp_manifests/docker-compose.yml || true
           sed -i '/^[[:space:]]*hostPort:[[:space:]]*[0-9]\+[[:space:]]*$/d' tmp_manifests/* || true
-          sed -i '/JWT_Secret/{n;/value: Information/d;}' tmp_manifests/backend-deployment.yaml || true
+          sed -i '/JWT_SECRET/{n;/value: Information/d;}' tmp_manifests/backend-deployment.yaml || true
           BACKEND_IMG="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-backend:latest"
           FRONTEND_IMG="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-frontend:latest"
           for dep in tmp_manifests/*deployment*.y*ml; do
