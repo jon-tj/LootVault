@@ -22,18 +22,18 @@ namespace LootVault.Controllers
 
             var items = new List<OrderEmailItem>
             {
-                new() { Title = "Cheat Code", ImageUrl = $"{baseUrl}/CheatCode.png", Price = 19.99m },
-                new() { Title = "Minecraft Code", ImageUrl = $"{baseUrl}/MinecraftCode.png", Price = 29.99m },
-                new() { Title = "Pikachu Plushie", ImageUrl = $"{baseUrl}/PikachuPlushie.png", Price = 24.99m },
-                new() { Title = "Mystery Bonus Item", Price = 0m }
+                new() { Title = "Demo Product 1", ImageUrl = $"{baseUrl}/random?width=300&type=jpg", Price = 19.99m },
+                new() { Title = "Demo Product 2", ImageUrl = $"{baseUrl}/random?width=300&type=jpg", Price = 29.99m },
+                new() { Title = "Demo Product 3", ImageUrl = $"{baseUrl}/random?width=300&type=jpg", Price = 24.99m },
+                new() { Title = "Demo Product 4", Price = 15.99m }
             };
 
             await _emailService.SendOrderConfirmationAsync(
                 toEmail: "imply-judge-fondly@duck.com",
                 customerName: "Avery",
                 items: items,
-                totalPrice: 74.97m,
-                orderUrl: "https://link_to_order_confirmation.com/orders/123"
+                totalPrice: 90.96m,
+                orderUrl: $"{Request.Scheme}://{Request.Host}/orders/123"
             );
 
             return Ok("Order confirmation email sent!");
@@ -44,7 +44,7 @@ namespace LootVault.Controllers
         {
             await _emailService.SendWelcomeEmailAsync(
                 toEmail: "imply-judge-fondly@duck.com",
-                verifierUrl: "https://link_to_verification.com/verify?token=abc123",
+                verifierUrl: $"{Request.Scheme}://{Request.Host}/verify?token=abc123",
                 customerName: "Avery"
             );
 

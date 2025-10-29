@@ -16,12 +16,34 @@ namespace LootVault.Controllers
     [Route("api/images")]
     public class ImageController : ControllerBase
     {
+        private static readonly HashSet<string> AllowedExts = new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".gif", ".bmp" };
         private static string GetImagesRoot()
         {
             var fromEnv = Environment.GetEnvironmentVariable("CARD_IMAGES_PATH");
             return !string.IsNullOrWhiteSpace(fromEnv)
                 ? fromEnv
                 : Path.Combine(AppContext.BaseDirectory, "CardImages");
+        }
+
+        [HttpGet("random")]
+        public IActionResult GetRandomImage([FromQuery] int? width, [FromQuery] string? type)
+        {
+            var basePath = GetImagesRoot();
+            var sourceDir = Path.Combine(basePath, "Compiled");
+
+            if (!Directory.Exists(sourceDir))
+                return NotFound("Source image directory not found.");
+
+            var candidates = Directory.EnumerateFiles(sourceDir)
+                .Where(p => AllowedExts.Contains(Path.GetExtension(p)))
+                .ToArray();
+
+            if (candidates.Length == 0)
+                return NotFound("No images available.");
+
+            // Random.Shared is thread-safe in .NET 6+
+            var sourcePath = candidates[Random.Shared.Next(candidates.Length)];
+            return ServeImage(sourcePath, width, type);
         }
 
 
@@ -31,7 +53,9 @@ namespace LootVault.Controllers
             [FromQuery] int? width,
             [FromQuery] string? type)
         {
-            // Validate the name string to ensure it is a safe, single filename
+            if (string.Equals(name, "random", StringComparison.OrdinalIgnoreCase))
+                return GetRandomImage(width, type);
+
             if (string.IsNullOrWhiteSpace(name) ||
                 name.Contains("..") ||
                 name.Contains("/") ||
@@ -46,19 +70,21 @@ namespace LootVault.Controllers
 
             var basePath = GetImagesRoot();
             var sourceDir = Path.Combine(basePath, "Compiled");
-            var cacheDir = Path.Combine(basePath, "Cache");
-
-            Directory.CreateDirectory(cacheDir);
-
-            // find the source by base name, any supported extension
-            var allowedExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                { ".png", ".jpg", ".jpeg", ".gif", ".bmp" };
 
             var sourcePath = Directory.EnumerateFiles(sourceDir, baseName + ".*")
-                .FirstOrDefault(p => allowedExts.Contains(Path.GetExtension(p)));
+                .FirstOrDefault(p => AllowedExts.Contains(Path.GetExtension(p)));
 
             if (sourcePath is null)
                 return NotFound("Image not found.");
+
+            return ServeImage(sourcePath, width, type);
+        }
+
+        private IActionResult ServeImage(string sourcePath, int? width, string? type)
+        {
+            var basePath = GetImagesRoot();
+            var cacheDir = Path.Combine(basePath, "Cache");
+            Directory.CreateDirectory(cacheDir);
 
             // decide output format from ?type= (defaults to source ext if absent)
             var requestedType = (type ?? Path.GetExtension(sourcePath).TrimStart('.')).ToLowerInvariant();
@@ -78,7 +104,7 @@ namespace LootVault.Controllers
                 _ => "image/png"
             };
 
-            // "cache" name uses base + width + output ext
+            var baseName = Path.GetFileNameWithoutExtension(sourcePath);
             var cacheSubDir = Path.Combine(cacheDir, outExt);
             Directory.CreateDirectory(cacheSubDir);
             var widthPart = (width.HasValue && width.Value > 0) ? $"-w{width.Value}" : "-orig";
@@ -102,10 +128,10 @@ namespace LootVault.Controllers
 
             IImageEncoder encoder = outExt switch
             {
-                "jpg" => new SixLabors.ImageSharp.Formats.Jpeg.JpegEncoder { Quality = 85 },
-                "gif" => new SixLabors.ImageSharp.Formats.Gif.GifEncoder(),
-                "bmp" => new SixLabors.ImageSharp.Formats.Bmp.BmpEncoder(),
-                _ => new SixLabors.ImageSharp.Formats.Png.PngEncoder()
+                "jpg" => new JpegEncoder { Quality = 85 },
+                "gif" => new GifEncoder(),
+                "bmp" => new BmpEncoder(),
+                _ => new PngEncoder()
             };
 
             image.Save(cachedPath, encoder);
