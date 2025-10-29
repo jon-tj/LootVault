@@ -3,7 +3,7 @@ import { Link } from "react-router-dom"; // for navigation
 import { AuthContext } from "../js/AuthContext";
 
 const Header = () => {
-  const { user, token, logout } = useContext(AuthContext);
+  const { user, logout } = useContext(AuthContext);
   const username = user?.email?.split("@")[0];
   const admin = user?.roles.includes("Admin");
 

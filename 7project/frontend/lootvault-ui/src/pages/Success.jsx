@@ -1,4 +1,4 @@
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useCallback } from "react";
 import confetti from "canvas-confetti";
 import { AuthContext } from "../js/AuthContext";
 import "./Cart.css";
@@ -7,7 +7,7 @@ const Success = () => {
     const { user, token } = useContext(AuthContext);
     const isUserLoggedIn = !!user;
 
-    const clearCart = async () => {
+    const clearCart = useCallback(async () => {
         if (!isUserLoggedIn) return;
 
         try {
@@ -21,7 +21,7 @@ const Success = () => {
         } catch (error) {
             console.error("Failed to mark cart as pending:", error);
         }
-    };
+    }, [isUserLoggedIn, token]);
 
     useEffect(() => {
         clearCart();
@@ -51,7 +51,7 @@ const Success = () => {
                 requestAnimationFrame(frame);
             }
         })();
-    }, [isUserLoggedIn, token]);
+    }, [clearCart]);
 
     return (
         <div className="success-page">

@@ -1,7 +1,7 @@
-import { useState, useEffect, useContext, useMemo } from "react";
-import AdminCardComponent from "../components/AdminCardComponent";
+import React, { useEffect, useMemo, useState, useContext, useRef } from "react";
 import { AuthContext } from "../js/AuthContext";
 import { imageSrc } from "../services/images";
+import AdminCardComponent from "../components/AdminCardComponent";
 
 const CATEGORY_NAMES = ["Unknown", "Games", "Accessories", "Consoles", "Merch", "Buffs"];
 const toCategoryId = (catg) => {
@@ -18,8 +18,18 @@ const AdminProducts = () => {
 	const { token } = useContext(AuthContext);
 
 	const [products, setProducts] = useState([]);
+	const [loading, setLoading] = useState(true);
+	const [pageError, setPageError] = useState(null);
+
 	const [search, setSearch] = useState("");
 	const [categoryFilter, setCategoryFilter] = useState("");
+
+	// Pagination / Lazy-load
+	const [pageSize, setPageSize] = useState(9);
+	const [page, setPage] = useState(1);
+	const [useLazy, setUseLazy] = useState(true);
+	const sentinelRef = useRef(null);
+	const observerRef = useRef(null);
 
 	const [newProduct, setNewProduct] = useState({
 		name: "",
@@ -30,15 +40,41 @@ const AdminProducts = () => {
 		imagePreview: null,
 	});
 
-	const authHeaders = () => (token ? { Authorization: `Bearer ${token}` } : {});
-
 	useEffect(() => {
 		loadProducts();
-	}, []);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [token]);
+
+	useEffect(() => {
+		setPage(1);
+	}, [search, categoryFilter, pageSize, useLazy]);
+
+	useEffect(() => {
+		if (!useLazy) return;
+		const el = sentinelRef.current;
+		if (!el) return;
+		observerRef.current?.disconnect?.();
+		observerRef.current = new IntersectionObserver((entries) => {
+			if (entries[0]?.isIntersecting) {
+				setPage((p) => p + 1);
+			}
+		});
+		observerRef.current.observe(el);
+		return () => observerRef.current?.disconnect?.();
+	}, [useLazy]);
+
+	function authHeaders() {
+		const h = {};
+		if (token) h["Authorization"] = `Bearer ${token}`;
+		return h;
+	}
 
 	async function loadProducts() {
+		setLoading(true);
+		setPageError(null);
 		try {
-			const res = await fetch("/api/products");
+			const res = await fetch("/api/products", { headers: authHeaders(), credentials: "include" });
+			if (!res.ok) throw new Error(`Failed to fetch products: ${res.status}`);
 			const data = await res.json();
 
 			const normalized = (data || []).map((p) => {
@@ -54,8 +90,11 @@ const AdminProducts = () => {
 			});
 
 			setProducts(normalized);
-		} catch (err) {
-			console.error("Error loading products:", err);
+		} catch (e) {
+			console.error(e);
+			setPageError(e?.message || String(e));
+		} finally {
+			setLoading(false);
 		}
 	}
 
@@ -74,7 +113,15 @@ const AdminProducts = () => {
 		});
 	}, [products, search, categoryFilter]);
 
-	const handleUpdate = async (p) => {
+	// Pagination logic
+	const totalPages = Math.max(1, Math.ceil(visibleProducts.length / pageSize));
+	const clampedPage = Math.min(page, totalPages);
+	const sliceEnd = useLazy ? clampedPage * pageSize : clampedPage * pageSize;
+	const sliceStart = useLazy ? 0 : (clampedPage - 1) * pageSize;
+	const paged = visibleProducts.slice(sliceStart, sliceEnd);
+	const hasMore = useLazy && paged.length < visibleProducts.length;
+
+	async function handleUpdate(p) {
 		const formData = new FormData();
 		formData.append("name", p.name);
 		formData.append("price", p.price);
@@ -91,12 +138,14 @@ const AdminProducts = () => {
 			});
 			if (!res.ok) throw new Error("Update failed");
 			await loadProducts();
-		} catch (err) {
-			console.error(err);
+		} catch (e) {
+			console.error(e);
+			alert(e?.message || String(e));
 		}
-	};
+	}
 
-	const handleDelete = async (id) => {
+	async function handleDelete(id) {
+		if (!window.confirm("Delete product?")) return;
 		try {
 			const res = await fetch(`/api/products/${id}`, {
 				method: "DELETE",
@@ -105,12 +154,13 @@ const AdminProducts = () => {
 			});
 			if (!res.ok) throw new Error("Delete failed");
 			setProducts((prev) => prev.filter((p) => p.id !== id));
-		} catch (err) {
-			console.error(err);
+		} catch (e) {
+			console.error(e);
+			alert(e?.message || String(e));
 		}
-	};
+	}
 
-	const handleAdd = async () => {
+	async function handleAdd() {
 		const formData = new FormData();
 		formData.append("name", newProduct.name);
 		formData.append("description", newProduct.description);
@@ -130,109 +180,123 @@ const AdminProducts = () => {
 				console.error("Add failed:", res.status, text);
 				throw new Error("Add failed");
 			}
-			setNewProduct({
-				name: "",
-				price: "",
-				description: "",
-				category: "",
-				imageFile: null,
-				imagePreview: null,
-			});
+			setNewProduct({ name: "", price: "", description: "", category: "", imageFile: null, imagePreview: null });
 			await loadProducts();
-		} catch (err) {
-			console.error(err);
+		} catch (e) {
+			console.error(e);
+			alert(e?.message || String(e));
 		}
-	};
+	}
 
 	return (
-		<section style={styles.container}>
-			<header style={styles.header}>
-				<h1 style={styles.title}>Products — Admin</h1>
+		<section style={ui.container}>
+			<header style={ui.headerRow}>
+				<h1 style={{ margin: 0 }}>Products — Admin</h1>
 			</header>
 
-			<div style={styles.controlsRow}>
-				<input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or description…" style={styles.search} />
+			{loading && <p>Loading products…</p>}
+			{pageError && <p style={{ color: "#ef4444" }}>Error: {pageError}</p>}
 
-				<select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} style={styles.select}>
-					<option value="">All categories</option>
-					{categoryOptions.map((name) => (
-						<option key={name} value={name}>
-							{name}
-						</option>
-					))}
-				</select>
+			{!loading && !pageError && (
+				<div style={ui.layout}>
+					<div style={ui.leftCol}>
+						<div style={ui.controlsRow}>
+							<input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or description…" style={ui.search} />
 
-				<button style={styles.refreshBtn} onClick={loadProducts}>
-					Refresh
-				</button>
-			</div>
+							<select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} style={ui.select}>
+								<option value="">All categories</option>
+								{categoryOptions.map((name) => (
+									<option key={name} value={name}>
+										{name}
+									</option>
+								))}
+							</select>
 
-			<div style={styles.grid}>
-				{visibleProducts.map((p) => (
-					<AdminCardComponent key={p.id} product={p} setProducts={setProducts} onSave={handleUpdate} onDelete={handleDelete} />
-				))}
+							<label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+								<input type="checkbox" checked={useLazy} onChange={(e) => setUseLazy(e.target.checked)} />
+								Auto-load scroll
+							</label>
 
-				<AdminCardComponent product={newProduct} setProducts={setNewProduct} onSave={handleAdd} isNew />
-			</div>
+							<select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))} style={ui.select}>
+								{[9, 12, 24, 48, 96].map((n) => (
+									<option key={n} value={n}>
+										{n} / page
+									</option>
+								))}
+							</select>
+
+							<button style={ui.refreshInlineBtn} onClick={loadProducts}>
+								Refresh
+							</button>
+						</div>
+
+						<div style={ui.grid}>
+							<AdminCardComponent product={newProduct} setProducts={setNewProduct} onSave={handleAdd} isNew />
+
+							{paged.map((p) => (
+								<AdminCardComponent key={p.id} product={p} setProducts={setProducts} onSave={handleUpdate} onDelete={handleDelete} />
+							))}
+						</div>
+
+						{!useLazy && (
+							<div style={ui.paginationRow}>
+								<button style={ui.pageBtn} disabled={clampedPage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+									Prev
+								</button>
+								<span style={{ padding: "0 8px" }}>
+									Page {clampedPage} / {totalPages}
+								</span>
+								<button style={ui.pageBtn} disabled={clampedPage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+									Next
+								</button>
+							</div>
+						)}
+
+						{useLazy && (
+							<div style={{ display: "grid", placeItems: "center", marginTop: 8 }}>
+								{hasMore ? (
+									<>
+										<button style={ui.pageBtn} onClick={() => setPage((p) => p + 1)}>
+											Load more
+										</button>
+										<div ref={sentinelRef} style={{ height: 1 }} />
+									</>
+								) : (
+									<span style={{ color: "#6b7280", fontSize: 12 }}>No more products</span>
+								)}
+							</div>
+						)}
+					</div>
+
+					<aside style={ui.rightCol}>
+						<div style={ui.card}>
+							<h3 style={{ margin: 0 }}>Tips</h3>
+							<ul style={{ margin: 8, paddingLeft: 18, color: "#4b5563" }}>
+								<li>Click an image to upload or replace.</li>
+								<li>Switch between infinite scroll and pagination.</li>
+							</ul>
+						</div>
+					</aside>
+				</div>
+			)}
 		</section>
 	);
 };
 
-const styles = {
-	container: {
-		maxWidth: 1100,
-		margin: "0 auto",
-		padding: 20,
-		fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
-	},
-	header: {
-		display: "flex",
-		alignItems: "baseline",
-		justifyContent: "space-between",
-		marginBottom: 12,
-	},
-	title: {
-		margin: 0,
-		fontSize: "clamp(22px, 3vw, 32px)",
-		fontWeight: 800,
-		color: "#111827",
-		letterSpacing: "-0.02em",
-	},
-	controlsRow: {
-		display: "flex",
-		gap: 10,
-		alignItems: "center",
-		flexWrap: "wrap",
-		marginBottom: 14,
-	},
-	search: {
-		flex: "1 1 360px",
-		minWidth: 260,
-		padding: "10px 12px",
-		border: "1px solid #e5e7eb",
-		borderRadius: 10,
-		boxSizing: "border-box",
-	},
-	select: {
-		padding: "10px 12px",
-		border: "1px solid #e5e7eb",
-		borderRadius: 10,
-		background: "#fff",
-		boxSizing: "border-box",
-	},
-	refreshBtn: {
-		padding: "10px 12px",
-		borderRadius: 10,
-		border: "1px solid #e5e7eb",
-		background: "#fff",
-		cursor: "pointer",
-	},
-	grid: {
-		display: "grid",
-		gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-		gap: 16,
-		alignItems: "stretch",
-	},
+const ui = {
+	container: { maxWidth: 1200, margin: "0 auto", padding: 20, fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif" },
+	headerRow: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+	layout: { display: "grid", gridTemplateColumns: "1fr 320px", gap: 16, alignItems: "start" },
+	leftCol: { display: "flex", flexDirection: "column", gap: 16 },
+	rightCol: { position: "sticky", top: 24, alignSelf: "start" },
+	controlsRow: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" },
+	search: { padding: "8px 10px", borderRadius: 8, border: "1px solid #e5e7eb", minWidth: 260, flex: "1 1 320px" },
+	select: { padding: "8px 10px", borderRadius: 8, border: "1px solid #e5e7eb" },
+	refreshInlineBtn: { padding: "8px 12px", border: "1px solid #e5e7eb", borderRadius: 8, background: "#fff", cursor: "pointer" },
+	grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16, alignItems: "stretch" },
+	paginationRow: { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 8 },
+	pageBtn: { padding: "8px 12px", borderRadius: 8, border: "1px solid #e5e7eb", background: "#fff", cursor: "pointer" },
+	card: { background: "#fff", border: "1px solid #e5e7eb", borderRadius: 12, padding: 12 },
 };
 
 export default AdminProducts;

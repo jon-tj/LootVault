@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useContext } from "react";
+import React, { useEffect, useMemo, useState, useContext, useCallback } from "react";
 import { AuthContext } from "../js/AuthContext";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 
@@ -66,14 +66,14 @@ const AdminCampaigns = () => {
 	// quick access maps
 	const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
-	function normalizeMethod(m) {
+	const normalizeMethod = useCallback((m) => {
 		if (typeof m === "number") {
 			return m === 0 ? "Percent" : m === 1 ? "Amount" : "FixedPrice";
 		}
 		return m;
-	}
+	}, []);
 
-	function computeDiscounted(base, method, value) {
+	const computeDiscounted = useCallback((base, method, value) => {
 		const mm = normalizeMethod(method);
 		const v = Number(value || 0);
 		const b = Number(base || 0);
@@ -81,7 +81,7 @@ const AdminCampaigns = () => {
 		if (mm === "Amount") return Math.max(0, b - v);
 		if (mm === "FixedPrice") return Math.max(0, v);
 		return b;
-	}
+	}, [normalizeMethod]);
 
 	// filters
 	const categories = useMemo(() => {
@@ -138,7 +138,7 @@ const AdminCampaigns = () => {
 			return 0;
 		});
 		return arr;
-	}, [filtered, sort, productById]);
+	}, [filtered, sort, productById, computeDiscounted]);
 
 	const summary = useMemo(() => {
 		const total = campaigns.length;
@@ -247,7 +247,7 @@ const AdminCampaigns = () => {
 		return d.toLocaleDateString();
 	}
 
-	const currency = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" });
+	const currency = useMemo(() => new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }), []);
 
 	function formatMoney(n) {
 		return currency.format(Number(n || 0));

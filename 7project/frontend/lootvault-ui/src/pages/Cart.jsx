@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, useRef } from "react";
+import { useContext, useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { AuthContext } from "../js/AuthContext";
 import { PriceTag } from "../components/PriceTag";
 import "./Cart.css";
@@ -16,7 +16,7 @@ const Cart = () => {
         shippingCountry: "",
     });
 
-    const fetchCartContent = async () => {
+    const fetchCartContent = useCallback(async () => {
         if (!isUserLoggedIn) return;
 
         try {
@@ -33,25 +33,21 @@ const Cart = () => {
                 shippingStreet: data.cart?.shippingStreet ?? "",
                 shippingHouseNumber: data.cart?.shippingHouseNumber ?? "",
                 shippingLetter: data.cart?.shippingLetter ?? "",
-                shippingRegion: data.cart?.shippingCountry ?? "",
+                shippingRegion: data.cart?.shippingRegion ?? "",
                 shippingCountry: data.cart?.shippingCountry ?? "",
             });
             setCart(data.cart?.lines ?? []);
         } catch (error) {
             console.error("Failed to fetch cart:", error);
         }
-    };
+    }, [isUserLoggedIn, token]);
 
     useEffect(() => {
         fetchCartContent();
-    }, [isUserLoggedIn, token]);
+    }, [fetchCartContent]);
 
-    const calculateTotal = () => {
-        return cart.reduce(
-            (sum, item) => sum + item.unitPrice * item.quantity,
-            0
-        );
-    };
+    // replaced with useMemo - optimize performance by memoizing (caching) the result of an expensive calculation
+    const calculateTotal = useMemo(() => cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0), [cart]);
 
     const debounceTimers = useRef({});
     const pendingDeltas = useRef({});
@@ -205,7 +201,7 @@ const Cart = () => {
                                             Grand Total:
                                         </td>
                                         <td colSpan="2" className="grand-total-value">
-                                            {PriceTag({ price: calculateTotal() })}
+                                            {PriceTag({ price: calculateTotal })}
                                         </td>
                                     </tr>
                                 </tfoot>

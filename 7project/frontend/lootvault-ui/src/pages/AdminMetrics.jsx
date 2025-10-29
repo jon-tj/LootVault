@@ -12,8 +12,9 @@ const AdminMetrics = () => {
 	const [selectedStatuses, setSelectedStatuses] = useState(new Set());
 	const [search, setSearch] = useState("");
 	const [selectedUserId, setSelectedUserId] = useState("");
-	const [sort, setSort] = useState({ key: "date", dir: "desc" }); // id | user | status | total | date
 	const [selectedProduct, setSelectedProduct] = useState("");
+	const [sort, setSort] = useState({ key: "date", dir: "desc" }); // id | user | status | total | date
+	const [searchFocused, setSearchFocused] = useState(false);
 
 	const COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#84cc16", "#fb7185"];
 
@@ -32,14 +33,12 @@ const AdminMetrics = () => {
 		return STATUS_NAMES[s] ?? `Status ${s}`;
 	};
 
-	const fetchOverview = async () => {
+	async function fetchOverview() {
 		setLoading(true);
 		setError(null);
 		try {
 			const res = await fetch("/api/admin/orders/overview", {
-				headers: {
-					Authorization: `Bearer ${token}`,
-				},
+				headers: token ? { Authorization: `Bearer ${token}` } : {},
 				credentials: "include",
 			});
 			if (!res.ok) {
@@ -47,7 +46,6 @@ const AdminMetrics = () => {
 				throw new Error(`${res.status}: ${text}`);
 			}
 			const data = await res.json();
-
 			const normalized = (data || []).map((b) => ({
 				...b,
 				__label: statusLabel(b.status),
@@ -67,7 +65,7 @@ const AdminMetrics = () => {
 		} finally {
 			setLoading(false);
 		}
-	};
+	}
 
 	useEffect(() => {
 		fetchOverview();
@@ -75,6 +73,7 @@ const AdminMetrics = () => {
 	}, [token]);
 
 	const allStatusLabels = useMemo(() => buckets.map((b) => b.__label), [buckets]);
+	const allSelected = allStatusLabels.length > 0 && selectedStatuses.size === allStatusLabels.length;
 
 	const filteredBuckets = useMemo(() => {
 		if (!selectedStatuses || selectedStatuses.size === 0) return [];
@@ -83,18 +82,15 @@ const AdminMetrics = () => {
 
 	const flatFilteredOrders = useMemo(() => {
 		const text = search.trim().toLowerCase();
-
 		const orders = filteredBuckets.flatMap((b) => (b.orders || []).map((o) => ({ ...o, __status: b.__label })));
 		const byUser = selectedUserId ? orders.filter((o) => (o.userId || "") === selectedUserId) : orders;
 		const byProduct = selectedProduct ? byUser.filter((o) => (o.lines || []).some((l) => (l.productName || "") === selectedProduct)) : byUser;
-
 
 		const nonEmpty = byProduct.filter((o) => {
 			const totalItems = (o.lines || []).reduce((sum, l) => sum + (Number(l.quantity) || 0), 0);
 			const total = Number(o.totalAmount) || 0;
 			return totalItems > 0 && total > 0;
 		});
-
 
 		if (!text) return nonEmpty;
 		return nonEmpty.filter((o) => {
@@ -148,6 +144,13 @@ const AdminMetrics = () => {
 		return Array.from(map.values());
 	}, [flatFilteredOrders]);
 
+	const analytics = useMemo(() => {
+		const totalOrders = flatFilteredOrders.length;
+		const grossMerchandiseValue = flatFilteredOrders.reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
+		const averageOrderValue = totalOrders ? grossMerchandiseValue / totalOrders : 0;
+		return { totalOrders, grossMerchandiseValue, averageOrderValue };
+	}, [flatFilteredOrders]);
+
 	const toggleSort = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
 
 	const arrow = (k) => (sort.key === k ? (sort.dir === "asc" ? "↑" : "↓") : "↕");
@@ -155,52 +158,38 @@ const AdminMetrics = () => {
 	const pieData = groupedMetrics;
 	const barData = groupedMetrics;
 
-	const toggleStatus = (label) => {
+	// Filtering helpers
+	const setAll = (checked) => setSelectedStatuses(checked ? new Set(allStatusLabels) : new Set());
+
+	const toggleStatusChip = (label) => {
 		setSelectedStatuses((prev) => {
 			const next = new Set(prev);
 			if (next.has(label)) next.delete(label);
 			else next.add(label);
+			// If we toggle the last one off, revert to all (nice UX)
+			if (next.size === 0) return new Set(allStatusLabels);
 			return next;
 		});
-
-		if (selectedStatuses.size === 1) {
-			setSelectedStatuses(new Set(allStatusLabels));
-		}
 	};
 
-	const toggleUserFilter = (uid) => {
-		setSelectedUserId((prev) => (prev === uid ? "" : uid));
-	};
-
-	const toggleStatusBadge = (label) => {
+	const focusStatus = (label) =>
 		setSelectedStatuses((prev) => {
 			if (prev.size === 1 && prev.has(label)) {
 				return new Set(allStatusLabels);
 			}
 			return new Set([label]);
 		});
-	};
 
-	const toggleProductFilter = (name) => {
-		if (!name) return;
-		setSelectedProduct((prev) => (prev === name ? "" : name));
-	};
-
-	const clearProduct = () => setSelectedProduct("");
-
-	const allSelected = allStatusLabels.length > 0 && selectedStatuses.size === allStatusLabels.length;
-
-	const setAll = (checked) => {
-		if (checked) setSelectedStatuses(new Set(allStatusLabels));
-		else setSelectedStatuses(new Set());
-	};
-
+	const toggleUserFilter = (uid) => setSelectedUserId((prev) => (prev === uid ? "" : uid));
 	const clearUser = () => setSelectedUserId("");
+
+	const toggleProductFilter = (name) => name && setSelectedProduct((prev) => (prev === name ? "" : name));
+	const clearProduct = () => setSelectedProduct("");
 
 	return (
 		<section style={styles.container}>
 			<header style={styles.headerRow}>
-				<h1 style={{ margin: 0 }}>Admin - Metrics</h1>
+				<h1 style={{ margin: 0 }}>Admin — Metrics</h1>
 				<div style={styles.actionsRow}>
 					<button style={styles.refreshBtn} onClick={fetchOverview}>
 						Refresh
@@ -213,9 +202,34 @@ const AdminMetrics = () => {
 
 			{!loading && !error && (
 				<>
+					{/* KPI strip */}
+					<div style={styles.kpiRow}>
+						<div style={styles.kpiCard}>
+							<div style={styles.kpiLabel}>Total Orders</div>
+							<div style={styles.kpiValue}>{analytics.totalOrders}</div>
+						</div>
+						<div style={styles.kpiCard}>
+							<div style={styles.kpiLabel}>Gross Merchandise Value</div>
+							<div style={styles.kpiValue}>{formatCurrency(analytics.grossMerchandiseValue)}</div>
+						</div>
+						<div style={styles.kpiCard}>
+							<div style={styles.kpiLabel}>Average Order Value</div>
+							<div style={styles.kpiValue}>{formatCurrency(analytics.averageOrderValue)}</div>
+						</div>
+					</div>
+
+					{/* Filters */}
 					<div style={styles.filtersStack}>
 						<div style={styles.filterRow}>
-							<input style={styles.search} placeholder="Search by order ID, product or user…" value={search} onChange={(e) => setSearch(e.target.value)} />
+							<div style={{ ...styles.searchWrap, ...(searchFocused ? styles.searchWrapFocus : null) }}>
+								<input style={styles.searchInput} placeholder="Search by order ID, product or user…" value={search} onChange={(e) => setSearch(e.target.value)} onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)} />
+
+								{search && (
+									<button type="button" onClick={() => setSearch("")} aria-label="Clear search" title="Clear" style={styles.searchClear}>
+										×
+									</button>
+								)}
+							</div>
 						</div>
 
 						<div style={styles.statusControls}>
@@ -226,10 +240,16 @@ const AdminMetrics = () => {
 
 							<div style={styles.statusChips}>
 								{allStatusLabels.map((label, idx) => (
-									<label key={idx} style={styles.checkboxLabel}>
-										<input type="checkbox" checked={selectedStatuses.has(label)} onChange={() => toggleStatus(label)} />
-										<span> {label}</span>
-									</label>
+									<button
+										key={idx}
+										onClick={() => toggleStatusChip(label)}
+										style={{
+											...styles.statusChip,
+											...(selectedStatuses.has(label) ? styles.statusChipOn : styles.statusChipOff),
+										}}
+										title={`Toggle ${label}`}>
+										{label}
+									</button>
 								))}
 							</div>
 						</div>
@@ -253,21 +273,20 @@ const AdminMetrics = () => {
 								</span>
 							)}
 
-							{!allSelected && selectedStatuses.size > 0 && (
-								<>
-									{Array.from(selectedStatuses).map((label) => (
-										<span key={label} style={styles.userPill}>
-											Status: <strong style={{ margin: "0 6px" }}>{label}</strong>
-											<button style={styles.pillBtn} onClick={() => toggleStatus(label)} title={`Remove ${label} filter`}>
-												✕
-											</button>
-										</span>
-									))}
-								</>
-							)}
+							{!allSelected &&
+								selectedStatuses.size > 0 &&
+								Array.from(selectedStatuses).map((label) => (
+									<span key={label} style={styles.userPill}>
+										Status: <strong style={{ margin: "0 6px" }}>{label}</strong>
+										<button style={styles.pillBtn} onClick={() => toggleStatusChip(label)} title={`Remove ${label} filter`}>
+											✕
+										</button>
+									</span>
+								))}
 						</div>
 					</div>
 
+					{/* Charts */}
 					<div style={styles.chartGrid}>
 						<div style={styles.card}>
 							<h3 style={styles.cardTitle}>Orders by Status</h3>
@@ -303,6 +322,7 @@ const AdminMetrics = () => {
 						</div>
 					</div>
 
+					{/* Table */}
 					<div style={styles.card}>
 						<div style={styles.tableHeader}>
 							<h3 style={styles.cardTitle}>Orders</h3>
@@ -358,7 +378,7 @@ const AdminMetrics = () => {
 													)}
 												</td>
 												<td style={styles.td}>
-													<button onClick={() => toggleStatusBadge(o.__status)} style={{ ...styles.statusBadgeBtn, ...statusToStyle(o.__status) }} title={`Filter by status: ${o.__status}`}>
+													<button onClick={() => focusStatus(o.__status)} style={{ ...styles.statusBadgeBtn, ...statusToStyle(o.__status) }} title={`Filter by status: ${o.__status}`}>
 														{o.__status}
 													</button>
 												</td>
@@ -392,7 +412,7 @@ const AdminMetrics = () => {
 						</div>
 						{!selectedUserId && <p style={styles.tableHint}>Tip: click a User ID to filter by that user.</p>}
 						{!selectedProduct && <p style={styles.tableHint}>Tip: click a product name to filter by that product.</p>}
-						<p style={styles.tableHint}>Tip: click a Status badge to filter by that status.</p>
+						<p style={styles.tableHint}>Tip: click a Status badge to focus on that status; click again to show all.</p>
 					</div>
 				</>
 			)}
@@ -441,7 +461,7 @@ function statusToStyle(label) {
 
 const styles = {
 	container: {
-		maxWidth: 1100,
+		maxWidth: 1200,
 		margin: "0 auto",
 		padding: 20,
 		fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
@@ -460,25 +480,39 @@ const styles = {
 		background: "#fff",
 		cursor: "pointer",
 	},
-	filters: {
-		display: "flex",
-		flexWrap: "wrap",
-		gap: 16,
-		alignItems: "center",
-		marginBottom: 16,
-	},
-	filtersStack: {
-		display: "grid",
-		gap: 10,
-		marginBottom: 16,
-	},
 
-	filterRow: {
-		display: "flex",
+	// KPI strip
+	kpiRow: {
+		display: "grid",
+		gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
 		gap: 12,
-		alignItems: "center",
-		flexWrap: "wrap",
+		marginBottom: 12,
 	},
+	kpiCard: {
+		background: "#fff",
+		border: "1px solid #e5e7eb",
+		borderRadius: 12,
+		padding: 12,
+	},
+	kpiLabel: { fontSize: 12, color: "#6b7280", marginBottom: 4 },
+	kpiValue: { fontSize: 20, fontWeight: 700 },
+
+	filtersStack: { display: "grid", gap: 10, marginBottom: 16 },
+	filterRow: { display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" },
+	statusControls: { display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" },
+	checkboxLabel: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14 },
+	statusChips: { display: "flex", gap: 8, flexWrap: "wrap" },
+
+	statusChip: {
+		padding: "6px 10px",
+		borderRadius: 9999,
+		border: "1px solid #e5e7eb",
+		background: "#fff",
+		cursor: "pointer",
+		fontSize: 13,
+	},
+	statusChipOn: { background: "#eff6ff", borderColor: "#dbeafe", color: "#1d4ed8" },
+	statusChipOff: { background: "#fff" },
 
 	pillRow: {
 		display: "flex",
@@ -486,23 +520,6 @@ const styles = {
 		flexWrap: "wrap",
 		alignItems: "center",
 		minHeight: 32,
-	},
-
-	statusControls: {
-		display: "flex",
-		gap: 16,
-		alignItems: "center",
-		flexWrap: "wrap",
-	},
-
-	filterGroup: { display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" },
-	checkboxLabel: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14 },
-	statusChips: { display: "flex", gap: 12, flexWrap: "wrap" },
-	search: {
-		padding: "8px 10px",
-		borderRadius: 8,
-		border: "1px solid #e5e7eb",
-		minWidth: 260,
 	},
 	userPill: {
 		display: "inline-flex",
@@ -520,27 +537,16 @@ const styles = {
 		fontSize: 14,
 		lineHeight: 1,
 	},
-	pillClearBtn: {
-		border: "1px solid #e5e7eb",
-		background: "#fff",
-		borderRadius: 9999,
-		padding: "6px 10px",
-		cursor: "pointer",
-		fontSize: 12,
-	},
+
 	chartGrid: {
 		display: "grid",
 		gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
 		gap: 16,
 		marginBottom: 16,
 	},
-	card: {
-		background: "#fff",
-		border: "1px solid #e5e7eb",
-		borderRadius: 12,
-		padding: 16,
-	},
+	card: { background: "#fff", border: "1px solid #e5e7eb", borderRadius: 12, padding: 16 },
 	cardTitle: { margin: 0, marginBottom: 12 },
+
 	tableHeader: {
 		display: "flex",
 		alignItems: "center",
@@ -548,47 +554,13 @@ const styles = {
 		marginBottom: 8,
 	},
 	tableMeta: { fontSize: 12, color: "#6b7280" },
-	tableWrapper: {
-		overflowX: "auto",
-		border: "1px solid #e5e7eb",
-		borderRadius: 12,
-	},
-	table: {
-		width: "100%",
-		borderCollapse: "separate",
-		borderSpacing: 0,
-		fontSize: 14,
-	},
-	thead: {
-		position: "sticky",
-		top: 0,
-		background: "#f8fafc",
-		zIndex: 1,
-	},
-	th: {
-		textAlign: "left",
-		padding: "10px 12px",
-		fontWeight: 600,
-		borderBottom: "1px solid #e5e7eb",
-		whiteSpace: "nowrap",
-	},
-	thRight: {
-		textAlign: "right",
-		padding: "10px 12px",
-		fontWeight: 600,
-		borderBottom: "1px solid #e5e7eb",
-		whiteSpace: "nowrap",
-	},
-	td: {
-		padding: "10px 12px",
-		borderBottom: "1px solid #f1f5f9",
-		verticalAlign: "top",
-	},
-	tdRight: {
-		padding: "10px 12px",
-		borderBottom: "1px solid #f1f5f9",
-		textAlign: "right",
-	},
+	tableWrapper: { overflowX: "auto", border: "1px solid #e5e7eb", borderRadius: 12 },
+	table: { width: "100%", borderCollapse: "separate", borderSpacing: 0, fontSize: 14 },
+	thead: { position: "sticky", top: 0, background: "#f8fafc", zIndex: 1 },
+	th: { textAlign: "left", padding: "10px 12px", fontWeight: 600, borderBottom: "1px solid #e5e7eb", whiteSpace: "nowrap" },
+	thRight: { textAlign: "right", padding: "10px 12px", fontWeight: 600, borderBottom: "1px solid #e5e7eb", whiteSpace: "nowrap" },
+	td: { padding: "10px 12px", borderBottom: "1px solid #f1f5f9", verticalAlign: "top" },
+	tdRight: { padding: "10px 12px", borderBottom: "1px solid #f1f5f9", textAlign: "right" },
 	trOdd: { background: "#fcfdff" },
 	mono: {
 		fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
@@ -602,27 +574,46 @@ const styles = {
 		textDecoration: "underline",
 		font: "inherit",
 	},
-	thBtn: {
-		background: "transparent",
-		border: "none",
-		padding: 0,
-		cursor: "pointer",
-		font: "inherit",
-	},
-	statusBadge: {
-		display: "inline-block",
-		padding: "2px 8px",
-		borderRadius: 9999,
-		fontSize: 12,
-	},
-	statusBadgeBtn: {
-		border: "none",
-		background: "transparent",
-		padding: 0,
-		cursor: "pointer",
-		font: "inherit",
-	},
+	thBtn: { background: "transparent", border: "none", padding: 0, cursor: "pointer", font: "inherit" },
+	statusBadgeBtn: { border: "none", background: "transparent", padding: 0, cursor: "pointer", font: "inherit" },
 	tableHint: { fontSize: 12, color: "#6b7280", marginTop: 8 },
+	searchWrap: {
+		display: "flex",
+		alignItems: "center",
+		gap: 8,
+		padding: "8px 14px",
+		borderRadius: 9999,
+		border: "1px solid #e5e7eb !important",
+		background: "#fff",
+		minWidth: 280,
+		flex: "1 1 360px",
+		boxShadow: "0 0 0 0 rgba(59,130,246,0)",
+		transition: "box-shadow 120ms ease, border-color 120ms ease",
+		outline: "none",
+	},
+	searchWrapFocus: {
+		borderColor: "#dbeafe",
+		boxShadow: "0 0 0 3px rgba(59,130,246,0.15)",
+		outline: "none",
+	},
+	searchInput: {
+		flex: 1,
+		border: "none",
+		outline: "none",
+		font: "inherit",
+		color: "#111827",
+		background: "transparent",
+	},
+	searchClear: {
+		border: "none",
+		outline: "none",
+		background: "transparent",
+		color: "#9ca3af",
+		cursor: "pointer",
+		fontSize: 18,
+		lineHeight: 1,
+		padding: 0,
+	},
 };
 
 export default AdminMetrics;
