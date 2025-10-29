@@ -45,8 +45,8 @@ spec:
               value: /app/CardImages
             - name: ConnectionStrings__Redis
               value: redis:6379
-            - name: JWT_SECRET
-              value: "${JWT_SECRET}"
+            - name: JWT_Secret
+              value: "${JWT_Secret}"
             - name: LOG_LEVEL
               value: Information
             - name: LOG_PATH

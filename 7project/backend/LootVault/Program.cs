@@ -184,7 +184,7 @@ builder.Services.AddIdentity<User, IdentityRole>()
     .AddDefaultTokenProviders();
 
 
-var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET") ?? builder.Configuration.GetValue<string>("Jwt:Key") ?? "supersecretkey_for_dev_only_replace_in_prod_bro_bro";
+var jwtKey = Environment.GetEnvironmentVariable("JWT_Secret") ?? builder.Configuration.GetValue<string>("Jwt:Key") ?? "supersecretkey_for_dev_only_replace_in_prod_bro_bro";
 var jwtIssuer = builder.Configuration.GetValue<string>("Jwt:Issuer");
 var jwtAudience = builder.Configuration.GetValue<string>("Jwt:Audience");
 
