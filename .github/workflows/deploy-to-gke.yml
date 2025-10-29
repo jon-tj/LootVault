@@ -179,7 +179,7 @@ jobs:
             kubectl apply -f tmp_manifests/grafana-configmap.yaml
           fi
           kubectl apply -f tmp_manifests/frontend-config.yaml || true
-          kubectl apply -f tmp_manifests/managed-certificate.yaml || true
+          kubectl apply -f tmp_manifests/cert-managed.yaml || true
           kubectl apply -f tmp_manifests/ingress.yaml || true
           kubectl apply -f tmp_manifests/
           kubectl annotate svc backend 'cloud.google.com/neg={"ingress": true}' --overwrite
