@@ -91,7 +91,7 @@ jobs:
           mkdir -p tmp_manifests
           cp "${src[@]}" tmp_manifests/
           VARS='$GCP_PROJECT_ID $GMAIL_USER $GMAIL_PASSWORD $GRAFANA_ADMIN_USER $GRAFANA_ADMIN_PASSWORD \
-                $JWT_Secret $MAILGUN_API_KEY $MAILGUN_DOMAIN \
+                $JWT_SECRET $MAILGUN_API_KEY $MAILGUN_DOMAIN \
                 $POSTGRES_DB $POSTGRES_DEV_DB $POSTGRES_HOST $POSTGRES_PASSWORD $POSTGRES_PORT $POSTGRES_USER \
                 $STRIPE_PUBLISHABLE_KEY $STRIPE_SECRET_KEY $STATIC_IP $FROM_EMAIL $HUGGINGFACE_API_TOKEN'
           for f in tmp_manifests/*.yaml tmp_manifests/*.yml; do
