@@ -78,4 +78,42 @@ COMMANDS (taken from dat240):
         Microsoft identity:
             npm install @azure/msal-browser @azure/msal-react
 
+        Confetti:
+            npm install canvas-confetti
+        
+        Swagger:
+            npm install swagger-ui-react
 
+
+
+    API KEY:
+        AQ.Ab8RN6LuAWiPBl-q7Aw-1aySHZqBQX_r8r76SqERy8W1IyQRTQ
+
+        API_KEY = abc..
+        
+        curl
+        -X POST
+        -H "Content-Type: application/json"
+        "https://${API_ENDPOINT}/v1/publishers/google/models/${MODEL_ID}:${GENERATE_CONTENT_API}?key=${API_KEY}" -d
+        $'{
+        "contents": {
+            "role": "user",
+            "parts": {
+            "text": "Explain how AI works in a few words"
+            }
+        }
+        }'
+
+        $API_KEY="AQ.Ab8RN6LuAWiPBl-q7Aw-1aySHZqBQX_r8r76SqERy8W1IyQRTQ"
+        $API_ENDPOINT="generativelanguage.googleapis.com"
+        $MODEL_ID="gemini-1.5-flash"
+
+        Invoke-RestMethod -Method Post `
+        -Uri "https://$API_ENDPOINT/v1beta/models/$MODEL_ID:generateContent?key=$API_KEY" `
+        -Headers @{ "Content-Type" = "application/json" } `
+        -Body '{
+            "contents": [{
+            "role": "user",
+            "parts": [{"text": "Explain how AI works in a few words"}]
+            }]
+        }'

@@ -48,6 +48,12 @@ Date,Name,Start,End,Tag,WorkingOn
 15.10.2025,vaakir,11:00,12:10,Backend,Dashboard
 16.10.2025,vaakir,12:00,14:10,Frontend,Dashboard
 16.10.2025,vaakir,14:00,15:10,Backend,Dashboard CRUD operations now work
+23.10.2025,vaakir,10:00,12:00,Education & recap,AI integration Gemini API
+09.10.2025,vaakir,12:00,12:30,Review,Recap and discussing remaining work
+23.10.2025,vaakir,12:30,13:00,Education & recap,AI integration ChatGPT API
+23.10.2025,vaakir,13:00,14:00,Education & recap,AI integration Hugging Face
+23.10.2025,vaakir,14:00,16:00,Backend,AI integration Hugging Face
+29.10.2025,vaakir,14:00,16:00,Frontend,AI integration Hugging Face Frontend update
 
 11.09.2025,mr_unknown,12:15,15:30,Design Document,Setting up workflows and design specs
 29.09.2025,mr_unknown,10:30,12:30,Docker,Setting up Docker for backend and frontend

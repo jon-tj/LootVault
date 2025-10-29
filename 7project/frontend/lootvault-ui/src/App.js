@@ -15,6 +15,7 @@ import EditProduct from "./pages/EditProduct";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Success from "./pages/Success";
+import ChatBot from "./components/ChatBot";
 import PageviewTracker from "./components/PageviewTracker";
 import "./App.css";
 import "./styles/Auth.css";
@@ -83,9 +84,12 @@ function AppContent() {
 					/>
 
 					<Route path="/product/:productName" element={<Product />} />
+          <Route path="/chatbot" element={<ChatBot />} />
+
 					<Route path="/product/:productName/edit" element={<EditProduct />} />
 				</Routes>
 			</main>
+			<ChatBot />
 		</div>
 	);
 }

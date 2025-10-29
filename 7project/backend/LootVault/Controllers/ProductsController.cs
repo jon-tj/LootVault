@@ -102,16 +102,20 @@ namespace LootVault.Controllers
             var form = await Request.ReadFormAsync();
             if (string.IsNullOrEmpty(form["name"]) ||
                     string.IsNullOrEmpty(form["description"]) ||
-                    string.IsNullOrEmpty(form["price"]))
+                    string.IsNullOrEmpty(form["price"]) ||
+                    string.IsNullOrEmpty(form["category"]))
                 return BadRequest();
+
+            if (!Enum.TryParse<ProductCategory>(form["category"], true, out var category))
+                return BadRequest("Invalid product category");
 
             var file = form.Files.FirstOrDefault();
 
             var product = new Product
             {
                 Id = id,
-                Description = form["description"]!,
                 Name = form["name"]!,
+                Description = form["description"]!,
                 Price = decimal.Parse(form["price"]!),
                 Category = (ProductCategory)int.Parse(form["category"]!)
             };
