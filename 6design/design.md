@@ -24,10 +24,10 @@ LootVault is a REST-ful e-commerce website for buying plushies, cheat codes and 
   - Non-functional objectives:
   - Traversable website
   - Universal design for high accessibility
-
-- Non-goals:
   - Recommendation engine
   - Product reviews
+
+- Non-goals:
   - Content streaming
 
 - Key features:
@@ -141,7 +141,7 @@ Data flow:
 4. **Real-time Updates Flow**: ProductService/CartService → SignalR Hub → React (inventory updates, cart changes)
 5. **Checkout Flow**: React → PaymentService → Payment Gateway + CartContext → Database (processes payment, creates order)
 6. **Admin Operations Flow**: React (admin) → ProductService → LootContext → Database → SignalR Hub → All clients (CRUD operations broadcast)
-7. **Logging Flow**: All services → LoggingService → Database/Log files (audit trail and monitoring)
+7. **Logging Flow**: All services → LoggingService → For now just console
 
 State management: Stored in database context.
 
@@ -149,7 +149,7 @@ External dependencies:
 
 - **Microsoft Identity Platform**: OAuth 2.0 Connect for user authentication and authorization
 - **Payment Gateway API**: Stripe for processing credit card transactions and handling payment webhooks
-- **Email Service**: SendGrid API for sending purchase receipts and notifications
+- **Email Service**: MailGun and Gmail (backup) for sending purchase receipts and notifications
 - **Database**: PostgreSQL for data persistence
 - **SignalR**: Real-time communication framework for live inventory and cart updates
 
@@ -232,11 +232,11 @@ Notes:
 
 Describe the deployment strategy and infrastructure requirements.
 
-- Environments: dev / staging / prod (if applicable).
+- **Environments:** dev / prod.
 - **Development**: Local Docker Compose setup (frontend, backend, database).
 - **Production**: Cloud-based deployment with managed PostgreSQL, container orchestration, and CI/CD pipeline.
 
-- Runtime platform: Docker, Compose, Kubernetes, serverless, PaaS.
+- **Runtime platform:** Kompose
 - **Local**: Docker + Docker Compose.
 - **Production**: Docker containers orchestrated via Kubernetes (AKS on Azure considered for integration with .NET and Microsoft Identity).
 - **Serverless / PaaS**: Not used initially, but could be considered for email/queue processing.
@@ -257,10 +257,8 @@ flowchart TB
 
 - Configuration & secrets: Env vars, .env files (never commit secrets).
 - Build & release: Github actions
-- Deployment steps:
-- Developer pushes the code -> github action runs build and runs tests -> Builts docker image.
-- Scaling strategy:
-- Horizontal: multiple container replicas
+- Deployment steps: Developer pushes the code -> github action runs build and runs tests -> Builds docker image.
+- Scaling strategy: Horizontal (multiple container replicas).
 
 ---
 
@@ -274,20 +272,21 @@ Include the sections below as applicable to your project.
 - Authentication handled by UserService with MS Identity (supports JWT tokens, OAuth2/OIDC).
 - Authorization via role- and claims-based policies applied at service layer (ProductService, CartService, PaymentService).
 - Data protection:
-- Sensitive fields (passwords, tokens, payment info) encrypted at rest using AES-256.
-- All PII data masked/redacted in logs. When a ToString() call is made on a PII, it should return '\*\*\*\*\*\*'.
+- Sensitive fields (passwords, tokens, payment info) encrypted.
 - TLS/HTTPS:
-- Mandatory TLS 1.2+ for all frontend–backend and backend–service communications (SignalR over WebSockets secured).
+  - Mandatory TLS 1.2+ for all frontend–backend and backend–service communications (SignalR over WebSockets secured).
 - Dependency scanning:
-- CI/CD pipeline runs OWASP Dependency-Check / GitHub Dependabot.
-- Regular SAST scans to detect vulnerabilities using SonarQube and GitHub Code scanning/CodeQL.
+  - CI/CD pipeline runs OWASP Dependency-Check / GitHub Dependabot.
+  - Regular SAST scans to detect vulnerabilities using GitHub Code scanning/CodeQL.
 
 ### Scalability
 
 - Expected load: realistically around 100 concurrent users. Should tolerate a peak concurrent user count of upto 10k users.
-- performance targets: index page load time < 500ms. Some content (banners etc) may be excempted but with media and all < 1000ms.
+- Performance targets: index page load time < 500ms. Some content (banners etc) may be excempted but with media and all < 1000ms.
 - bottlenecks
-- caching: product catalog and user sessions cached in Redis with TTL for high-read operations.
+- Caching:
+  - Not currently implemented but would be nice with product catalog and user sessions cached in Redis with TTL for high-read operations.
+  - If we want to implement a more advanced recommendation engine using product similarity we should cache this too.
 
 ### Monitoring & Logging
 
@@ -295,20 +294,28 @@ Include the sections below as applicable to your project.
 
 ### Disaster Recovery
 
-- Backups; restore procedures; RPO/RTO targets; failure scenarios.
+- Backups:
+  - Code is stored on GitHub and devs laptops, this is not an issue. Database is hosted on Google Cloud, widely considered safe, not an issue.
+- Restore procedures:
+  - Push to GitHub to rebuild and redeploy website.
+- RPO/RTO targets:
+  - Website should not stay down for more than a day at a time to avoid losing customers. At least 98% uptime should be required to build trust with customers.
+  - Order data and user login data highest concern in the event of data loss/leakage. Should be minimized.
+- Failure scenarios:
+  - Malicious hackers could gain access to login data of other users. Suspicious orders should be flagged and users suspended. Can possibly use email for recovery.
 
 ### Cost Analysis
 
-- Main cost drivers; pricing model; cost-saving measures; budget estimate.
-
-### References
-
-- Links to papers, docs, blog posts, prior art, and any external resources.
+- Main cost drivers:
+  - Hosting the website for now. In future, replicas and API keys for more chatbot usage and Stripe live environment may contribute significantly as well.
+- Cost-saving measures:
+  - Chatbot cool-down after $n=3$ messages.
+- Budget estimate:
+  - Using only freemium APIs for demo and lowest tier Google Cloud, <200 NOK/year.
 
 ---
 
 ## Change Log
 
 - v0.1 – Initial draft
-- v0.2 – Architecture updated to match implementation
 - v1.0 – Final version reflecting delivered system
