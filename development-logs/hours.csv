@@ -74,3 +74,6 @@ Date,Name,Start,End,Tag,WorkingOn
 25.10.2025,mr_unknown,18:00,20:40,Kubernetes,Set up kompose conversion workflow; Added some secrets (I think most of them) to the github secrets;
 25.10.2025,mr_unknown,21:00,23:59,Kubernetes,Setup & problem solving for GKE deploy workflow;
 26.10.2025,mr_unknown,00:00,02:00,Kubernetes,Setup & problem solving for GKE deploy workflow;
+27.10.2025,mr_unknown,18:00,22:00,Kubernetes,Further testing and fixing on GKE deployment and related things;
+28.10.2025,mr_unknown,08:00,12:00,Multi,Implementation of swagger for backend API documentation; Random Image API endpoint for testing purposes; Fixed ingress and Caddyfile so that swagger is accessible;
+29.10.2025,mr_unknown,20:00,22:00,Multi,SignalR real-time updates for product changes;
