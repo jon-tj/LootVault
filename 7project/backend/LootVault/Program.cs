@@ -68,16 +68,16 @@ Directory.CreateDirectory(log_path);
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Is(logLevel)
     .Enrich.FromLogContext()
-    .WriteTo.Console(
+    .WriteTo.Async(a => a.Console(
         outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
-    )
-    .WriteTo.File(
+    ))
+    .WriteTo.Async(a => a.File(
         path: Path.Combine(log_path, "log-.txt"),
         rollingInterval: RollingInterval.Day,
         retainedFileCountLimit: log_retain_days,
         rollOnFileSizeLimit: false,
         shared: true
-    ).CreateLogger();
+    )).CreateLogger();
 
 
 builder.Host.UseSerilog();
@@ -118,7 +118,8 @@ builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<LootVault.Services.ReviewService>();
 builder.Services.AddScoped<OrderService>();
 // Add services to the container.
-builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));; // For APIs
+builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter())); // For APIs
+builder.Services.AddSignalR();
 
 #region  Setup database - postgres, sqlite
 
@@ -210,6 +211,20 @@ builder.Services.AddAuthentication(options =>
         RoleClaimType = ClaimTypes.Role,
         NameClaimType = JwtRegisteredClaimNames.Sub
     };
+
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            var path = context.HttpContext.Request.Path;
+            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
+            {
+                context.Token = accessToken;
+            }
+            return Task.CompletedTask;
+        }
+    };
 });
 
 builder.Services.AddAuthorization(options =>
@@ -224,12 +239,25 @@ var redisConnection = builder.Configuration.GetConnectionString("Redis");
 
 if (!string.IsNullOrWhiteSpace(redisConnection))
 {
-    // Use Redis distributed cache
-    builder.Services.AddStackExchangeRedisCache(options =>
+    try
     {
-        options.Configuration = redisConnection;
-        options.InstanceName = "LootVaultSession_";
-    });
+        // Use Redis distributed cache
+        builder.Services.AddStackExchangeRedisCache(options =>
+        {
+            options.Configuration = redisConnection;
+            options.InstanceName = "LootVaultSession_";
+        });
+
+        // builder.Services.AddSignalR().AddStackExchangeRedis(redisConnection, options =>
+        // {
+        //     options.Configuration.ChannelPrefix = "LootVaultSignalR";
+        // });
+    }
+    catch
+    {
+        Log.Warning("Redis unavailable; using in-memory cache");
+        builder.Services.AddDistributedMemoryCache();
+    }
 }
 else
 {
@@ -267,11 +295,10 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error");
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
-    app.UseHttpsRedirection();
 }
 
 var useHTTPS = (Environment.GetEnvironmentVariable("USE_HTTPS_REDIRECT") ?? "1") == "1";
-if (useHTTPS)
+if (useHTTPS || !app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
@@ -347,6 +374,12 @@ if (metricsEnabled)
 #endregion
 
 app.MapControllers(); // MAP API controllers
+
+#region SignalR middleware
+
+app.MapHub<LootVault.Hubs.ProductHub>("/hubs/products");
+
+#endregion
 
 var autoMigrate = (Environment.GetEnvironmentVariable("AUTO_MIGRATE") ?? "0") == "1";
 

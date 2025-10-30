@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState, useContext, useRef } from "react";
 import { AuthContext } from "../js/AuthContext";
 import { imageSrc } from "../services/images";
 import AdminCardComponent from "../components/AdminCardComponent";
+import { createHubConnection } from "../services/realtime";
 
 const CATEGORY_NAMES = ["Unknown", "Games", "Accessories", "Consoles", "Merch", "Buffs"];
 const toCategoryId = (catg) => {
@@ -112,6 +113,49 @@ const AdminProducts = () => {
 			return hay.includes(q);
 		});
 	}, [products, search, categoryFilter]);
+
+	useEffect(() => {
+		const conn = createHubConnection("/hubs/products", () => token || null);
+
+		const normalize = (p) => ({
+			id: p.Id ?? p.id,
+			name: p.Name ?? p.name,
+			description: p.Description ?? p.description,
+			price: p.Price ?? p.price,
+			category: String(p.Category ?? p.category ?? ""),
+			_categoryId: String(p.Category ?? p.category ?? ""),
+			_categoryName: CATEGORY_NAMES[p.Category ?? p.category] || "Unknown",
+			imageUrl: p.ImageUrl ?? p.imageUrl,
+			discountedPrice: p.DiscountedPrice ?? p.campaignPrice ?? p.discountedPrice ?? null,
+			imagePreview: imageSrc(p.ImageUrl ?? p.imageUrl),
+		});
+
+		const onChange = (msg) => {
+			console.log("[admin] productChanged:", msg);
+			setProducts((prev) => {
+				if (msg.kind === "deleted") return prev.filter((x) => x.id !== msg.id);
+				if (!msg.product) return prev;
+
+				const np = normalize(msg.product);
+				const i = prev.findIndex((x) => x.id === np.id);
+				if (i === -1) return [np, ...prev];
+				const copy = prev.slice();
+				copy[i] = { ...copy[i], ...np };
+				return copy;
+			});
+		};
+
+		conn.on("productChanged", onChange);
+		conn
+			.start()
+			.then(() => console.log("Admin hub connected"))
+			.catch(console.error);
+
+		return () => {
+			conn.off("productChanged", onChange);
+			conn.stop();
+		};
+	}, [token, setProducts]);
 
 	// Pagination logic
 	const totalPages = Math.max(1, Math.ceil(visibleProducts.length / pageSize));

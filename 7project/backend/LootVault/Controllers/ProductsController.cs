@@ -3,6 +3,8 @@ using LootVault.Model;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Microsoft.AspNetCore.SignalR;
+using LootVault.Hubs;
 
 namespace LootVault.Controllers
 {
@@ -10,14 +12,17 @@ namespace LootVault.Controllers
     [Route("api/[controller]")]
     public class ProductsController : ControllerBase
     {
+        private readonly IHubContext<ProductHub> _productHub;
         private readonly ProductService _products;
         private readonly ILogger<ProductsController> _logger;
 
-        public ProductsController(ProductService products, ILogger<ProductsController> logger)
+        public ProductsController(ProductService products, ILogger<ProductsController> logger, IHubContext<ProductHub> productHub)
         {
             _products = products;
             _logger = logger;
+            _productHub = productHub;
         }
+        private static ProductSlim ToSlim(Product p) => new(p.Id, p.Name, p.Description, p.Price, (int)p.Category, p.ImageUrl, p.CampaignPrice);
 
         // GET /api/products?category=Electronics
         [HttpGet]
@@ -91,6 +96,8 @@ namespace LootVault.Controllers
             };
 
             var created = await _products.CreateProductAsync(product, file);
+            await _productHub.Clients.All.SendAsync("productChanged", new { kind = "added", product = ToSlim(created) });
+            _logger.LogInformation("Broadcast product {Kind} id={Id}", "added", created.Id);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
@@ -120,8 +127,16 @@ namespace LootVault.Controllers
                 Category = (ProductCategory)int.Parse(form["category"]!)
             };
 
-            var updated = await _products.UpdateProductAsync(product, file);
-            if (!updated) return BadRequest("Update failed");
+            var updatedOk = await _products.UpdateProductAsync(product, file);
+            if (!updatedOk) return BadRequest("Update failed");
+
+            var updated = await _products.GetProductByIdAsync(id);
+
+            if (updated is not null)
+            {
+                await _productHub.Clients.All.SendAsync("productChanged", new { kind = "updated", product = ToSlim(updated) });
+                _logger.LogInformation("Broadcast product {Kind} id={Id}", "updated", id);
+            }
 
             return NoContent();
         }
@@ -133,6 +148,8 @@ namespace LootVault.Controllers
         {
             var deleted = await _products.DeleteProductAsync(id);
             if (!deleted) return NotFound();
+            await _productHub.Clients.All.SendAsync("productChanged", new { kind = "deleted", id = id });
+            _logger.LogInformation("Broadcast product {Kind} id={Id}", "deleted", id);
             return NoContent();
         }
     }

@@ -8,6 +8,7 @@ import ProductCard from "../components/ProductCard";
 import { productNameToUrl } from "../services/products";
 import ProductReviewContainer from "../components/ProductReviewContainer";
 import { imageSrc } from "../services/images";
+import { createHubConnection } from "../services/realtime";
 
 const Product = () => {
 	const { user, token } = useContext(AuthContext);
@@ -47,8 +48,10 @@ const Product = () => {
 				}
 
 				const prod = { ...data[0] };
-				prod.category = categoryOptions.find((c) => c.id === prod.category)?.label ?? prod.category;
-				setProduct(prod);
+				const catOpt = categoryOptions.find((c) => c.id === prod.category);
+				setProduct({ ...prod, categoryId: prod.category, category: catOpt?.label ?? String(prod.category) });
+				// prod.category = categoryOptions.find((c) => c.id === prod.category)?.label ?? prod.category;
+				// setProduct(prod);
 
 				const recRes = await fetch(`/api/products/${prod.id}/recommendations`);
 				let recs = await recRes.json();
@@ -65,6 +68,57 @@ const Product = () => {
 
 		fetchProduct();
 	}, [productName]);
+
+	useEffect(() => {
+		const conn = createHubConnection("/hubs/products", () => token || null);
+
+		const onChange = (msg) => {
+			const kind = msg.kind;
+			const payload = msg.product ? normalize(msg.product) : null;
+			const deletedId = msg.Id ?? msg.id ?? null;
+
+			if (kind === "deleted") {
+				if (product && deletedId === product.id) navigate("/", { replace: true });
+				setRecommendedProducts((prev) => prev.filter((p) => p.id !== deletedId));
+				return;
+			}
+			if (!payload) return;
+
+			if (product && payload.id === product.id) {
+				setProduct((prev) => (prev ? { ...prev, ...payload, categoryId: payload.categoryId ?? prev.categoryId, category: payload.categoryName ?? (payload.categoryId != null ? categoryOptions.find((c) => c.id === payload.categoryId)?.label ?? String(payload.categoryId) : prev.category) } : prev));
+			}
+
+			setRecommendedProducts((prev) => {
+				const i = prev.findIndex((p) => p.id === payload.id);
+				if (i === -1) return prev;
+				const copy = prev.slice();
+				copy[i] = { ...copy[i], ...payload };
+				return copy;
+			});
+		};
+
+		conn.on("productChanged", onChange);
+		conn
+			.start()
+			.then(() => console.log("Product hub connected"))
+			.catch(console.error);
+
+		return () => {
+			conn.off("productChanged", onChange);
+			conn.stop();
+		};
+	}, [productName, token, product, navigate, setProduct, setRecommendedProducts]);
+
+	const normalize = (p) => ({
+		id: p.Id ?? p.id,
+		name: p.Name ?? p.name,
+		description: p.Description ?? p.description,
+		price: p.Price ?? p.price,
+		discountedPrice: p.DiscountedPrice ?? p.campaignPrice ?? p.discountedPrice ?? null,
+		imageUrl: p.ImageUrl ?? p.imageUrl,
+		categoryId: p.Category ?? p.category ?? null,
+		categoryName: p.CategoryName ?? p.categoryName ?? null,
+	});
 
 	if (loading) return <p>Loading product...</p>;
 	if (!product) return <p>Product not found.</p>;
