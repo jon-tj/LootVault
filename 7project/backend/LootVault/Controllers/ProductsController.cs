@@ -16,10 +16,10 @@ namespace LootVault.Controllers
     public class ProductsController : ControllerBase
     {
         private readonly IHubContext<ProductHub> _productHub;
-        private readonly ProductService _products;
+        private readonly IProductService _products;
         private readonly ILogger<ProductsController> _logger;
 
-        public ProductsController(ProductService products, ILogger<ProductsController> logger, IHubContext<ProductHub> productHub)
+        public ProductsController(IProductService products, ILogger<ProductsController> logger, IHubContext<ProductHub> productHub)
         {
             _products = products;
             _logger = logger;
