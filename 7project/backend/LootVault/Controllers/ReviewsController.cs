@@ -23,7 +23,7 @@ public class ReviewsController(ReviewService reviews) : ControllerBase
     /// <summary>
     /// Retrieves all reviews for a given product ID.
     /// </summary>
-    /// <param name="productId">The ID of the product.</param>
+    /// <param name="id">The ID of the product.</param>
     [HttpGet("{id}")]
     public async Task<IActionResult> Get([FromQuery] int id)
     {
