@@ -168,9 +168,8 @@ git push
 ### Verification
 
 ```bash
-# Commands to verify deployment worked
-# How to check if services are running
-# Example health check endpoints
+# Check if services are running
+curl https://lootvault.phodra.vip/api/products
 ```
 
 ## Testing Instructions
