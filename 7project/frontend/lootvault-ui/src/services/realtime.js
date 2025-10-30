@@ -1,4 +1,3 @@
-// src/services/realtime.js
 import * as signalR from "@microsoft/signalr";
 
 export function createHubConnection(hubUrl, getToken) {

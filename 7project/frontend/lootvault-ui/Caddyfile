@@ -3,7 +3,7 @@
 }
 
 :80 {
-  @api path /api* /swagger*
+  @api path /api* /swagger* /hubs*
   handle @api {
     reverse_proxy backend:5000
   }
