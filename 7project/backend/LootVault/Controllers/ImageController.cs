@@ -12,6 +12,9 @@ using System.IO;
 
 namespace LootVault.Controllers
 {
+    /// <summary>
+    /// Serves images, including random and resized images for products or cards.
+    /// </summary>
     [ApiController]
     [Route("api/images")]
     public class ImageController : ControllerBase
@@ -25,6 +28,10 @@ namespace LootVault.Controllers
                 : Path.Combine(AppContext.BaseDirectory, "CardImages");
         }
 
+        // GET /api/images/random
+        /// <summary>
+        /// Returns a random image from the compiled images directory. Supports optional width and format parameters.
+        /// </summary>
         [HttpGet("random")]
         public IActionResult GetRandomImage([FromQuery] int? width, [FromQuery] string? type)
         {
@@ -46,7 +53,10 @@ namespace LootVault.Controllers
             return ServeImage(sourcePath, width, type);
         }
 
-
+        // GET /api/images/{name}
+        /// <summary>
+        /// Returns a specific image by name. Supports optional width and format parameters.
+        /// </summary>
         [HttpGet("{name}")]
         public IActionResult GetImage(
             string name,

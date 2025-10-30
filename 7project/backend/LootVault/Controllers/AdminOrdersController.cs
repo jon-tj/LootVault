@@ -12,7 +12,9 @@ namespace LootVault.Controllers
         public decimal TotalAmount { get; set; }
         public OrderDto[] Orders { get; set; } = [];
     }
-
+    /// <summary>
+    /// Provides administrative operations for managing and reviewing customer orders.
+    /// </summary>
     [ApiController]
     [Route("api/admin/orders")]
     [Authorize(Roles = "Admin")]
@@ -25,6 +27,12 @@ namespace LootVault.Controllers
             _orderService = orderService;
         }
 
+        // GET /api/admin/orders/overview
+        /// <summary>
+        /// Retrieves a summary of all orders grouped by their status.
+        /// </summary>
+        /// <returns>A list of status buckets containing aggregated order data.</returns>
+        /// <response code="200">Returns the grouped overview of orders.</response>
         [HttpGet("overview")]
         public async Task<IActionResult> GetOverview()
         {
@@ -34,7 +42,7 @@ namespace LootVault.Controllers
                 .GroupBy(o => o.Status)
                 .Select(g =>
                 {
-                   var items = g.Select(o => new OrderDto
+                    var items = g.Select(o => new OrderDto
                     {
                         Id = o.Id.ToString(),
                         TotalAmount = o.Lines.Sum(l => l.Quantity * l.UnitPrice),
@@ -62,6 +70,12 @@ namespace LootVault.Controllers
             return Ok(buckets);
         }
 
+        // GET /api/admin/orders
+        /// <summary>
+        /// Retrieves all orders in the system.
+        /// </summary>
+        /// <returns>A list of all orders.</returns>
+        /// <response code="200">Returns the list of orders.</response>
         [HttpGet]
         public async Task<IActionResult> GetAllOrders()
         {
@@ -69,6 +83,14 @@ namespace LootVault.Controllers
             return Ok(orders);
         }
 
+        // GET /api/admin/orders/{orderId}
+        /// <summary>
+        /// Retrieves a specific order by its unique ID.
+        /// </summary>
+        /// <param name="orderId">The ID of the order to retrieve.</param>
+        /// <returns>The order details if found.</returns>
+        /// <response code="200">Returns the order details.</response>
+        /// <response code="404">If no order with the given ID exists.</response>
         [HttpGet("{orderId}")]
         public async Task<IActionResult> GetOrderById(int orderId)
         {
@@ -80,6 +102,13 @@ namespace LootVault.Controllers
             return Ok(order);
         }
 
+        // GET /api/admin/orders/by-status/{status}
+        /// <summary>
+        /// Retrieves all orders with a specific status.
+        /// </summary>
+        /// <param name="status">The order status to filter by.</param>
+        /// <returns>A bucket of orders matching the given status.</returns>
+        /// <response code="200">Returns orders filtered by status.</response>
         [HttpGet("by-status/{status}")]
         public async Task<IActionResult> GetByStatus([FromRoute] OrderStatus status)
         {
@@ -107,6 +136,13 @@ namespace LootVault.Controllers
             });
         }
 
+        // GET /api/admin/orders/by-user/{userId}
+        /// <summary>
+        /// Retrieves all orders associated with a specific user.
+        /// </summary>
+        /// <param name="userId">The user ID whose orders to retrieve.</param>
+        /// <returns>A list of orders belonging to the specified user.</returns>
+        /// <response code="200">Returns the user's orders.</response>
         [HttpGet("by-user/{userId}")]
         public async Task<IActionResult> GetByUserId([FromRoute] string userId)
         {
@@ -115,4 +151,5 @@ namespace LootVault.Controllers
         }
     }
 }
+
 

@@ -7,6 +7,9 @@ using System.Threading.Tasks;
 
 namespace LootVault.Controllers
 {
+    /// <summary>
+    /// Provides a chat endpoint that communicates with Hugging Face AI models.
+    /// </summary>
     [ApiController]
     [Route("api/huggingface")]
     public class HuggingFaceChatController : ControllerBase
@@ -47,6 +50,12 @@ namespace LootVault.Controllers
             public HuggingFaceChoice[] Choices { get; set; } = Array.Empty<HuggingFaceChoice>();
         }
 
+        // POST /api/huggingface/chat
+        /// <summary>
+        /// Sends a message to the Hugging Face AI model and returns a generated response.
+        /// </summary>
+        /// <param name="request">The chat request containing the user message.</param>
+        /// <returns>The AI-generated reply.</returns>
         [HttpPost("chat")]
         public async Task<IActionResult> Chat([FromBody] ChatRequest request)
         {

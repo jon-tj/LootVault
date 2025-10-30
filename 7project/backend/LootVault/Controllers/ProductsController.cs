@@ -8,6 +8,9 @@ using LootVault.Hubs;
 
 namespace LootVault.Controllers
 {
+    /// <summary>
+    /// Manages products including listing, creating, updating, deleting, and recommendations.
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class ProductsController : ControllerBase
@@ -24,7 +27,11 @@ namespace LootVault.Controllers
         }
         private static ProductSlim ToSlim(Product p) => new(p.Id, p.Name, p.Description, p.Price, (int)p.Category, p.ImageUrl, p.CampaignPrice);
 
+
         // GET /api/products?category=Electronics
+        /// <summary>
+        /// Retrieves a paginated list of products filtered by optional category and name.
+        /// </summary>
         [HttpGet]
         public IActionResult Get([FromQuery] string? category, [FromQuery] string? name, [FromQuery] int page = 1, [FromQuery] int itemsPerPage = 15)
         {
@@ -35,6 +42,9 @@ namespace LootVault.Controllers
         }
 
         // GET /api/products/categories
+        /// <summary>
+        /// Returns all product categories.
+        /// </summary>
         [HttpGet("categories")]
         public IActionResult GetCategories()
         {
@@ -42,6 +52,9 @@ namespace LootVault.Controllers
         }
 
         // GET /api/products/{id}
+        /// <summary>
+        /// Retrieves a product by its ID.
+        /// </summary>
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
@@ -52,6 +65,9 @@ namespace LootVault.Controllers
 
 
         // GET /api/products/{id}/recommendations
+        /// <summary>
+        /// Retrieves recommended products based on a given product ID.
+        /// </summary>
         [HttpGet("{id}/recommendations")]
         public async Task<IActionResult> GetRecommendationsById(int id)
         {
@@ -60,7 +76,11 @@ namespace LootVault.Controllers
 
             return Ok(_products.GetProducts(product.Category.ToString(), product.Name, SearchMatchRequirement.Any));
         }
+
         // POST /api/products
+        /// <summary>
+        /// Creates a new product. Requires Admin role.
+        /// </summary>
         [HttpPost]
         // [AllowAnonymous] // keep anonymous for testing
         [Authorize(Roles = "Admin")]
@@ -102,6 +122,9 @@ namespace LootVault.Controllers
         }
 
         // PUT /api/products/{id}
+        /// <summary>
+        /// Updates an existing product. Requires Admin role.
+        /// </summary>
         [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id)
@@ -142,6 +165,9 @@ namespace LootVault.Controllers
         }
 
         // DELETE /api/products/{id}
+        /// <summary>
+        /// Deletes a product by ID. Requires Admin role.
+        /// </summary>
         [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)

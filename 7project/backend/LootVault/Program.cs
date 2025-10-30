@@ -433,6 +433,11 @@ _ = Task.Run(async () =>
 //    .WithStaticAssets();
 
 // health check
-app.MapGet("/api/health", () => Results.Ok("Healthy"));
+app.MapGet("/api/health", () => Results.Ok("Healthy"))
+   .WithName("HealthCheck")
+   .WithTags("Monitoring")
+   .WithSummary("Returns the health status of the API.")
+   .WithDescription("Simple health check endpoint to verify that the API is running.")
+   .Produces(200, typeof(string));
 
 app.Run();

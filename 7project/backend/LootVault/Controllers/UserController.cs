@@ -7,6 +7,9 @@ using LootVault.Model;
 
 namespace LootVault.Controllers;
 
+/// <summary>
+/// Response object for fetching a user's cart.
+/// </summary>
 public record GetCartResponse
 {
     public required Order Cart { get; set; }
@@ -42,6 +45,9 @@ public class UserController : ControllerBase
         return result; // e.g., "1A2B-3C4D"
     }
 
+    /// <summary>
+    /// Retrieves all completed orders for the current user.
+    /// </summary>
     [Authorize]
     [HttpGet("orders")]
     public async Task<IActionResult> GetOrders()
@@ -75,6 +81,9 @@ public class UserController : ControllerBase
             }));
     }
 
+    /// <summary>
+    /// Retrieves a single order by obfuscated ID.
+    /// </summary>
     [Authorize]
     [HttpGet("order/{id}")]
     public async Task<IActionResult> GetOrderById([FromRoute] string id)
@@ -109,6 +118,10 @@ public class UserController : ControllerBase
         return Ok(orderDto);
     }
 
+    /// <summary>
+    /// Retrieves the current user's cart.
+    /// If no cart exists, a new one will be created.
+    /// </summary>
     [Authorize]
     [HttpGet("cart")]
     public async Task<IActionResult> GetCart()
@@ -142,6 +155,9 @@ public class UserController : ControllerBase
         return Ok(response);
     }
 
+    /// <summary>
+    /// Adds a product to the user's cart.
+    /// </summary>
     [Authorize]
     [HttpPost("cart/add/{productName}")]
     public async Task<IActionResult> AddToCart([FromRoute] string productName)
@@ -164,6 +180,9 @@ public class UserController : ControllerBase
         return Ok("Product added to cart.");
     }
 
+    /// <summary>
+    /// Updates the quantity of a product in the cart.
+    /// </summary>
     [Authorize]
     [HttpPost("cart/updateAmount")]
     public async Task<IActionResult> UpdateAmount([FromBody] UpdateAmountRequest request)
@@ -187,6 +206,9 @@ public class UserController : ControllerBase
         return Ok(new UpdateAmountResponse() { Quantity = updatedAmount });
     }
 
+    /// <summary>
+    /// Marks the current user's cart as payment pending.
+    /// </summary>
     [Authorize]
     [HttpPost("cart/markPending")]
     public async Task<IActionResult> MarkPending()
@@ -209,6 +231,10 @@ public class UserController : ControllerBase
         return Ok();
     }
 }
+
+/// <summary>
+/// Represents a user-facing order.
+/// </summary>
 public record OrderDto
 {
     public string Id { get; set; } = string.Empty;
@@ -218,15 +244,27 @@ public record OrderDto
     public string UserId { get; set; } = default!;
     public OrderLineDto[] Lines { get; set; } = [];
 }
+
+/// <summary>
+/// Represents a line item in an order.
+/// </summary>
 public record OrderLineDto
 {
     public int Quantity { get; set; } = 0;
     public string ProductName { get; set; } = string.Empty;
 }
+
+/// <summary>
+/// Response returned after updating a cart line's quantity.
+/// </summary>
 public record UpdateAmountResponse
 {
     public required int Quantity { get; set; }
 }
+
+/// <summary>
+/// Request to update a line's quantity in the cart.
+/// </summary>
 public record UpdateAmountRequest
 {
     public int OrderLineId { get; set; }

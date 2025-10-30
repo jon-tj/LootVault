@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace LootVault.Controllers
 {
+    /// <summary>
+    /// Handles sending test and demo emails such as order confirmations and welcome emails.
+    /// </summary>
     [ApiController]
     [Route("api/email")]
     public class EmailTestController : ControllerBase
@@ -15,6 +18,15 @@ namespace LootVault.Controllers
             _emailService = emailService;
         }
 
+        // POST /api/email/order-confirmation
+        /// <summary>
+        /// Sends a sample order confirmation email to a test recipient.
+        /// </summary>
+        /// <remarks>
+        /// This endpoint is intended for testing the email service.  
+        /// It generates a mock order with demo items and sends a confirmation email.
+        /// </remarks>
+        /// <returns>A confirmation message when the email is sent successfully.</returns>
         [HttpPost("order-confirmation")]
         public async Task<IActionResult> SendOrderEmail()
         {
@@ -39,6 +51,14 @@ namespace LootVault.Controllers
             return Ok("Order confirmation email sent!");
         }
 
+        // POST /api/email/welcome
+        /// <summary>
+        /// Sends a sample welcome email to a test recipient.
+        /// </summary>
+        /// <remarks>
+        /// Demonstrates the welcome email template and verification link generation.
+        /// </remarks>
+        /// <returns>A confirmation message when the email is sent successfully.</returns>
         [HttpPost("welcome")]
         public async Task<IActionResult> SendWelcomeEmail()
         {

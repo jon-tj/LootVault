@@ -5,6 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 using Stripe.Checkout;
 using System.Security.Claims;
 
+
+namespace LootVault.Controllers;
+
 [Route("api/[controller]")]
 [ApiController]
 public class StripeController : ControllerBase
@@ -18,6 +21,11 @@ public class StripeController : ControllerBase
         _orderService = orderService;
     }
 
+    /// <summary>
+    /// Creates a Stripe checkout session for the current user's cart.
+    /// Updates the order with shipping information and returns the Stripe session URL.
+    /// Requires authorization.
+    /// </summary>
     [Authorize]
     [HttpPost("create-checkout-session")]
     public async Task<IActionResult> CreateCheckoutSessionAsync([FromBody] CheckoutRequest request)
@@ -86,6 +94,10 @@ public class StripeController : ControllerBase
     }
 }
 
+/// <summary>
+/// Request body for creating a Stripe checkout session.
+/// Includes items and shipping details.
+/// </summary>
 // Models
 public class CheckoutRequest
 {
@@ -102,6 +114,9 @@ public class CheckoutRequest
     public required string ShippingCountry { get; set; }
 }
 
+/// <summary>
+/// Represents a single item in a Stripe checkout session.
+/// </summary>
 public class CheckoutItem
 {
     public string ProductName { get; set; } = string.Empty;

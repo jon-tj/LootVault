@@ -18,6 +18,10 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace LootVault.Controllers
 {
+    /// <summary>
+    /// Handles user authentication and registration,
+    /// including JWT token generation for login sessions.
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class AuthController : ControllerBase
@@ -28,6 +32,15 @@ namespace LootVault.Controllers
         {
             _userService = userService;
         }
+
+        // POST /api/auth/register
+        /// <summary>
+        /// Registers a new user with email and password.
+        /// </summary>
+        /// <param name="request">The registration request containing email and password.</param>
+        /// <returns>A confirmation message on success or an error if registration fails.</returns>
+        /// <response code="200">User registered successfully.</response>
+        /// <response code="400">Invalid registration request.</response>
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request)
         {
@@ -37,6 +50,14 @@ namespace LootVault.Controllers
             return BadRequest(new { error = res.Error });
         }
 
+        // POST /api/auth/login
+        /// <summary>
+        /// Logs a user in and generates a JWT token for authentication.
+        /// </summary>
+        /// <param name="request">The login request containing email and password.</param>
+        /// <returns>A JWT token and email if login succeeds.</returns>
+        /// <response code="200">Login successful, token returned.</response>
+        /// <response code="401">Invalid credentials.</response>
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
@@ -51,6 +72,11 @@ namespace LootVault.Controllers
             return Unauthorized(new { error = res.Error });
         }
 
+        /// <summary>
+        /// Generates a JWT token for the given user.
+        /// </summary>
+        /// <param name="user">The user for whom to generate a token.</param>
+        /// <returns>A signed JWT token string.</returns>
         private string GenerateJwtToken(User user)
         {
             var jwtKey = HttpContext.RequestServices.GetService<IConfiguration>()?["Jwt:Key"];
@@ -89,18 +115,22 @@ namespace LootVault.Controllers
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
+        /// <summary>
+        /// Represents a registration request payload.
+        /// </summary>
         public class RegisterRequest
         {
             public string Email { get; set; } = string.Empty;
             public string Password { get; set; } = string.Empty;
-
         }
 
+        /// <summary>
+        /// Represents a login request payload.
+        /// </summary>
         public class LoginRequest
         {
             public string Email { get; set; } = string.Empty;
             public string Password { get; set; } = string.Empty;
-
         }
 
     }
