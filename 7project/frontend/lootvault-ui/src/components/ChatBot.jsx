@@ -10,7 +10,9 @@ export default function ChatBot() {
   const handleSend = async () => {
     if (!message.trim()) return;
     const userMessage = { sender: "user", text: message };
-    setChat((prev) => [...prev, userMessage]);
+
+    const botMessage = { sender: "bot", text: "..." };
+    setChat((prev) => [...prev, userMessage, botMessage]);
     setMessage("");
     setLoading(true);
 
@@ -21,11 +23,10 @@ export default function ChatBot() {
         body: JSON.stringify({ message }),
       });
       const data = await res.json();
-      const botMessage = { sender: "bot", text: data.reply || "..." };
-      setChat((prev) => [...prev, botMessage]);
+      botMessage.text = data.reply;
     } catch (err) {
       console.error(err);
-      setChat((prev) => [...prev, { sender: "bot", text: "Error calling API" }]);
+      botMessage.text = "An error has occurred! Please try again later.";
     } finally {
       setLoading(false);
     }
@@ -41,9 +42,20 @@ export default function ChatBot() {
       bottom: 20,
       right: 20,
       zIndex: 999,
-      fontFamily: "sans-serif",
+      fontFamily: "Arial, sans-serif"
     },
-    toggleButton: {
+    content: {
+      display: "flex",
+      flexDirection: "column",
+      height: "100%",
+      backgroundColor: "#fff",
+      border: "1px solid #ccc",
+      boxShadow: "0 4px 8px rgba(0,0,0,0.2)",
+      overflow: "hidden",
+      transition: "opacity 0.3s, height 0.3s",
+      borderRadius: 8,
+    },
+    bToggleChat: {
       width: 60,
       height: 60,
       borderRadius: "50%",
@@ -52,17 +64,16 @@ export default function ChatBot() {
       border: "none",
       cursor: "pointer",
       fontSize: 24,
+      position: "absolute",
+      right: "50%",
+      transform: "translate(50%,-50%)",
+      border: "1px solid #abc",
+      zIndex: 9999
     },
     window: {
       width: 300,
-      height: 400, // default height same as maxHeight before
-      display: "flex",
-      flexDirection: "column",
-      backgroundColor: "#fff",
-      border: "1px solid #ccc",
-      borderRadius: 8,
-      boxShadow: "0 4px 8px rgba(0,0,0,0.2)",
-      overflow: "hidden",
+      maxHeight: "400px",
+      minHeight: "2rem",
     },
     header: {
       backgroundColor: "#007bff",
@@ -73,20 +84,13 @@ export default function ChatBot() {
       alignItems: "center",
       fontWeight: "bold",
     },
-    closeBtn: {
-      background: "transparent",
-      border: "none",
-      color: "white",
-      cursor: "pointer",
-      fontSize: 16,
-    },
-    messages: {
+    messagescontainer: {
       flex: 1,
       padding: "0.5rem",
-      overflowY: "auto",
       backgroundColor: "#f1f1f1",
       display: "flex",
       flexDirection: "column",
+      overflowY: "scroll"
     },
     message: {
       marginBottom: "0.5rem",
@@ -101,12 +105,15 @@ export default function ChatBot() {
       color: "white",
       alignSelf: "flex-end",
       textAlign: "right",
+      borderBottomRightRadius: 0
     },
     botMessage: {
       backgroundColor: "#e0e0e0",
       color: "black",
       alignSelf: "flex-start",
       textAlign: "left",
+      borderBottomLeftRadius: 0,
+      outline: "1px solid #bbb"
     },
     inputContainer: {
       display: "flex",
@@ -120,6 +127,7 @@ export default function ChatBot() {
       padding: "0.5rem",
       borderRadius: 4,
       border: "1px solid #ccc",
+      fontFamily: "inherit"
     },
     sendButton: {
       padding: "0 1rem",
@@ -128,27 +136,25 @@ export default function ChatBot() {
       backgroundColor: "#007bff",
       color: "white",
       cursor: "pointer",
+      fontFamily: "inherit"
     },
   };
 
   return (
     <div style={styles.container}>
-      {!open && (
-        <button style={styles.toggleButton} onClick={() => setOpen(true)}>
+      <div style={styles.window}>
+        <button style={styles.bToggleChat} onClick={() => setOpen(!open)}>
           🤖
         </button>
-      )}
-
-      {open && (
-        <div style={styles.window}>
-          <div style={styles.header}>
-            <span>ChatBot</span>
-            <button style={styles.closeBtn} onClick={() => setOpen(false)}>
-              ✖
-            </button>
-          </div>
-
-          <div style={styles.messages}>
+        <div style={{ ...styles.content, height: open ? "400px" : "0px", opacity: open ? 1 : 0 }}>
+          <div style={styles.header}> ChatBot </div>
+          <div style={styles.messagescontainer}>
+            <div style={{ opacity: 0.7, textAlign: "center", marginLeft: "1rem", marginRight: "1rem" }}>
+              <h3>Welcome!</h3>
+              <p style={{ fontStyle: "italic" }}>
+                Type a question to our chatbot, or click the icon again to minimize this window.
+              </p>
+            </div>
             {chat.map((m, i) => (
               <div
                 key={i}
@@ -164,19 +170,21 @@ export default function ChatBot() {
           </div>
 
           <div style={styles.inputContainer}>
-            <textarea
+            <input
+              type="text"
               style={styles.textarea}
-              rows={2}
+              name="messageField"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Type a message..."
+              onKeyDown={(e) => { if (e.key === 'Enter') { handleSend(); e.preventDefault() } }}
             />
             <button style={styles.sendButton} onClick={handleSend} disabled={loading}>
               {loading ? "..." : "Send"}
             </button>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
