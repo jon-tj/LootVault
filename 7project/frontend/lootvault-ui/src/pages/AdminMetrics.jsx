@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useContext } from "react";
 import { AuthContext } from "../js/AuthContext";
 import { PieChart, Pie, Cell, Tooltip, Legend, BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
+import { CHART_COLORS, normalizeBuckets, formatCurrency, formatDateTime, useSort } from "../admin/shared";
 
 const AdminMetrics = () => {
 	const { token } = useContext(AuthContext);
@@ -13,25 +14,8 @@ const AdminMetrics = () => {
 	const [search, setSearch] = useState("");
 	const [selectedUserId, setSelectedUserId] = useState("");
 	const [selectedProduct, setSelectedProduct] = useState("");
-	const [sort, setSort] = useState({ key: "date", dir: "desc" }); // id | user | status | total | date
+	const { sort, toggleSort, arrow } = useSort({ key: "date", dir: "desc" }); // id | user | status | total | date
 	const [searchFocused, setSearchFocused] = useState(false);
-
-	const COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#84cc16", "#fb7185"];
-
-	const STATUS_NAMES = {
-		0: "CartLike",
-		1: "PaymentReceived",
-		2: "PaymentPending",
-		3: "Shipped",
-		4: "Complete",
-		5: "Broken",
-	};
-
-	const statusLabel = (s) => {
-		if (s === null || s === undefined) return "Unknown";
-		if (typeof s === "string") return s;
-		return STATUS_NAMES[s] ?? `Status ${s}`;
-	};
 
 	async function fetchOverview() {
 		setLoading(true);
@@ -46,16 +30,7 @@ const AdminMetrics = () => {
 				throw new Error(`${res.status}: ${text}`);
 			}
 			const data = await res.json();
-			const normalized = (data || []).map((b) => ({
-				...b,
-				__label: statusLabel(b.status),
-				count: typeof b.count === "string" ? parseInt(b.count, 10) : b.count,
-				totalAmount: typeof b.totalAmount === "string" ? parseFloat(b.totalAmount) : b.totalAmount,
-				orders: (b.orders || []).map((o) => ({
-					...o,
-					totalAmount: typeof o.totalAmount === "string" ? parseFloat(o.totalAmount) : o.totalAmount,
-				})),
-			}));
+			const normalized = normalizeBuckets(data);
 
 			setBuckets(normalized);
 			setSelectedStatuses(new Set(normalized.map((b) => b.__label)));
@@ -151,14 +126,9 @@ const AdminMetrics = () => {
 		return { totalOrders, grossMerchandiseValue, averageOrderValue };
 	}, [flatFilteredOrders]);
 
-	const toggleSort = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
-
-	const arrow = (k) => (sort.key === k ? (sort.dir === "asc" ? "↑" : "↓") : "↕");
-
 	const pieData = groupedMetrics;
 	const barData = groupedMetrics;
 
-	// Filtering helpers
 	const setAll = (checked) => setSelectedStatuses(checked ? new Set(allStatusLabels) : new Set());
 
 	const toggleStatusChip = (label) => {
@@ -166,7 +136,6 @@ const AdminMetrics = () => {
 			const next = new Set(prev);
 			if (next.has(label)) next.delete(label);
 			else next.add(label);
-			// If we toggle the last one off, revert to all (nice UX)
 			if (next.size === 0) return new Set(allStatusLabels);
 			return next;
 		});
@@ -202,7 +171,6 @@ const AdminMetrics = () => {
 
 			{!loading && !error && (
 				<>
-					{/* KPI strip */}
 					<div style={styles.kpiRow}>
 						<div style={styles.kpiCard}>
 							<div style={styles.kpiLabel}>Total Orders</div>
@@ -218,7 +186,6 @@ const AdminMetrics = () => {
 						</div>
 					</div>
 
-					{/* Filters */}
 					<div style={styles.filtersStack}>
 						<div style={styles.filterRow}>
 							<div style={{ ...styles.searchWrap, ...(searchFocused ? styles.searchWrapFocus : null) }}>
@@ -286,7 +253,6 @@ const AdminMetrics = () => {
 						</div>
 					</div>
 
-					{/* Charts */}
 					<div style={styles.chartGrid}>
 						<div style={styles.card}>
 							<h3 style={styles.cardTitle}>Orders by Status</h3>
@@ -294,7 +260,7 @@ const AdminMetrics = () => {
 								<PieChart>
 									<Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
 										{pieData.map((entry, index) => (
-											<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+											<Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
 										))}
 									</Pie>
 									<Tooltip />
@@ -314,7 +280,7 @@ const AdminMetrics = () => {
 									<Legend />
 									<Bar dataKey="totalAmount" name="Total Amount">
 										{barData.map((entry, index) => (
-											<Cell key={`bar-${index}`} fill={COLORS[index % COLORS.length]} />
+											<Cell key={`bar-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
 										))}
 									</Bar>
 								</BarChart>
@@ -322,7 +288,6 @@ const AdminMetrics = () => {
 						</div>
 					</div>
 
-					{/* Table */}
 					<div style={styles.card}>
 						<div style={styles.tableHeader}>
 							<h3 style={styles.cardTitle}>Orders</h3>
@@ -378,7 +343,7 @@ const AdminMetrics = () => {
 													)}
 												</td>
 												<td style={styles.td}>
-													<button onClick={() => focusStatus(o.__status)} style={{ ...styles.statusBadgeBtn, ...statusToStyle(o.__status) }} title={`Filter by status: ${o.__status}`}>
+													<button onClick={() => focusStatus(o.__status)} style={styles.statusBadgeBtn} title={`Filter by status: ${o.__status}`}>
 														{o.__status}
 													</button>
 												</td>
@@ -420,45 +385,6 @@ const AdminMetrics = () => {
 	);
 };
 
-function formatCurrency(v) {
-	if (v === null || v === undefined || isNaN(v)) return "-";
-	try {
-		return new Intl.NumberFormat(undefined, {
-			style: "currency",
-			currency: "USD",
-			maximumFractionDigits: 2,
-		}).format(v);
-	} catch {
-		return v.toFixed ? v.toFixed(2) : String(v);
-	}
-}
-
-function formatDateTime(dt) {
-	if (!dt) return "-";
-	const d = typeof dt === "string" ? new Date(dt) : dt;
-	if (Number.isNaN(d.getTime())) return String(dt);
-	return d.toLocaleString();
-}
-
-function statusToStyle(label) {
-	const base = {
-		display: "inline-block",
-		padding: "2px 8px",
-		borderRadius: 9999,
-		fontSize: 12,
-		border: "1px solid rgba(0,0,0,0.06)",
-	};
-	const map = {
-		CartLike: { background: "#eff6ff" },
-		PaymentReceived: { background: "#ecfdf5" },
-		PaymentPending: { background: "#fff7ed" },
-		Shipped: { background: "#f0f9ff" },
-		Complete: { background: "#f0fdf4" },
-		Broken: { background: "#fef2f2" },
-	};
-	return { ...base, ...(map[label] || {}) };
-}
-
 const styles = {
 	container: {
 		maxWidth: 1200,
@@ -481,7 +407,6 @@ const styles = {
 		cursor: "pointer",
 	},
 
-	// KPI strip
 	kpiRow: {
 		display: "grid",
 		gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
@@ -575,7 +500,13 @@ const styles = {
 		font: "inherit",
 	},
 	thBtn: { background: "transparent", border: "none", padding: 0, cursor: "pointer", font: "inherit" },
-	statusBadgeBtn: { border: "none", background: "transparent", padding: 0, cursor: "pointer", font: "inherit" },
+	statusBadgeBtn: {
+		border: "none",
+		background: "transparent",
+		padding: 0,
+		cursor: "pointer",
+		font: "inherit",
+	},
 	tableHint: { fontSize: 12, color: "#6b7280", marginTop: 8 },
 	searchWrap: {
 		display: "flex",

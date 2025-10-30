@@ -1,22 +1,13 @@
-import React, { useEffect, useMemo, useState, useContext, useRef } from "react";
+import { useEffect, useMemo, useState, useContext } from "react";
 import { AuthContext } from "../js/AuthContext";
 import { imageSrc } from "../services/images";
 import AdminCardComponent from "../components/AdminCardComponent";
 import { createHubConnection } from "../services/realtime";
-
-const CATEGORY_NAMES = ["Unknown", "Games", "Accessories", "Consoles", "Merch", "Buffs"];
-const toCategoryId = (catg) => {
-	if (catg == null) return "";
-	if (typeof catg === "number") return String(catg);
-
-	const s = String(catg).trim();
-	if (!isNaN(Number(s))) return s;
-	const idx = CATEGORY_NAMES.findIndex((n) => n.toLowerCase() === s.toLowerCase());
-	return idx >= 0 ? String(idx) : "";
-};
+import { CATEGORY_NAMES, toCategoryId, useAuthHeaders, useIntersectionLazy } from "../admin/shared";
 
 const AdminProducts = () => {
 	const { token } = useContext(AuthContext);
+	const headers = useAuthHeaders();
 
 	const [products, setProducts] = useState([]);
 	const [loading, setLoading] = useState(true);
@@ -29,8 +20,10 @@ const AdminProducts = () => {
 	const [pageSize, setPageSize] = useState(9);
 	const [page, setPage] = useState(1);
 	const [useLazy, setUseLazy] = useState(true);
-	const sentinelRef = useRef(null);
-	const observerRef = useRef(null);
+	const { sentinelRef } = useIntersectionLazy({
+		enabled: useLazy,
+		onHit: () => setPage((p) => p + 1),
+	});
 
 	const [newProduct, setNewProduct] = useState({
 		name: "",
@@ -50,31 +43,11 @@ const AdminProducts = () => {
 		setPage(1);
 	}, [search, categoryFilter, pageSize, useLazy]);
 
-	useEffect(() => {
-		if (!useLazy) return;
-		const el = sentinelRef.current;
-		if (!el) return;
-		observerRef.current?.disconnect?.();
-		observerRef.current = new IntersectionObserver((entries) => {
-			if (entries[0]?.isIntersecting) {
-				setPage((p) => p + 1);
-			}
-		});
-		observerRef.current.observe(el);
-		return () => observerRef.current?.disconnect?.();
-	}, [useLazy]);
-
-	function authHeaders() {
-		const h = {};
-		if (token) h["Authorization"] = `Bearer ${token}`;
-		return h;
-	}
-
 	async function loadProducts() {
 		setLoading(true);
 		setPageError(null);
 		try {
-			const res = await fetch("/api/products", { headers: authHeaders(), credentials: "include" });
+			const res = await fetch("/api/products", { headers, credentials: "include" });
 			if (!res.ok) throw new Error(`Failed to fetch products: ${res.status}`);
 			const data = await res.json();
 
@@ -157,7 +130,6 @@ const AdminProducts = () => {
 		};
 	}, [token, setProducts]);
 
-	// Pagination logic
 	const totalPages = Math.max(1, Math.ceil(visibleProducts.length / pageSize));
 	const clampedPage = Math.min(page, totalPages);
 	const sliceEnd = useLazy ? clampedPage * pageSize : clampedPage * pageSize;
@@ -177,7 +149,7 @@ const AdminProducts = () => {
 			const res = await fetch(`/api/products/${p.id}`, {
 				method: "PUT",
 				body: formData,
-				headers: { ...authHeaders() },
+				headers: { ...headers },
 				credentials: "include",
 			});
 			if (!res.ok) throw new Error("Update failed");
@@ -193,7 +165,7 @@ const AdminProducts = () => {
 		try {
 			const res = await fetch(`/api/products/${id}`, {
 				method: "DELETE",
-				headers: { ...authHeaders() },
+				headers: { ...headers },
 				credentials: "include",
 			});
 			if (!res.ok) throw new Error("Delete failed");
@@ -216,7 +188,7 @@ const AdminProducts = () => {
 			const res = await fetch("/api/products", {
 				method: "POST",
 				body: formData,
-				headers: { ...authHeaders() },
+				headers: { ...headers },
 				credentials: "include",
 			});
 			if (!res.ok) {

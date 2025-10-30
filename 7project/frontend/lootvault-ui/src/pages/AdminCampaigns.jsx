@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState, useContext, useCallback } from "react";
+import { useEffect, useMemo, useState, useContext, useCallback } from "react";
 import { AuthContext } from "../js/AuthContext";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
+import { CHART_COLORS, useAuthHeaders, useSort, formatDate, formatCurrency, slugify, openProductInNewTab } from "../admin/shared";
 
 const AdminCampaigns = () => {
 	const { token } = useContext(AuthContext);
@@ -13,7 +14,7 @@ const AdminCampaigns = () => {
 	const [search, setSearch] = useState("");
 	const [categoryFilter, setCategoryFilter] = useState("");
 	const [showExpired, setShowExpired] = useState("all"); // all | only | active
-	const [sort, setSort] = useState({ key: "validUntil", dir: "asc" });
+	const { sort, toggleSort, arrow } = useSort({ key: "validUntil", dir: "asc" });
 
 	const [products, setProducts] = useState([]);
 	const [productId, setProductId] = useState("");
@@ -23,7 +24,7 @@ const AdminCampaigns = () => {
 	const [validUntil, setValidUntil] = useState(() => new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10));
 	const [creating, setCreating] = useState(false);
 
-	const COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
+	const headers = useAuthHeaders();
 
 	useEffect(() => {
 		loadAll();
@@ -34,7 +35,7 @@ const AdminCampaigns = () => {
 		setLoading(true);
 		setPageError(null);
 		try {
-			const [cRes, pRes] = await Promise.all([fetch(`/api/admin/campaigns`, { headers: authHeaders(), credentials: "include" }), fetch(`/api/products`, { headers: authHeaders(), credentials: "include" })]);
+			const [cRes, pRes] = await Promise.all([fetch(`/api/admin/campaigns`, { headers, credentials: "include" }), fetch(`/api/products`, { headers, credentials: "include" })]);
 
 			if (!cRes.ok) throw new Error(`Failed to fetch campaigns: ${cRes.status}`);
 			if (!pRes.ok) console.warn(`Failed to fetch products: ${pRes.status}`);
@@ -57,13 +58,6 @@ const AdminCampaigns = () => {
 		}
 	}
 
-	function authHeaders() {
-		const h = { "Content-Type": "application/json" };
-		if (token) h["Authorization"] = `Bearer ${token}`;
-		return h;
-	}
-
-	// quick access maps
 	const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
 	const normalizeMethod = useCallback((m) => {
@@ -83,7 +77,6 @@ const AdminCampaigns = () => {
 		return b;
 	}, [normalizeMethod]);
 
-	// filters
 	const categories = useMemo(() => {
 		const set = new Set();
 		for (const c of campaigns) if (c.category) set.add(c.category);
@@ -119,9 +112,9 @@ const AdminCampaigns = () => {
 					return (c.productName || "").toLowerCase();
 				case "original":
 					return Number(base || 0);
-				case "discounted": // <-- new explicit key for discounted price
+				case "discounted":
 					return Number(discounted || 0);
-				case "discount": // <-- discount amount
+				case "discount":
 					return Number(discountAmt || 0);
 				case "validFrom":
 					return new Date(c.validFrom || 0).getTime() || 0;
@@ -184,7 +177,7 @@ const AdminCampaigns = () => {
 		try {
 			const res = await fetch(`/api/admin/campaigns`, {
 				method: "POST",
-				headers: authHeaders(),
+				headers: { ...headers, "Content-Type": "application/json" },
 				credentials: "include",
 				body: JSON.stringify(body),
 			});
@@ -199,7 +192,6 @@ const AdminCampaigns = () => {
 			const created = await res.json();
 			setCampaigns((p) => [created, ...p]);
 
-			// reset
 			setProductId("");
 			setMethod("Amount");
 			setValue("");
@@ -218,7 +210,7 @@ const AdminCampaigns = () => {
 		try {
 			const res = await fetch(`/api/admin/campaigns/${id}`, {
 				method: "DELETE",
-				headers: authHeaders(),
+				headers,
 				credentials: "include",
 			});
 			if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
@@ -229,28 +221,8 @@ const AdminCampaigns = () => {
 		}
 	}
 
-	function toggleSort(key) {
-		setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
-	}
-
-	function arrow(k) {
-		if (sort.key === k) return sort.dir === "asc" ? "↑" : "↓";
-		return "↕";
-	}
-
-	function formatDate(iso) {
-		if (!iso) return "-";
-		const d = new Date(iso);
-		if (isNaN(d.getTime())) return String(iso);
-		const y = d.getFullYear();
-		if (y <= 1900) return "-";
-		return d.toLocaleDateString();
-	}
-
-	const currency = useMemo(() => new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }), []);
-
 	function formatMoney(n) {
-		return currency.format(Number(n || 0));
+		return formatCurrency(Number(n || 0));
 	}
 
 	function formatDiscountDisplay({ method, value }, base, discounted) {
@@ -261,21 +233,10 @@ const AdminCampaigns = () => {
 		return "-";
 	}
 
-	function slugify(text) {
-		if (!text) return "";
-		return String(text)
-			.toLowerCase()
-			.trim()
-			.replace(/['"`]/g, "")
-			.replace(/[^a-z0-9]+/g, "-")
-			.replace(/^-+|-+$/g, "");
-	}
-
 	function openProduct(c) {
 		const id = c.productId ?? c.id ?? productId;
-		const slug = c.productSlug ?? (c.productName ? slugify(c.productName) : null);
-		const path = slug ? `/product/${slug}` : `/products/${id}`;
-		window.open(path, "_blank", "noopener,noreferrer");
+		const s = c.productSlug ?? (c.productName ? slugify(c.productName) : null);
+		openProductInNewTab({ id, name: c.productName, slug: s });
 	}
 
 	return (
@@ -320,7 +281,7 @@ const AdminCampaigns = () => {
 									<PieChart>
 										<Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} label>
 											{pieData.map((entry, idx) => (
-												<Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+												<Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
 											))}
 										</Pie>
 										<Tooltip />
@@ -339,7 +300,7 @@ const AdminCampaigns = () => {
 										<Tooltip />
 										<Bar dataKey="value">
 											{barData.map((entry, idx) => (
-												<Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+												<Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
 											))}
 										</Bar>
 									</BarChart>
@@ -395,9 +356,9 @@ const AdminCampaigns = () => {
 													<td style={styles.td}>{c.productName}</td>
 													<td style={styles.td}>{c.category}</td>
 													<td style={styles.td}>{normalizeMethod(c.method)}</td>
-													<td style={{ ...styles.tdRight }}>{formatMoney(base)}</td>
+													<td style={{ ...styles.tdRight }}>{formatCurrency(base)}</td>
 													<td style={{ ...styles.tdRight }}>{formatDiscountDisplay(c, base, discounted)}</td>
-													<td style={{ ...styles.tdRight }}>{formatMoney(discounted)}</td>
+													<td style={{ ...styles.tdRight }}>{formatCurrency(discounted)}</td>
 													<td style={styles.td}>{formatDate(c.validFrom)}</td>
 													<td style={styles.td}>{formatDate(c.validUntil)}</td>
 													<td style={styles.td}>{c.isExpired ? <span style={styles.expiredBadge}>Expired</span> : <span style={styles.activeBadge}>Active</span>}</td>
