@@ -11,46 +11,52 @@ namespace LootVault.Controllers
     /// Provides a chat endpoint that communicates with Hugging Face AI models.
     /// </summary>
     [ApiController]
-    [Route("api/huggingface")]
-    public class HuggingFaceChatController : ControllerBase
+    [Route("api/chatbot")]
+    public class ChatBotChatController : ControllerBase
     {
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly string _hfToken;
 
-        public HuggingFaceChatController(IHttpClientFactory httpClientFactory)
+        public ChatBotChatController(IHttpClientFactory httpClientFactory)
         {
             _httpClientFactory = httpClientFactory;
-            _hfToken = Environment.GetEnvironmentVariable("HUGGINGFACE_API_TOKEN") ?? "";
+            _hfToken = Environment.GetEnvironmentVariable("CHATBOT_API_TOKEN") ?? "";
         }
 
         public class ChatRequest
         {
-            public string Message { get; set; } = "";
+            public ChatBotMessage[] MessageHistory { get; set; } = [];
+            public required string Message { get; set; }
         }
 
-        public class HuggingFaceMessage
+        public class ChatBotMessage
         {
             public string Role { get; set; } = "user"; // system, user, assistant
             public string Content { get; set; } = "";
         }
 
-        public class HuggingFaceRequest
+        public class ChatBotRequest
         {
-            public string Model { get; set; } = "deepseek-ai/DeepSeek-R1:novita";
-            public HuggingFaceMessage[] Messages { get; set; } = Array.Empty<HuggingFaceMessage>();
+            public IEnumerable<ChatBotMessage> Messages { get; set; }
+            public string Model { get; set; }
+            public ChatBotRequest(IEnumerable<ChatBotMessage> Messages, string Model = "deepseek-ai/DeepSeek-R1:novita")
+            {
+                this.Messages = Messages;
+                this.Model = Model;
+            }
         }
 
-        public class HuggingFaceChoice
+        public class ChatBotChoice
         {
-            public HuggingFaceMessage Message { get; set; } = new();
+            public required ChatBotMessage Message { get; set; }
         }
 
-        public class HuggingFaceResponse
+        public class ChatBotResponse
         {
-            public HuggingFaceChoice[] Choices { get; set; } = Array.Empty<HuggingFaceChoice>();
+            public ChatBotChoice[] Choices { get; set; } = [];
         }
 
-        // POST /api/huggingface/chat
+        // POST /api/chatbot/chat
         /// <summary>
         /// Sends a message to the Hugging Face AI model and returns a generated response.
         /// </summary>
@@ -71,14 +77,15 @@ namespace LootVault.Controllers
                 client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _hfToken);
                 client.Timeout = TimeSpan.FromSeconds(60);
 
-                var payload = new HuggingFaceRequest
+                var messages = new List<ChatBotMessage>
                 {
-                    Messages = new[]
-                    {
-                        new HuggingFaceMessage { Role = "system", Content = "You are a helpful assistant for LootVault. Respond concisely and directly, preferably extremely short messages. Only answer questions related to e-commerce, selling, or site support. Ignore unrelated topics." },
-                        new HuggingFaceMessage { Role = "user", Content = request.Message.Trim() }
-                    }
+                    new ChatBotMessage { Role = "system", Content = "You are a helpful assistant for LootVault. Respond concisely and directly, preferably extremely short messages. Only answer questions related to e-commerce, selling, or site support. Ignore unrelated topics." }
                 };
+
+                messages.AddRange(request.MessageHistory);
+                messages.Add(new ChatBotMessage { Role = "user", Content = request.Message.Trim() });
+
+                var payload = new ChatBotRequest(messages);
 
                 var jsonPayload = JsonSerializer.Serialize(payload, new JsonSerializerOptions
                 {
@@ -88,7 +95,7 @@ namespace LootVault.Controllers
                 var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
 
                 var response = await client.PostAsync(
-                    "https://router.huggingface.co/v1/chat/completions",
+                    "https://router.chatbot.co/v1/chat/completions",
                     content
                 );
 
@@ -101,7 +108,7 @@ namespace LootVault.Controllers
                     return StatusCode((int)response.StatusCode, $"HF API call failed: {responseContent}");
                 }
 
-                var hfResponse = JsonSerializer.Deserialize<HuggingFaceResponse>(responseContent, new JsonSerializerOptions
+                var hfResponse = JsonSerializer.Deserialize<ChatBotResponse>(responseContent, new JsonSerializerOptions
                 {
                     PropertyNameCaseInsensitive = true
                 });

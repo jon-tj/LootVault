@@ -65,9 +65,9 @@ export default function ChatBot() {
       cursor: "pointer",
       fontSize: 24,
       position: "absolute",
-      right: "50%",
-      transform: "translate(50%,-50%)",
-      border: "1px solid #abc",
+      right: "1rem",
+      transform: "translate(0,-50%)",
+      border: "3px solid #eee",
       zIndex: 9999
     },
     window: {
