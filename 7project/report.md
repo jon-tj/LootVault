@@ -7,11 +7,11 @@
 
 ## Project Overview
 
-**Project Name**: [Your project name]
+**Project Name**: LootVault
 
 **Group Members**:
 
-- Student number, Name, GitHub username
+- 257052, Jon Henrik Tjemsland, jon-tj
 - Student number, Name, GitHub username
 - Student number, Name, GitHub username
 

@@ -15,56 +15,51 @@ Loot Vault is a REST-ful e-commerce website for buying plushies, cheat codes and
 - Problem statement: Collect game-related products into a single page and provide a fun way for customers to discover products, while also providing a whole-stack "shopping" experience online.
 - Target users / personas: People who: enjoy games, like collecting, want to support their favorite brands. See user-stories.md for specifics.
 - Primary objectives:
-
-- Functional objectives:
-- Product catalog with utility functions
-- Checkout process with payment integration
-- Admin management with metrics
-- Email purchase receipt
-- Non-functional objectives:
-- Traversable website
-- Universal design for high accessibility
-- Real-time inventory status syncing with customer frontend
+  - Functional objectives:
+  - Product catalog with utility functions
+  - Checkout process with payment integration
+  - Admin management with metrics
+  - Email purchase receipt
+  - Non-functional objectives:
+  - Traversable website
+  - Universal design for high accessibility
 
 - Non-goals:
-
-- Recommendation engine
-- Product reviews
-- Content streaming
+  - Recommendation engine
+  - Product reviews
+  - Content streaming
 
 - Key features:
-- Add product to cart
-- Checkout
-- Admin CRUD ops for products
-- Role-based access using Microsoft Identity
-- Admin dashboard with sales and interaction metrics
-- Logging
+  - Add product to cart
+  - Checkout
+  - Admin CRUD ops for products
+  - Role-based access using Microsoft Identity
+  - Admin dashboard with sales and interaction metrics
+  - Logging
 
 ## 2. Architecture
 
 ### High-level architecture:
 
 Frontend:
-
 - React
 - SignalR for streaming
 
 Backend:
+- Context:
+  - LootContext
 
-Context:
-- LootContext
+- Models:
+  - Product
+  - Cart 
+  - User
 
-Models:
-- Product
-- Cart 
-- User
-
-Services:
-- ProductService
-- CartService
-- User service uses MS Identity
-- PaymentService
-- LoggingService
+- Services:
+  - ProductService
+  - CartService
+  - User service uses MS Identity
+  - PaymentService
+  - LoggingService
 
 ################### main components, interactions, and data flows
 
