@@ -3,7 +3,7 @@ using LootVault.Data;
 
 namespace LootVault.Services;
 
-public class ProductService
+public class ProductService : IProductService
 {
     private readonly LootContext _context;
     private readonly ILogger<ProductService> _logger;

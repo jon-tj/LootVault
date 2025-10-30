@@ -3,8 +3,8 @@ COMMANDS (taken from dat240):
     RUN PROJECT:
         # Terminal 1
         cd backend/LootVault
-        # maybe build first
-        dotnet run
+        dotnet build # maybe build first
+        dotnet watch run # watch to see _logger messages
 
         # Terminal 2
         cd frontend/lootvault-ui
@@ -54,6 +54,10 @@ COMMANDS (taken from dat240):
             dotnet ef migrations add InitialIdentity --context ApplicationDbContext -o Migrations/Identity
             dotnet ef database update --context ApplicationDbContext
 
+        TESTING:
+            dotnet add package xunit
+            dotnet add package Moq
+            dotnet add package FluentAssertions
 
         RUN AND MANAGE THE PROJECT:
             dotnet build
@@ -84,36 +88,11 @@ COMMANDS (taken from dat240):
         Swagger:
             npm install swagger-ui-react
 
+        SignalR:
+            npm install @microsoft/signalr
 
 
-    API KEY:
-        AQ.Ab8RN6LuAWiPBl-q7Aw-1aySHZqBQX_r8r76SqERy8W1IyQRTQ
-
-        API_KEY = abc..
-        
-        curl
-        -X POST
-        -H "Content-Type: application/json"
-        "https://${API_ENDPOINT}/v1/publishers/google/models/${MODEL_ID}:${GENERATE_CONTENT_API}?key=${API_KEY}" -d
-        $'{
-        "contents": {
-            "role": "user",
-            "parts": {
-            "text": "Explain how AI works in a few words"
-            }
-        }
-        }'
-
-        $API_KEY="AQ.Ab8RN6LuAWiPBl-q7Aw-1aySHZqBQX_r8r76SqERy8W1IyQRTQ"
-        $API_ENDPOINT="generativelanguage.googleapis.com"
-        $MODEL_ID="gemini-1.5-flash"
-
-        Invoke-RestMethod -Method Post `
-        -Uri "https://$API_ENDPOINT/v1beta/models/$MODEL_ID:generateContent?key=$API_KEY" `
-        -Headers @{ "Content-Type" = "application/json" } `
-        -Body '{
-            "contents": [{
-            "role": "user",
-            "parts": [{"text": "Explain how AI works in a few words"}]
-            }]
-        }'
+    API KEY 4 chatBot:
+        Google Gemini AI API - more time consuming to figure out, paywall appears in the end
+        ChatGPT AI API - super easy setup, early paywall
+        HuggingFace AI API (choose any model [gemini, gpt, deepseek]) - super easy setup, the simplest and fastest and (cheapest/free)
