@@ -1,7 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 
-namespace LootVault.Services;
+namespace LootVault.Services.Email;
 
 public sealed class MailgunTransport : IEmailTransport
 {

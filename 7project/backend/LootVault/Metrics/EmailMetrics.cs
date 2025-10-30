@@ -1,6 +1,5 @@
 using Prometheus;
-
-namespace LootVault.Services;
+namespace LootVault.Monitoring;
 
 public static class EmailMetrics
 {
@@ -14,7 +13,8 @@ public static class EmailMetrics
         Metrics.CreateHistogram(
             "lootvault_email_send_duration_seconds",
             "Email send duration in seconds by template and transport.",
-            new HistogramConfiguration {
+            new HistogramConfiguration
+            {
                 LabelNames = new[] { "template", "transport", "status" },
                 Buckets = Histogram.ExponentialBuckets(0.1, 2, 8)
             });

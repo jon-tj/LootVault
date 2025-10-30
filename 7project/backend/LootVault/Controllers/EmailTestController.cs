@@ -1,4 +1,4 @@
-using LootVault.Services;
+using LootVault.Services.Email;
 using LootVault.Model;
 using Microsoft.AspNetCore.Mvc;
 

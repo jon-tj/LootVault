@@ -1,4 +1,4 @@
-namespace LootVault.Services;
+namespace LootVault.Services.Email;
 
 public interface IEmailService
 {

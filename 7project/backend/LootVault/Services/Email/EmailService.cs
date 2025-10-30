@@ -1,6 +1,7 @@
 using System.Diagnostics;
+using LootVault.Monitoring;
 
-namespace LootVault.Services;
+namespace LootVault.Services.Email;
 
 public sealed class EmailService : IEmailService
 {
@@ -8,8 +9,7 @@ public sealed class EmailService : IEmailService
     private readonly ILogger<EmailService> _logger;
     private readonly string _templatesPath;
 
-    private readonly IEmailTransport _primary; // Mailgun
-    private readonly IEmailTransport _secondary; // Gmail
+    private readonly IEmailTransport[] transportServices;
 
     private string FromName => Environment.GetEnvironmentVariable("FROM_EMAIL") ?? _config.GetValue<string>("Email:FromName") ?? "LootVault";
 
@@ -24,8 +24,7 @@ public sealed class EmailService : IEmailService
         _config = config;
         _logger = logger;
         _templatesPath = Path.Combine(env.ContentRootPath, "Templates");
-        _primary = mailgun;
-        _secondary = gmail;
+        transportServices = [mailgun, gmail];
     }
 
     public async Task SendOrderConfirmationAsync(
@@ -101,19 +100,24 @@ public sealed class EmailService : IEmailService
 
     public async Task SendWelcomeEmailAsync(string toEmail, string customerName, string verifierUrl, string? subjectOverride = null)
     {
-        var htmlTemplate = File.ReadAllText(Path.Combine(_templatesPath, "Welcome.html"));
-        var textTemplate = File.ReadAllText(Path.Combine(_templatesPath, "Welcome.txt"));
-        var year = DateTime.UtcNow.Year;
+        var templates = new
+        {
+            Html = File.ReadAllText(Path.Combine(_templatesPath, "Welcome.html")),
+            Text = File.ReadAllText(Path.Combine(_templatesPath, "Welcome.txt"))
+        };
 
-        string html = htmlTemplate
-            .Replace("{{Name}}", customerName)
-            .Replace("{{VerifierUrl}}", verifierUrl)
-            .Replace("{{Year}}", year.ToString());
+        var replacements = new Dictionary<string, string>
+        {
+            ["{{Name}}"] = customerName,
+            ["{{VerifierUrl}}"] = verifierUrl,
+            ["{{Year}}"] = DateTime.UtcNow.Year.ToString()
+        };
 
-        string text = textTemplate
-            .Replace("{{Name}}", customerName)
-            .Replace("{{VerifierUrl}}", verifierUrl);
+        string ReplacePlaceholders(string template) =>
+            replacements.Aggregate(template, (current, pair) => current.Replace(pair.Key, pair.Value));
 
+        string html = ReplacePlaceholders(templates.Html);
+        string text = ReplacePlaceholders(templates.Text);
 
         var subject = subjectOverride ?? "Welcome to LootVault!";
         await SendAsync(toEmail, subject, html, text, templateName: "welcome");
@@ -121,14 +125,10 @@ public sealed class EmailService : IEmailService
 
     private async Task SendAsync(string toEmail, string subject, string html, string text, string templateName)
     {
-        var attempts = new List<IEmailTransport>();
-        if (_primary.IsConfigured) attempts.Add(_primary);
-        if (_secondary.IsConfigured) attempts.Add(_secondary);
+        var attempts = transportServices.Where(s => s.IsConfigured).AsEnumerable();
 
-        if (attempts.Count == 0)
+        if (attempts.Count() == 0)
             throw new InvalidOperationException("No email transport is configured (Mailgun nor Gmail).");
-
-        Exception? last = null;
 
         foreach (var t in attempts)
         {
@@ -156,6 +156,6 @@ public sealed class EmailService : IEmailService
             }
         }
 
-        throw new InvalidOperationException("All email transports failed.", last);
+        throw new InvalidOperationException("All email transports failed.");
     }
 }

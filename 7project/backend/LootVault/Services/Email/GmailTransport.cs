@@ -2,7 +2,7 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
 
-namespace LootVault.Services;
+namespace LootVault.Services.Email;
 
 public sealed class GmailTransport : IEmailTransport
 {
@@ -32,21 +32,27 @@ public sealed class GmailTransport : IEmailTransport
         message.To.Add(MailboxAddress.Parse(toEmail));
         message.Subject = subject;
 
-        var builder = new BodyBuilder {
+        var builder = new BodyBuilder
+        {
             TextBody = text,
             HtmlBody = html
         };
         message.Body = builder.ToMessageBody();
 
         using var smtp = new SmtpClient();
-        try {
+        try
+        {
             await smtp.ConnectAsync("smtp.gmail.com", 587, SecureSocketOptions.StartTls);
             await smtp.AuthenticateAsync(Username, Password);
             await smtp.SendAsync(message);
-        } catch (Exception ex) {
+        }
+        catch (Exception ex)
+        {
             _logger.LogError(ex, "Gmail SMTP send failed");
             throw new InvalidOperationException("Gmail SMTP send failed", ex);
-        } finally {
+        }
+        finally
+        {
             try { await smtp.DisconnectAsync(true); } catch { /* ignore */ }
         }
     }

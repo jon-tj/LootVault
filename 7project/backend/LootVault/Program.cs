@@ -1,5 +1,6 @@
 using LootVault.Data;
 using LootVault.Services;
+using LootVault.Services.Email;
 using Microsoft.EntityFrameworkCore;
 using LootVault.Model;
 using Microsoft.AspNetCore.Identity;

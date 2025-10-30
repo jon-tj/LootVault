@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using LootVault.Model;
 using Microsoft.EntityFrameworkCore;
 using LootVault.Data;
+using LootVault.Services.Email;
 
 namespace LootVault.Services;
 
