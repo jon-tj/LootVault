@@ -13,9 +13,9 @@ namespace LootVault.Controllers;
 public class StripeController : ControllerBase
 {
     private readonly ILogger<StripeController> _logger;
-    private readonly OrderService _orderService;
+    private readonly IOrderService _orderService;
 
-    public StripeController(ILogger<StripeController> logger, OrderService orderService)
+    public StripeController(ILogger<StripeController> logger, IOrderService orderService)
     {
         _logger = logger;
         _orderService = orderService;

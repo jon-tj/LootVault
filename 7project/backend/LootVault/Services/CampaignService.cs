@@ -4,7 +4,7 @@ using LootVault.Data;
 
 namespace LootVault.Services;
 
-public class CampaignService
+public class CampaignService : ICampaignService
 {
     private readonly LootContext _context;
     private readonly IEntitySearchAlgorithm<Campaign> campaignSearch;

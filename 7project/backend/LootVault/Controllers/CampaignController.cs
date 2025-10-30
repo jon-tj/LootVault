@@ -9,13 +9,14 @@ namespace LootVault.Controllers
     [Route("api/[controller]")]
     public class CampaignsController : ControllerBase
     {
-        private CampaignService campaigns;
-        public CampaignsController(CampaignService campaigns)
+        private ICampaignService campaigns;
+
+        public CampaignsController(ICampaignService campaigns)
         {
             this.campaigns = campaigns;
         }
 
-        // GET /api/campaigns?category=Electronics&name=BlackFriday
+         // GET /api/campaigns?category=Electronics&name=BlackFriday
         /// <summary>
         /// Retrieves campaigns, optionally filtered by category or name.
         /// </summary>

@@ -5,13 +5,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LootVault.Services;
 
-public class OrderService
+public class OrderService : IOrderService
 {
     private readonly LootContext _context;
     private ILogger<UserService> _logger;
-    private readonly ProductService _productService;
+    private readonly IProductService _productService;
 
-    public OrderService(LootContext context, ILogger<UserService> logger, ProductService productService)
+    public OrderService(LootContext context, ILogger<UserService> logger, IProductService productService)
     {
         _logger = logger;
         _context = context;
@@ -101,7 +101,7 @@ public class OrderService
         return true;
     }
 
-    internal async Task UpdateOrder(Order o1)
+    public async Task UpdateOrder(Order o1)
     {
         var o2 = _context.Orders.Include(o => o.Lines).Single(o => o.Id == o1.Id);
         if (o2 is null) return;

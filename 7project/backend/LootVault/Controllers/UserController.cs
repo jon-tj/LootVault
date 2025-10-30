@@ -20,10 +20,10 @@ public record GetCartResponse
 [Route("api/[controller]")]
 public class UserController : ControllerBase
 {
-    private readonly UserService _userService;
-    private readonly OrderService _orderService;
+    private readonly IUserService _userService;
+    private readonly IOrderService _orderService;
 
-    public UserController(UserService userService, OrderService orderService)
+    public UserController(IUserService userService, IOrderService orderService)
     {
         _userService = userService;
         _orderService = orderService;

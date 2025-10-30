@@ -20,9 +20,9 @@ namespace LootVault.Controllers
     [Authorize(Roles = "Admin")]
     public class AdminOrdersController : ControllerBase
     {
-        private readonly OrderService _orderService;
+        private readonly IOrderService _orderService;
 
-        public AdminOrdersController(OrderService orderService)
+        public AdminOrdersController(IOrderService orderService)
         {
             _orderService = orderService;
         }

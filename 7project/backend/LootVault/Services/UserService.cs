@@ -6,7 +6,7 @@ using LootVault.Services.Email;
 
 namespace LootVault.Services;
 
-public class UserService
+public class UserService : IUserService
 {
     private static string MaskEmail(string email)
     {
