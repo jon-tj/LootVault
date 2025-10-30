@@ -12,12 +12,12 @@ namespace LootVault.Controllers
     /// </summary>
     [ApiController]
     [Route("api/chatbot")]
-    public class ChatBotChatController : ControllerBase
+    public class ChatBotController : ControllerBase
     {
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly string _hfToken;
 
-        public ChatBotChatController(IHttpClientFactory httpClientFactory)
+        public ChatBotController(IHttpClientFactory httpClientFactory)
         {
             _httpClientFactory = httpClientFactory;
             _hfToken = Environment.GetEnvironmentVariable("CHATBOT_API_TOKEN") ?? "";
