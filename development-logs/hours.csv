@@ -63,7 +63,7 @@ Date,Name,Start,End,Tag,WorkingOn
 08.10.2025,mr_unknown,07:00,09:00,Backend,Added template(s) for email(s) and such (mailgun).
 09.10.2025,mr_unknown,12:00,15:00,Multi-tasking,Set-up grafana (with some changes to prometheus config); Mailgun was made as primary and Gmail as secondary email service. Health check for backend. Dummy verify url for email verification.
 13.10.2025,mr_unknown,10:00,15:00,Backend,Tried to fix the issues with postgres; Dependency update and just small cleanup
-19.10.2025,mr_unknown,10:00,16:00,Multi-tasking,Fixed problem with docker by adding certain things in dockerignore; Updated automigrate; Fixed some warnings; Fixed the issues with postgres; Made sure that you can't access login/register if you're already logged in; try and use secrets from .env if docker is used.
+19.10.2025,mr_unknown,10:00,14:00,Multi-tasking,Fixed problem with docker by adding certain things in dockerignore; Updated automigrate; Fixed some warnings; Fixed the issues with postgres; Made sure that you can't access login/register if you're already logged in; try and use secrets from .env if docker is used.
 22.10.2025,mr_unknown,16:00,18:00,backend,Added admin order controller and some things to the orderservice for the admin dashboard.
 23.10.2025,mr_unknown,07:00,09:30,Multi-tasking,Added extra things to the admin order controller and order service; frontend added admin metrics page with order table and filters;
 23.10.2025,mr_unknown,17:00,18:00,Backend,Logging added to Program.cs (Serilog).
