@@ -13,9 +13,9 @@ namespace LootVault.Controllers
     [Authorize(Roles = "Admin")]
     public class AdminCampaignsController : ControllerBase
     {
-        private readonly CampaignService _campaignService;
+        private readonly ICampaignService _campaignService;
 
-        public AdminCampaignsController(CampaignService campaignService)
+        public AdminCampaignsController(ICampaignService campaignService)
         {
             _campaignService = campaignService;
         }
