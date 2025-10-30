@@ -117,8 +117,8 @@ Cloud (gke) up and running with auto deploy. Integration of AI. Lazy product loa
 
 Prepare 3-5 questions and topics you want to discuss with your mentor.
 
-1. Question 1
-2. Question 2
+1. What do they mean with the "Exceptional user experience" ?
+2. "Cloud APIs usage" : Do they mean that we should some sort of AI?
 3. Question 3
 
 ## Discussion Notes (During Meeting)
