@@ -9,15 +9,18 @@
 
 ## Table of Contents
 
-- [Table of Contents](#table-of-contents)
-- [Project Deliverables](#project-deliverables)
-  - [1. Design Document (design.md)](#1-design-document-designmd)
-  - [2. Codebase](#2-codebase)
-  - [3. Reproducibility Report (report.md)](#3-reproducibility-report-reportmd)
-  - [4. Presentation Video](#4-presentation-video)
-  - [5. Q\&A Session](#5-qa-session)
-- [Project Selection Guidelines](#project-selection-guidelines)
-  - [Specific Project Ideas](#specific-project-ideas)
+- [Lab 7: Course Project](#lab-7-course-project)
+  - [Table of Contents](#table-of-contents)
+  - [Project Deliverables](#project-deliverables)
+    - [1. Design Document (design.md)](#1-design-document-designmd)
+    - [2. Codebase](#2-codebase)
+    - [3. Reproducibility Report (report.md)](#3-reproducibility-report-reportmd)
+    - [4. Presentation Video](#4-presentation-video)
+      - [Requirements](#requirements)
+      - [Video Preparation Tips](#video-preparation-tips)
+    - [5. Q\&A Session](#5-qa-session)
+  - [Project Selection Guidelines](#project-selection-guidelines)
+    - [Specific Project Ideas](#specific-project-ideas)
 
 The course project is meant to be a practical application of the concepts learned in the course.
 You are free to choose any cloud computing technology or service to work with, tailored to your interests and skill level.
@@ -74,7 +77,7 @@ It should include:
 - **Presentation Video**: Link to your 10-minute presentation video.
 - **Troubleshooting**: Common issues and their solutions.
 - **Hour Sheet**: Time tracking for each group member showing hours spent on different activities.
-- **Self-Assessment Table**: A detailed breakdown of tasks completed by each group member.
+- **Progress Table**: A detailed breakdown of tasks completed by each group member.
 
 **Focus on Reproducibility**:
 The deployment should be as simple as possible.
@@ -82,7 +85,7 @@ Anyone should be able to follow your instructions and successfully deploy your a
 Include all necessary configuration files, environment variables, and setup scripts.
 
 **Assessment and Accountability**:
-The report must include honest self-assessment and time tracking.
+The report must include honest progress and time tracking.
 Each group member should accurately report their contributions and time spent on the project.
 Each contribution should be linked to the specific commit on GitHub.
 This information will be used for individual grading and to ensure fair contribution across team members.

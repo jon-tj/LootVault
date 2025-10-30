@@ -19,7 +19,7 @@ This means that you must get at least 2 points for each item in this category.
 |                                  | Updated design document                 | 5              |                  |
 |                                  | Clear build/deployment instructions     | 5              |                  |
 |                                  | Troubleshooting guide                   | 5              |                  |
-|                                  | Completed self-assessment table         | 5              |                  |
+|                                  | Completed progress table         | 5              |                  |
 |                                  | Hour sheets for all members             | 5              |                  |
 | Presentation Video               | Project demonstration                   | 5              |                  |
 |                                  | Code walk-through                       | 5              |                  |

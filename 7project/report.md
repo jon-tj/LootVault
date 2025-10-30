@@ -11,12 +11,14 @@
 
 **Group Members**:
 
+- Student number, Deividas Strungys, Ferrs88
 - 257052, Jon Henrik Tjemsland, jon-tj
-- Student number, Name, GitHub username
-- Student number, Name, GitHub username
+- 267201, Kiran Vågen, Vaakir
 
 **Brief Description**:
-[2-3 sentences describing what your application does and its main purpose]
+LootVault is an e-commerce website for customers to find and order gaming-related products, such as franchise-specific merch and in-game buffs. 
+It aims to provide a complete shopping experience with fun discovery and accessible design.
+Scalability targets up to 10k concurrent users with caching, monitoring, and performance goals under 1s page load.
 
 ## Architecture Overview
 
@@ -32,9 +34,17 @@ graph TD
 
 ### Components
 
-- **Component 1**: [Description of what this component does]
-- **Component 2**: [Description of what this component does]
-- **Component 3**: [Description of what this component does]
+- **Testing**: 
+- **Email Service**: [Description of what this component does]
+- **Campaign and Product Services**: [Description of what this component does]
+- **Review Service**: [Description of what this component does]
+- **User Service**: [Description of what this component does]
+- **Auth Controller**: [Description of what this component does]
+- **Chatbot Controller**: [Description of what this component does]
+- **Metrics Controller**: [Description of what this component does]
+- **Stripe Controller**: [Description of what this component does]
+- **React Frontend**: [Description of what this component does]
+- **Monitoring**: [Description of what this component does]
 
 ### Technologies Used
 
@@ -209,7 +219,7 @@ cd [repository-name]
 
 ---
 
-## Self-Assessment Table
+## Progress Table
 
 > Be honest and detailed in your assessments.
 > This information is used for individual grading.

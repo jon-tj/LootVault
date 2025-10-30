@@ -2,15 +2,16 @@
 
 | Field          | Value (fill in)                 |
 | -------------- | ------------------------------- |
-| Project Name   | Loot Vault                      |
+| Project Name   | LootVault                       |
 | Team Members   | Deividas, Jon, Kiran            |
 | Repository URL | github.com/dat515-2025/Group-4/ |
-| Version        | v0.1                            |
+| Hosted URL     | https://lootvault.phodra.vip    |
+| Version        | v1.0                            |
 | Last Updated   | 2025-09-11                      |
 
 ## 1. Overview
 
-Loot Vault is a REST-ful e-commerce website for buying plushies, cheat codes and other game-related products. Technology stack used includes ASP.NET and React.
+LootVault is a REST-ful e-commerce website for buying plushies, cheat codes and other game-related products. Technology stack used includes ASP.NET and React.
 
 - Problem statement: Collect game-related products into a single page and provide a fun way for customers to discover products, while also providing a whole-stack "shopping" experience online.
 - Target users / personas: People who: enjoy games, like collecting, want to support their favorite brands. See user-stories.md for specifics.
@@ -60,8 +61,6 @@ Backend:
   - User service uses MS Identity
   - PaymentService
   - LoggingService
-
-################### main components, interactions, and data flows
 
 ### 2.1 System diagram
 
@@ -159,13 +158,11 @@ External dependencies:
 - Core entities and relationships (ER sketch or brief description):
 
 - User : UserId, Username, Email, PasswordHash, Claims (role)
+- Campaign: ProductId, DiscountMethod, DiscountedValue, ValidFrom, ValidUntil
 - Product: ProductId, Name, Description, Price, StockQuantity, Category
-- Cart: CartId, UserId, CreatedAt, UpdatedAt
-- CartItem: CartItemId, CartId, ProductId, Quantity
-- Order: OrderId, UserId, CreatedAt, TotalAmount, PaymentStatus
+- ProductReview: ProductId, Author, Body, Rating, Likes, Dislikes, CreatedAt
+- Order: OrderId, UserId, Lines, CreatedAt, ReceivedAt, ShippingDetails, Status **<-- Note that user carts are also stored as orders in the database** 
 - OrderLine: OrderLineId, OrderId, ProductId, Quantity, PriceAtPurchase
-- Payment: PaymentId, OrderId, Amount, PaymentMethod, PaymentStatus, TransactionId
-- LogEntry: LogId, Timestamp, Service, Message, Severity
 
 - Example records or schemas (link to files or include concise snippets).
 **Users**
@@ -197,7 +194,7 @@ External dependencies:
 
 ### 2.3 APIs (REST/gRPC/GraphQL)
 
-RESTful API calls. Authorize endpoints using MS Identity claims in Bearer-token. See [OpenAPI](https://localhost:3000/openapi) for complete endpoint overview. Core endpoints include:
+RESTful API calls. Authorize endpoints using MS Identity claims in Bearer-token. See [Swagger](http://localhost:3000/admin/swagger) (authorized as admin) for complete endpoint overview. Core endpoints include:
 
 - POST /oauth2/v2.0/authorize
 - Body: ...
@@ -212,7 +209,7 @@ List the cloud services, libraries, and tools you will use and why.
 | Technology / Service   | Role / Where Used                                               | Why chosen (brief)                                                    | Alternatives considered               |
 | ---------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------- |
 | **ASP.NET**            | Backend framework for APIs and server-side logic                | Mature, high-performance, secure, strong Microsoft ecosystem support  | Node.js                               |
-| **React (TS)**         | Frontend framework for building interactive UIs with TypeScript | Popular, component-based, large ecosystem, strong typing with TS      | Angular, Vue.js                       |
+| **React (JS)**         | Frontend framework for building interactive UIs with TypeScript | Popular, component-based, large ecosystem, strong typing with TS      | Angular, Vue.js                       |
 | **Microsoft Identity** | Authentication and authorization provider                       | Easy integration with ASP.NET, enterprise-grade security, SSO support | Auth0, Okta, Firebase Auth            |
 | **Stripe.net**         | Payment processing integration                                  | Reliable, developer-friendly APIs, global support                     | PayPal                                |
 | **SignalR**            | Real-time inventory status syncing                              | Native ASP.NET support, low latency, WebSocket fallback               | Socket.io, Firebase Realtime Database |
@@ -221,13 +218,13 @@ List the cloud services, libraries, and tools you will use and why.
 | **PostgreSQL**         | Relational database                                             | Open-source, reliable, strong feature set (JSONB, indexing)           | MySQL                                 |
 | **Postman**            | API development & testing tool                                  | Widely used, easy collaboration, good automation support              |                                       |
 | **Playwright**         | End-to-end testing framework                                    | Cross-browser, fast, supports modern web features                     | Puppeteer                             |
-| **SendGrid**           | Email delivery service                                          | Scalable, reliable, integrates easily with .NET                       | Mailgun                               |
+| **Mailgun**            | Email delivery service                                          | Scalable, reliable, integrates easily with .NET                       | SendGrid                              |
 | **GitHub Actions**     | CI/CD for builds, tests, deployments                            | Integrated with GitHub, flexible workflows, good ecosystem            | GitLab CI/CD, Azure DevOps Pipelines  |
 
 Notes:
 
-- Languages & frameworks: C#, JS (TS)
-- Cloud provider and managed services (compute, DB, storage, messaging): TBD
+- Languages & frameworks: C#, JS, (Python)
+- Cloud provider and managed services (compute, DB, storage, messaging): Google Cloud
 - CI/CD: GitHub Actions for build/test/deploy
 - Infrastructure as Code (IaC): Docker Compose for dev; may extend to Kubernetes for production scaling.
 
