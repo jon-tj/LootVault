@@ -113,7 +113,7 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 #endregion
 
 
-builder.Services.AddScoped<LootVault.Services.ProductService>();
+builder.Services.AddScoped<IProductService, LootVault.Services.ProductService>();
 builder.Services.AddScoped<CampaignService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<LootVault.Services.ReviewService>();
