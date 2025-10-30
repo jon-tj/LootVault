@@ -34,48 +34,82 @@ graph TD
 
 ### Components
 
-- **Testing**: 
-- **Email Service**: [Description of what this component does]
-- **Campaign and Product Services**: [Description of what this component does]
-- **Review Service**: [Description of what this component does]
-- **User Service**: [Description of what this component does]
-- **Auth Controller**: [Description of what this component does]
-- **Chatbot Controller**: [Description of what this component does]
-- **Metrics Controller**: [Description of what this component does]
-- **Stripe Controller**: [Description of what this component does]
-- **React Frontend**: [Description of what this component does]
-- **Monitoring**: [Description of what this component does]
+- **Testing**:  
+  Validates system functionality and performance through automated and manual tests to ensure stability before release. Includes end-to-end testing and unit tests.
+
+- **Email Service**:  
+  Sends notifications such as order confirmations and promotional messages to users.
+
+- **Campaign and Product Services**:  
+  Handles CRUD for campaigns and products.
+
+- **Review Service**:  
+  Handles CRUD for user reviews and displaying on product pages.
+
+- **User Service**:  
+  Handles CRUD for user accounts and GET-ing user-specific data.
+
+- **Auth Controller**:  
+  Oversees login, registration, and access control for users and admins.
+
+- **Chatbot Controller**:  
+  Provides automated chat assistance using DeepSeek hosted on HuggingFace.
+
+- **Metrics Controller**:  
+  Collects and exposes usage, performance, and sales metrics for monitoring and analysis.
+
+- **Stripe Controller**:  
+  Processes payments, refunds, and transactions securely.
+
+- **React Frontend**:  
+  Delivers a responsive and accessible user interface for browsing and shopping.
+
+- **Monitoring**:  
+  Tracks system performance, uptime, and errors to maintain reliability and availability.
+
 
 ### Technologies Used
 
-- **Backend**: [e.g., Go, Node.js, Python]
-- **Database**: [e.g., PostgreSQL, MongoDB, Redis]
-- **Cloud Services**: [e.g., AWS EC2, Google Cloud Run, Azure Functions]
+- **Backend**: ASP.net, 
+- **Database**: PostgreSQL and SQLite for testing
+- **Cloud Services**: GitHub Actions, Google Cloud Run
 - **Container Orchestration**: [e.g., Docker, Kubernetes]
-- **Other**: [List other significant technologies]
+- **Other**: Prometheus, Grafana, 
 
 ## Prerequisites
 
 ### System Requirements
-
-- Operating System: [e.g., Linux, macOS, Windows]
-- Minimum RAM: [e.g., 8GB]
-- Storage: [e.g., 10GB free space]
+- Operating System: Compatible with Linux, macOS, and Windows 10 or later.
+- Minimum RAM: 8 GB recommended for development environments.
+- Storage: At least 4 GB of free disk space for project files, dependencies, and Docker images.
 
 ### Required Software
 
-- [Software 1] (version X.X or higher)
-- [Software 2] (version X.X or higher)
-- [etc.]
+- Dotnet SDK (version 8.0 or higher) — to build and run the backend services.
+- Node.js (version 20.x or higher) — required for running the React frontend.
+- Docker (latest stable release) — for containerized development and deployment.
+- Git (version 2.40 or higher) — for cloning and managing the repository.
+- PostgreSQL (version 15 or higher) — for local database setup if not using Docker.
 
 ### Dependencies
 
 ```bash
-# List key dependencies that need to be installed
-# For example:
-# Docker Engine 20.10+
-# Node.js 18+
-# Go 1.25+
+# Core dependencies required for LootVault
+
+# Backend
+Dotnet SDK 8.0+              # Required for building and running the ASP.NET Core backend
+ASP.NET Core Runtime 8.0+    # Backend runtime environment
+
+# Frontend
+Node.js 20+                  # Required for building and running the React frontend
+npm 10+                      # Package manager for JavaScript dependencies
+
+# Database
+PostgreSQL 15+               # Production database
+
+# Containerization and Deployment
+Docker Engine 20.10+         # Containerization of backend and frontend services
+Docker Compose 2.0+          # Local orchestration for multi-service setup
 ```
 
 ## Build Instructions
@@ -90,27 +124,29 @@ cd [repository-name]
 ### 2. Install Dependencies
 
 ```bash
-# Provide step-by-step commands
-# For example:
-# npm install
-# go mod download
+cd 7project/frontend/lootvault-ui/
+npm install
+npm start                    # Optional: start frontend --> open new terminal
+cd ../../../                 # Undo `cd` command
 ```
 
 ### 3. Build the Application
 
 ```bash
-# Provide exact build commands
-# For example:
-# make build
-# docker build -t myapp .
+cd 7project/backend/LootVault/
+dotnet build
+cd ../../../                 # Undo `cd` command
 ```
 
 ### 4. Configuration
 
 ```bash
-# Any configuration steps needed
-# Environment variables to set
-# Configuration files to create
+# `appsettings.json` contains the variables to update, including:
+Mailgun key + domain
+GMail username + password
+JWT key
+Stripe key
+# Grafana, HuggingFace, Postgres are stored in GitHub secrets.
 ```
 
 ## Deployment Instructions
@@ -118,17 +154,15 @@ cd [repository-name]
 ### Local Deployment
 
 ```bash
-# Step-by-step commands for local deployment
-# For example:
-# docker-compose up -d
-# kubectl apply -f manifests/
+cd 7project/backend/LootVault/
+dotnet run
+cd ../../../                 # Undo `cd` command
 ```
 
 ### Cloud Deployment
 
 ```bash
-# Commands for cloud deployment
-# Include any cloud-specific setup
+git push
 ```
 
 ### Verification
@@ -144,10 +178,6 @@ cd [repository-name]
 ### Unit Tests
 
 ```bash
-# Commands to run unit tests
-# For example:
-# go test ./...
-# npm test
 ```
 
 ### Integration Tests
@@ -160,8 +190,10 @@ cd [repository-name]
 ### End-to-End Tests
 
 ```bash
-# Commands to run e2e tests
-# How to set up test environment
+cd 7project/frontend/lootvault-ui/
+npx playwright install
+npx playwright test
+cd ../../../                 # Undo `cd` command
 ```
 
 ## Usage Examples
@@ -169,9 +201,8 @@ cd [repository-name]
 ### Basic Usage
 
 ```bash
-# Examples of how to use the application
-# Common commands or API calls
-# Sample data or test scenarios
+curl http://localhost:3000/api/products
+curl http://localhost:3000/api/images/random --output tmp.png
 ```
 
 ### Advanced Features
