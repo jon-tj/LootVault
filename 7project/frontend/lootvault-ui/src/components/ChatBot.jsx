@@ -61,7 +61,6 @@ export default function ChatBot() {
       borderRadius: "50%",
       backgroundColor: "#007bff",
       color: "white",
-      border: "none",
       cursor: "pointer",
       fontSize: 24,
       position: "absolute",
