@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LootVault.Services;
 
-public class ReviewService(LootContext context)
+public class ReviewService(LootContext context) : IReviewService
 {
     public async Task<ProductReview> CreateReviewAsync(ProductReview review)
     {

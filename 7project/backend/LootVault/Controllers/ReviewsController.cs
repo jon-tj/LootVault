@@ -8,7 +8,7 @@ namespace LootVault.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ReviewsController(ReviewService reviews) : ControllerBase
+public class ReviewsController(IReviewService reviews) : ControllerBase
 {
     /// <summary>
     /// Manages product reviews including creation, retrieval, likes, and deletion.
