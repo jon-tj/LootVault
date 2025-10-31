@@ -1,11 +1,12 @@
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import ProductCard from "../components/ProductCard";
 import { useSearchParams } from "react-router-dom";
 import { SearchBar } from "../components/SearchBar";
 import { productNameToUrl } from "../services/products";
 import IconCard from "../components/IconCard";
 import { imageSrc } from "../services/images";
-import { createHubConnection } from "../services/realtime";
+import { attachHub, CONSOLE_LEVEL, typesOfLevels } from "../services/realtime";
+import { normalize } from "../services/normalize";
 
 const Home = () => {
 	const productsPerPage = 8;
@@ -23,6 +24,20 @@ const Home = () => {
 	useEffect(() => {
 		document.title = searchTerm ? "Searching for: " + searchTerm : "LootVault";
 	}, [searchTerm]);
+
+	const filterRef = useRef(filter);
+	const nameQueryRef = useRef(nameQuery);
+	const categoriesRef = useRef(categories);
+
+	useEffect(() => {
+		filterRef.current = filter;
+	}, [filter]);
+	useEffect(() => {
+		nameQueryRef.current = nameQuery;
+	}, [nameQuery]);
+	useEffect(() => {
+		categoriesRef.current = categories;
+	}, [categories]);
 
 	// Load categories (only once)
 	useEffect(() => {
@@ -73,36 +88,27 @@ const Home = () => {
 
 	useEffect(() => {
 		// SignalR connection for real-time updates
-		const conn = createHubConnection("/hubs/products");
-
-		const catNameById = new Map();
-		categories.forEach((c) => catNameById.set(c.id ?? c.name, c.name));
-
-		const matchesFilters = (p) => {
-			const catVal = p.Category ?? p.category;
-			const categoryName = catNameById.get(catVal) || p.CategoryName || p.categoryName || "";
-			if (filter && categoryName !== filter) return false;
-			if (nameQuery) {
-				const q = nameQuery.toLowerCase();
-				const hay = `${p.Name ?? p.name ?? ""} ${p.Description ?? p.description ?? ""} ${categoryName}`.toLowerCase();
-				if (!hay.includes(q)) return false;
-			}
-			return true;
-		};
-
-		const normalize = (p) => ({
-			id: p.Id ?? p.id,
-			name: p.Name ?? p.name,
-			description: p.Description ?? p.description,
-			price: p.Price ?? p.price,
-			discountedPrice: p.DiscountedPrice ?? p.campaignPrice ?? p.discountedPrice ?? null,
-			imageUrl: p.ImageUrl ?? p.imageUrl,
-		});
+		const { connection: conn, detach } = attachHub("/hubs/products");
 
 		const onChange = (msg) => {
-			console.log("[home] productChanged:", msg);
+			const map = new Map();
+			categoriesRef.current.forEach((c) => map.set(c.id ?? c.name, c.name));
+
+			const matchesFilters = (p) => {
+				const catVal = p.Category ?? p.category;
+				const categoryName = map.get(catVal) || p.CategoryName || p.categoryName || "";
+				const f = filterRef.current;
+				const q = (nameQueryRef.current || "").toLowerCase();
+				if (f && categoryName !== f) return false;
+				if (q) {
+					const hay = `${p.Name ?? p.name ?? ""} ${p.Description ?? p.description ?? ""} ${categoryName}`.toLowerCase();
+					if (!hay.includes(q)) return false;
+				}
+				return true;
+			};
+
 			setProducts((prev) => {
-				if (msg.kind === "deleted") return prev.filter((x) => x.id !== msg.id);
+				if (msg.kind === "deleted") return prev.filter((x) => x.id !== (msg.Id ?? msg.id));
 				if (!msg.product) return prev;
 
 				if (!matchesFilters(msg.product)) {
@@ -120,16 +126,24 @@ const Home = () => {
 		};
 
 		conn.on("productChanged", onChange);
-		conn
-			.start()
-			.then(() => console.log("Home hub connected"))
-			.catch(console.error);
+
+		let cancelled = false;
+		(async () => {
+			try {
+				await conn.ensureStarted();
+				if (!cancelled && CONSOLE_LEVEL === typesOfLevels.INFORMATION) console.log("Home hub connected");
+			} catch (e) {
+				if (!cancelled) console.error("Home hub start failed", e);
+			}
+		})();
 
 		return () => {
+			cancelled = true;
 			conn.off("productChanged", onChange);
-			conn.stop();
+			detach();
 		};
-	}, [categories, filter, nameQuery, setProducts]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	// Infinite scroll listener
 	useEffect(() => {

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { AuthContext } from "../js/AuthContext";
 import AdminBox from "../components/AdminBox";
@@ -8,7 +8,8 @@ import ProductCard from "../components/ProductCard";
 import { productNameToUrl } from "../services/products";
 import ProductReviewContainer from "../components/ProductReviewContainer";
 import { imageSrc } from "../services/images";
-import { createHubConnection } from "../services/realtime";
+import { attachHub, CONSOLE_LEVEL, typesOfLevels } from "../services/realtime";
+import { normalize } from "../services/normalize";
 
 const Product = () => {
 	const { user, token } = useContext(AuthContext);
@@ -19,6 +20,11 @@ const Product = () => {
 	const isAdmin = user?.roles.includes("Admin");
 	const isUserLoggedIn = user !== null;
 	const navigate = useNavigate();
+
+	const productRef = useRef(product);
+	useEffect(() => {
+		productRef.current = product;
+	}, [product]);
 
 	async function addToCart() {
 		try {
@@ -35,42 +41,54 @@ const Product = () => {
 	}
 
 	useEffect(() => {
-		async function fetchProduct() {
+		let cancelled = false;
+
+		(async () => {
 			setLoading(true);
 			try {
 				const res = await fetch(`/api/products?name=${productName}`);
 				const data = await res.json();
 
-				if (!data || !data[0]) {
-					setProduct(null);
-					setRecommendedProducts([]);
+				if (!data?.[0]) {
+					if (!cancelled) {
+						setProduct(null);
+						setRecommendedProducts([]);
+					}
 					return;
 				}
 
-				const prod = { ...data[0] };
+				const prod = data[0];
 				const catOpt = categoryOptions.find((c) => c.id === prod.category);
-				setProduct({ ...prod, categoryId: prod.category, category: catOpt?.label ?? String(prod.category) });
-				// prod.category = categoryOptions.find((c) => c.id === prod.category)?.label ?? prod.category;
-				// setProduct(prod);
+				if (!cancelled) {
+					setProduct({
+						...prod,
+						categoryId: prod.category,
+						category: catOpt?.label ?? String(prod.category),
+					});
+				}
 
 				const recRes = await fetch(`/api/products/${prod.id}/recommendations`);
-				let recs = await recRes.json();
-				recs = (recs || []).filter((p) => p.id !== prod.id);
-				setRecommendedProducts(recs);
+				let recs = (await recRes.json()) ?? [];
+				recs = recs.filter((p) => p.id !== prod.id);
+				if (!cancelled) setRecommendedProducts(recs);
 			} catch (err) {
 				console.error("Failed to fetch product:", err);
-				setProduct(null);
-				setRecommendedProducts([]);
+				if (!cancelled) {
+					setProduct(null);
+					setRecommendedProducts([]);
+				}
 			} finally {
-				setLoading(false);
+				if (!cancelled) setLoading(false);
 			}
-		}
+		})();
 
-		fetchProduct();
+		return () => {
+			cancelled = true;
+		};
 	}, [productName]);
 
 	useEffect(() => {
-		const conn = createHubConnection("/hubs/products", () => token || null);
+		const { connection: conn, detach } = attachHub("/hubs/products", () => token || null);
 
 		const onChange = (msg) => {
 			const kind = msg.kind;
@@ -78,13 +96,14 @@ const Product = () => {
 			const deletedId = msg.Id ?? msg.id ?? null;
 
 			if (kind === "deleted") {
-				if (product && deletedId === product.id) navigate("/", { replace: true });
+				const current = productRef.current;
+				if (current && deletedId === current.id) navigate("/", { replace: true });
 				setRecommendedProducts((prev) => prev.filter((p) => p.id !== deletedId));
 				return;
 			}
 			if (!payload) return;
 
-			if (product && payload.id === product.id) {
+			if (productRef.current && payload.id === productRef.current.id) {
 				setProduct((prev) => (prev ? { ...prev, ...payload, categoryId: payload.categoryId ?? prev.categoryId, category: payload.categoryName ?? (payload.categoryId != null ? categoryOptions.find((c) => c.id === payload.categoryId)?.label ?? String(payload.categoryId) : prev.category) } : prev));
 			}
 
@@ -98,27 +117,24 @@ const Product = () => {
 		};
 
 		conn.on("productChanged", onChange);
-		conn
-			.start()
-			.then(() => console.log("Product hub connected"))
-			.catch(console.error);
+
+		let cancelled = false;
+		(async () => {
+			try {
+				await conn.ensureStarted();
+				if (!cancelled && CONSOLE_LEVEL === typesOfLevels.INFORMATION) console.log("Product hub connected");
+			} catch (e) {
+				if (!cancelled) console.error("Product hub start failed", e);
+			}
+		})();
 
 		return () => {
+			cancelled = true;
 			conn.off("productChanged", onChange);
-			conn.stop();
+			detach();
 		};
-	}, [productName, token, product, navigate, setProduct, setRecommendedProducts]);
-
-	const normalize = (p) => ({
-		id: p.Id ?? p.id,
-		name: p.Name ?? p.name,
-		description: p.Description ?? p.description,
-		price: p.Price ?? p.price,
-		discountedPrice: p.DiscountedPrice ?? p.campaignPrice ?? p.discountedPrice ?? null,
-		imageUrl: p.ImageUrl ?? p.imageUrl,
-		categoryId: p.Category ?? p.category ?? null,
-		categoryName: p.CategoryName ?? p.categoryName ?? null,
-	});
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [token]);
 
 	if (loading) return <p>Loading product...</p>;
 	if (!product) return <p>Product not found.</p>;

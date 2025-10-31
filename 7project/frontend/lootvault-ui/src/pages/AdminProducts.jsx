@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, useContext } from "react";
 import { AuthContext } from "../js/AuthContext";
 import { imageSrc } from "../services/images";
 import AdminCardComponent from "../components/AdminCardComponent";
-import { createHubConnection } from "../services/realtime";
+import { attachHub, CONSOLE_LEVEL, typesOfLevels } from "../services/realtime";
+import { normalize } from "../services/normalize";
 import { CATEGORY_NAMES, toCategoryId, useAuthHeaders, useIntersectionLazy } from "../admin/shared";
 
 const AdminProducts = () => {
@@ -88,25 +89,16 @@ const AdminProducts = () => {
 	}, [products, search, categoryFilter]);
 
 	useEffect(() => {
-		const conn = createHubConnection("/hubs/products", () => token || null);
-
-		const normalize = (p) => ({
-			id: p.Id ?? p.id,
-			name: p.Name ?? p.name,
-			description: p.Description ?? p.description,
-			price: p.Price ?? p.price,
-			category: String(p.Category ?? p.category ?? ""),
-			_categoryId: String(p.Category ?? p.category ?? ""),
-			_categoryName: CATEGORY_NAMES[p.Category ?? p.category] || "Unknown",
-			imageUrl: p.ImageUrl ?? p.imageUrl,
-			discountedPrice: p.DiscountedPrice ?? p.campaignPrice ?? p.discountedPrice ?? null,
-			imagePreview: imageSrc(p.ImageUrl ?? p.imageUrl),
-		});
+		const { connection: conn, detach } = attachHub("/hubs/products", () => token || null);
 
 		const onChange = (msg) => {
-			console.log("[admin] productChanged:", msg);
+			if (CONSOLE_LEVEL === typesOfLevels.INFORMATION) console.log("[admin] productChanged:", msg);
+
 			setProducts((prev) => {
-				if (msg.kind === "deleted") return prev.filter((x) => x.id !== msg.id);
+				if (msg.kind === "deleted") {
+					const id = msg.Id ?? msg.id;
+					return prev.filter((x) => x.id !== id);
+				}
 				if (!msg.product) return prev;
 
 				const np = normalize(msg.product);
@@ -119,16 +111,24 @@ const AdminProducts = () => {
 		};
 
 		conn.on("productChanged", onChange);
-		conn
-			.start()
-			.then(() => console.log("Admin hub connected"))
-			.catch(console.error);
+
+		let cancelled = false;
+		(async () => {
+			try {
+				await conn.ensureStarted();
+				if (!cancelled && CONSOLE_LEVEL === typesOfLevels.INFORMATION) console.log("Admin hub connected");
+			} catch (e) {
+				if (!cancelled) console.error("Admin hub start failed", e);
+			}
+		})();
 
 		return () => {
+			cancelled = true;
 			conn.off("productChanged", onChange);
-			conn.stop();
+			detach();
 		};
-	}, [token, setProducts]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [token]);
 
 	const totalPages = Math.max(1, Math.ceil(visibleProducts.length / pageSize));
 	const clampedPage = Math.min(page, totalPages);
