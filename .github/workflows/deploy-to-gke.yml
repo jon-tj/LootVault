@@ -184,6 +184,16 @@ jobs:
             fi
           done
 
+      - name: Pin seed-cardimages init image to backend digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          BACKEND_IMG="${{ env.REGION }}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-backend@${{ steps.digests.outputs.backend_digest }}"
+
+          # Replace the placeholder in any deployment file that contains the seed init
+          find tmp_manifests -type f \( -name "*deployment*.yml" -o -name "*deployment*.yaml" \) -print0 | \
+            xargs -0 sed -i "s|image: __BACKEND_IMAGE_DIGEST__|image: ${BACKEND_IMG}|g"
+
       - name: Create/Update Prometheus & Grafana ConfigMaps from repo
         shell: bash
         run: |

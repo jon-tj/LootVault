@@ -18,6 +18,8 @@ COPY --from=build --chown=appuser:appuser /out/ ./
 
 COPY --chown=appuser:appuser /CardImages /app/CardImages
 
+COPY --chown=appuser:appuser /CardImages /opt/seed/CardImages
+
 ENV ASPNETCORE_URLS=http://0.0.0.0:5000 DOTNET_RUNNING_IN_CONTAINER=true LOG_PATH=/logs CARD_IMAGES_PATH=/app/CardImages
 
 EXPOSE 5000
