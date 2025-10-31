@@ -1,10 +1,8 @@
 # LootVault
 
-[![Kompose Convert](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml)
-
-[![Build and Push Images](https://github.com/dat515-2025/Group-4/actions/workflows/build-and-push.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/build-and-push.yml)
-
+[![Kompose Convert](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml) [![Build and Push Images](https://github.com/dat515-2025/Group-4/actions/workflows/build-and-push.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/build-and-push.yml) 
 [![Deploy to GKE](https://github.com/dat515-2025/Group-4/actions/workflows/deploy-to-gke.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/deploy-to-gke.yml)
+
 
 
 
