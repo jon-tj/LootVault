@@ -22,6 +22,11 @@ on:
         type: boolean
         required: false
         default: false
+      force_conflicts:
+        description: "Force takeover on SSA conflicts"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -225,6 +230,7 @@ jobs:
           done
 
       - name: One-time takeover for SSA conflicts
+        if: ${{ inputs.force_conflicts }}
         shell: bash
         run: |
           set -euo pipefail
