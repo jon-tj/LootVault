@@ -271,9 +271,6 @@ jobs:
           kubectl annotate svc grafana 'cloud.google.com/neg={"ingress": true}' --overwrite
           kubectl annotate svc grafana 'cloud.google.com/backend-config={"default":"grafana-backend-config"}' --overwrite
 
-          kubectl set image deploy/backend  lootvault-backend="${{ env.REGION }}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-backend@${{ steps.digests.outputs.backend_digest }}"
-          kubectl set image deploy/frontend lootvault-frontend="${{ env.REGION }}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-frontend@${{ steps.digests.outputs.frontend_digest }}"
-
       - name: Rollout status (with retries)
         shell: bash
         run: |
