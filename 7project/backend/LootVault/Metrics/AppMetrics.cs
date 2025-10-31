@@ -17,5 +17,19 @@ namespace LootVault.Monitoring
                 "Number of backend API requests.",
                 new CounterConfiguration { LabelNames = new[] { "endpoint", "method" } }
             );
+
+        public static readonly Counter HttpRequestsTotal =
+            Metrics.CreateCounter(
+                "backend_http_requests_total",
+                "Total HTTP requests by route, method, and status code.",
+                new CounterConfiguration { LabelNames = new[] { "route", "method", "code" } }
+            );
+
+        public static readonly Counter UnhandledExceptionsTotal =
+            Metrics.CreateCounter(
+                "backend_unhandled_exceptions_total",
+                "Unhandled exceptions by route and exception type.",
+                new CounterConfiguration { LabelNames = new[] { "route", "exception" } }
+            );
     }
 }

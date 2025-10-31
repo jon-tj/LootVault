@@ -8,9 +8,18 @@
     reverse_proxy backend:5000
   }
 
+  @metrics path /metrics*
+  handle @metrics {
+    reverse_proxy backend:5000
+  }
+
   @grafana path /grafana*
   handle @grafana {
-    reverse_proxy grafana:3000
+    reverse_proxy grafana:3000 {
+      header_up X-Forwarded-Proto {scheme}
+      header_up X-Forwarded-Host {host}
+      header_up X-Forwarded-Prefix /grafana
+    }
   }
 
   handle {

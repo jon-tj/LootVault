@@ -10,17 +10,21 @@ using System.Text;
 using System.Net.Http.Headers;
 using System.Text.Json.Serialization;
 using Prometheus;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Stripe;
-using Microsoft.Extensions.Logging;
 using Serilog.Events;
 using Serilog;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using LootVault.Monitoring;
 
 
 var builder = WebApplication.CreateBuilder(args);
+
+string RouteLabel(HttpContext ctx) =>
+    (ctx.GetEndpoint() as RouteEndpoint)?.RoutePattern?.RawText
+    ?? ctx.Request.Path.Value
+    ?? "unknown";
 
 #region Setup Swagger
 
@@ -331,6 +335,42 @@ app.UseCors();  // enable CORS so React can call APIs, must be called before aut
 app.UseAuthentication();
 app.UseAuthorization();
 
+#region Setup metrics - Prometheus
+var metricsEnabled = (Environment.GetEnvironmentVariable("METRICS_ENABLED") ?? "1") == "1";
+
+if (metricsEnabled)
+{
+    app.Use(async (ctx, next) =>
+    {
+        try
+        {
+            await next();
+        }
+        catch (Exception ex)
+        {
+            var route = RouteLabel(ctx).ToLowerInvariant();
+            AppMetrics.UnhandledExceptionsTotal.WithLabels(route, ex.GetType().Name).Inc();
+            throw;
+        }
+        finally
+        {
+            var route = RouteLabel(ctx).ToLowerInvariant();
+            var method = ctx.Request.Method;
+            var code = (ctx.Response?.StatusCode ?? 0).ToString();
+            AppMetrics.HttpRequestsTotal.WithLabels(route, method, code).Inc();
+        }
+    });
+
+    app.UseHttpMetrics(options =>
+    {
+        options.AddCustomLabel("route", ctx => (ctx.GetEndpoint() as RouteEndpoint)?.RoutePattern?.RawText ?? ctx.Request.Path.Value ?? "unknown");
+    });
+
+    // Prometheus metrics endpoint
+    app.MapMetrics();
+}
+#endregion
+
 #region Swagger middleware
 
 app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/swagger"), // /swagger/v1/swagger.json
@@ -357,24 +397,6 @@ app.UseSwaggerUI(c =>
     c.RoutePrefix = "swagger";
 });
 
-#endregion
-
-#region Setup metrics - Prometheus
-var metricsEnabled = (Environment.GetEnvironmentVariable("METRICS_ENABLED") ?? "1") == "1";
-
-if (metricsEnabled)
-{
-    app.UseHttpMetrics(options =>
-    {
-        options.AddCustomLabel("route", ctx =>
-            (ctx.GetEndpoint() as RouteEndpoint)?.RoutePattern?.RawText
-            ?? ctx.Request.Path.Value
-            ?? "unknown");
-    });
-
-    // Prometheus metrics endpoint
-    app.MapMetrics();
-}
 #endregion
 
 app.MapControllers(); // MAP API controllers

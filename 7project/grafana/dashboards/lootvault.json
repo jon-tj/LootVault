@@ -48,13 +48,18 @@
     },
     {
       "type": "stat",
-      "title": "5xx Error Rate",
+      "title": "Error Rate",
       "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
       "datasource": "Prometheus",
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
       "targets": [
         {
           "expr": "100 * ( sum(rate(http_requests_received_total{code=~\"5..\",pod=~\"$pod\",namespace=\"$namespace\"}[5m])) / sum(rate(http_requests_received_total{pod=~\"$pod\",namespace=\"$namespace\"}[5m])) )",
+          "legendFormat": "error %",
+          "refId": "A"
+        },
+        {
+          "expr": "100 * ( sum(rate(http_requests_received_total{code=~\"4..\",pod=~\"$pod\",namespace=\"$namespace\"}[5m])) / sum(rate(http_requests_received_total{pod=~\"$pod\",namespace=\"$namespace\"}[5m])) )",
           "legendFormat": "error %",
           "refId": "A"
         }
@@ -99,12 +104,12 @@
     },
     {
       "type": "barchart",
-      "title": "API Requests by Endpoint (1h rate)",
+      "title": "Backend http requests [1h]",
       "gridPos": { "x": 0, "y": 12, "w": 9, "h": 8 },
       "datasource": "Prometheus",
       "targets": [
         {
-          "expr": "sum by (endpoint) (rate(backend_api_requests_total{pod=~\"$pod\",namespace=\"$namespace\"}[1h]))",
+          "expr": "sum by (endpoint) (rate(backend_http_requests_total{pod=~\"$pod\",namespace=\"$namespace\"}[1h]))",
           "legendFormat": "{{endpoint}}",
           "refId": "A"
         }
@@ -112,12 +117,12 @@
     },
     {
       "type": "barchart",
-      "title": "API Requests by Method (1h rate)",
+      "title": "Prometheus http requests total [1h]",
       "gridPos": { "x": 9, "y": 12, "w": 9, "h": 8 },
       "datasource": "Prometheus",
       "targets": [
         {
-          "expr": "sum by (method) (rate(backend_api_requests_total{pod=~\"$pod\",namespace=\"$namespace\"}[1h]))",
+          "expr": "sum by (method) (rate(prometheus_http_requests_total{pod=~\"$pod\",namespace=\"$namespace\"}[1h]))",
           "legendFormat": "{{method}}",
           "refId": "A"
         }
@@ -138,10 +143,15 @@
     },
     {
       "type": "table",
-      "title": "Top Erroring Endpoints (5xx, last 1h)",
+      "title": "Top Erroring Endpoints [1h]",
       "gridPos": { "x": 9, "y": 20, "w": 9, "h": 8 },
       "datasource": "Prometheus",
       "targets": [
+        {
+          "expr": "topk(10, sum by (route,method,code) (rate(http_requests_received_total{code=~\"5..\",pod=~\"$pod\",namespace=\"$namespace\"}[1h])))",
+          "legendFormat": "{{method}} {{route}} {{code}}",
+          "refId": "A"
+        },
         {
           "expr": "topk(10, sum by (route,method,code) (rate(http_requests_received_total{code=~\"5..\",pod=~\"$pod\",namespace=\"$namespace\"}[1h])))",
           "legendFormat": "{{method}} {{route}} {{code}}",
