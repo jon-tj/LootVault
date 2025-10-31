@@ -1,10 +1,10 @@
 FROM node:20.12.2-alpine AS build
 WORKDIR /app
 COPY package*.json ./
-# Since npm ci had some issues, using npm install instead (note: this is little slower)
-RUN apk update && apk upgrade && npm install
+RUN apk add --no-cache --update git
+RUN --mount=type=cache,target=/root/.npm if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
 COPY . .
-RUN npm run build
+RUN --mount=type=cache,target=/root/.npm npm run build
 
 # Caddy for the redirects and such
 FROM caddy:2-alpine

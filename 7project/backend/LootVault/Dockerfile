@@ -1,36 +1,26 @@
-# Build
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+ARG BUILD_CONFIG=Release
+
 WORKDIR /src
 COPY . .
-RUN dotnet restore
-ARG CONFIG=Release
-RUN dotnet build -c $CONFIG --no-restore
-RUN dotnet publish -c $CONFIG -o /app --no-restore
+RUN --mount=type=cache,target=/root/.nuget/packages dotnet restore
+RUN --mount=type=cache,target=/root/.nuget/packages dotnet build -c $BUILD_CONFIG --no-restore
+RUN --mount=type=cache,target=/root/.nuget/packages dotnet publish -c $BUILD_CONFIG -o /out --no-restore -p:UseAppHost=false
 
-# Runtime
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
+
 WORKDIR /app
 
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates \
- && update-ca-certificates \
- && rm -rf /var/lib/apt/lists/*
+RUN useradd -u 1000 -U -m appuser && mkdir -p /logs /app/CardImages/Compiled && chown -R appuser:appuser /app /logs /app/CardImages/Compiled
+VOLUME ["/logs", "/app/CardImages/Compiled"]
 
-# Create deterministic user/group (UID/GID 1000)
-RUN useradd -u 1000 -U -m appuser \
- && mkdir -p /logs /app/CardImages/Compiled \
- && chown -R appuser:appuser /app /logs
+COPY --from=build --chown=appuser:appuser /out/ ./
 
-COPY --from=build /app ./
+COPY --chown=appuser:appuser /CardImages /app/CardImages
 
-ENV ASPNETCORE_URLS=http://0.0.0.0:5000 \
-    DOTNET_RUNNING_IN_CONTAINER=true \
-    LOG_PATH=/logs \
-    CARD_IMAGES_PATH=/app/CardImages
-
-# Copy over images
-COPY /CardImages /app/CardImages
+ENV ASPNETCORE_URLS=http://0.0.0.0:5000 DOTNET_RUNNING_IN_CONTAINER=true LOG_PATH=/logs CARD_IMAGES_PATH=/app/CardImages
 
 EXPOSE 5000
 USER appuser
+
 ENTRYPOINT ["dotnet", "LootVault.dll"]
