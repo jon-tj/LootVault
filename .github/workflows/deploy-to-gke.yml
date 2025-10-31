@@ -5,48 +5,72 @@ on:
     workflows: ["Build and Push Images"]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        type: choice
+        required: true
+        default: production
+        options: [staging, production]
+      image_tag:
+        description: "Image tag to deploy (defaults to latest)"
+        type: string
+        required: false
+        default: latest
+      dry_run:
+        description: "Validate only (no changes)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
+  deployments: write
 
 concurrency:
-  group: gke-deploy
+  group: gke-deploy-${{ github.ref_name }}-${{ inputs.environment || 'production' }}
   cancel-in-progress: true
+
+env:
+  USE_GKE_GCLOUD_AUTH_PLUGIN: "True"
+  GKE_CLUSTER: lootvault-auto
+  GKE_LOCATION: europe-west1
+  REGION: europe-west1
+  REPO: containers
+  IMAGE_TAG: ${{ inputs.image_tag || 'latest' }}
+  STATIC_IP: "34.111.138.19"
+
+  GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  GMAIL_USER: ${{ secrets.GMAIL_USER }}
+  GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
+  GRAFANA_ADMIN_USER: ${{ secrets.GRAFANA_ADMIN_USER }}
+  GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+  JWT_Secret: ${{ secrets.JWT_SECRET }}
+  MAILGUN_API_KEY: ${{ secrets.MAILGUN_API_KEY }}
+  MAILGUN_DOMAIN: ${{ secrets.MAILGUN_DOMAIN }}
+  POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+  POSTGRES_DEV_DB: ${{ secrets.POSTGRES_DEV_DB }}
+  POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+  POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+  POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+  POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+  STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+  STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+  FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
+  HUGGINGFACE_API_TOKEN: ${{ secrets.HUGGINGFACE_API_TOKEN }}
 
 jobs:
   deploy:
+    name: Deploy to ${{ inputs.environment || 'production' }}
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
-
-    env:
-      USE_GKE_GCLOUD_AUTH_PLUGIN: "True"
-      GKE_CLUSTER: lootvault-auto
-      GKE_LOCATION: europe-west1
-      GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
-      REGION: europe-west1
-      REPO: containers
-
-      GMAIL_USER: ${{ secrets.GMAIL_USER }}
-      GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
-      GRAFANA_ADMIN_USER: ${{ secrets.GRAFANA_ADMIN_USER }}
-      GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
-      JWT_Secret: ${{ secrets.JWT_SECRET }}
-      MAILGUN_API_KEY: ${{ secrets.MAILGUN_API_KEY }}
-      MAILGUN_DOMAIN: ${{ secrets.MAILGUN_DOMAIN }}
-      POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
-      POSTGRES_DEV_DB: ${{ secrets.POSTGRES_DEV_DB }}
-      POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
-      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-      POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
-      POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
-      STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
-      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-      FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
-      HUGGINGFACE_API_TOKEN: ${{ secrets.HUGGINGFACE_API_TOKEN }}
-      STATIC_IP: "34.111.138.19"
+    environment:
+      name: ${{ inputs.environment || 'production' }}
+      url: https://lootvault.phodra.vip/
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repo
+        uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
@@ -61,20 +85,40 @@ jobs:
 
       - name: Install GKE auth plugin
         run: |
-          gcloud components install gke-gcloud-auth-plugin --quiet
+          gcloud components install gke-gcloud-auth-plugin --quiet || true
           echo "USE_GKE_GCLOUD_AUTH_PLUGIN=True" >> "$GITHUB_ENV"
 
       - name: Get GKE credentials
-        run: |
-          gcloud container clusters get-credentials "$GKE_CLUSTER" \
-            --region "$GKE_LOCATION" \
-            --project "$GCP_PROJECT_ID"
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.GKE_CLUSTER }}
+          location: ${{ env.GKE_LOCATION }}
+          project_id: ${{ env.GCP_PROJECT_ID }}
 
-      - name: Compute AR image names
+      - name: Compute AR host and image names
         run: |
           echo "AR_HOST=${REGION}-docker.pkg.dev" >> "$GITHUB_ENV"
-          echo "BACKEND_IMG=${REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-backend:latest" >> "$GITHUB_ENV"
-          echo "FRONTEND_IMG=${REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-frontend:latest" >> "$GITHUB_ENV"
+          echo "BACKEND_REF=${REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-backend:${IMAGE_TAG}"  >> "$GITHUB_ENV"
+          echo "FRONTEND_REF=${REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-frontend:${IMAGE_TAG}" >> "$GITHUB_ENV"
+
+      # Resolve tag -> immutable digests
+      - name: Resolve image digests
+        id: digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          get_digest () {
+            local ref="$1"
+            gcloud artifacts docker images describe "$ref" --format="value(image_summary.digest)" || true
+          }
+          BACK_DIGEST=$(get_digest "$BACKEND_REF")
+          FRONT_DIGEST=$(get_digest "$FRONTEND_REF")
+          if [[ -z "${BACK_DIGEST}" || -z "${FRONT_DIGEST}" ]]; then
+            echo "Could not resolve image digests for tag '${IMAGE_TAG}'. Ensure images are pushed." >&2
+            exit 1
+          fi
+          echo "backend_digest=sha256:${BACK_DIGEST}"   >> "$GITHUB_OUTPUT"
+          echo "frontend_digest=sha256:${FRONT_DIGEST}" >> "$GITHUB_OUTPUT"
 
       - name: Install envsubst
         run: |
@@ -101,29 +145,35 @@ jobs:
       - name: Replace any gcr.io references with Artifact Registry
         run: |
           set -euo pipefail
-          AR_BACK="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-backend"
-          AR_FRONT="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-frontend"
+          AR_BACK="${{ env.REGION }}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-backend"
+          AR_FRONT="${{ env.REGION }}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-frontend"
           find tmp_manifests -type f \( -name "*.yaml" -o -name "*.yml" \) -print0 | xargs -0 -I{} \
             sed -i "
               s|gcr.io/${GCP_PROJECT_ID}/lootvault-backend|${AR_BACK}|g;
               s|gcr.io/${GCP_PROJECT_ID}/lootvault-frontend|${AR_FRONT}|g
             " {}
 
-      - name: Fix Autopilot & set images
+      - name: Fix Autopilot & set pinned images
         shell: bash
         run: |
           set -euo pipefail
           rm -f tmp_manifests/docker-compose.yml || true
           sed -i '/^[[:space:]]*hostPort:[[:space:]]*[0-9]\+[[:space:]]*$/d' tmp_manifests/* || true
           sed -i '/JWT_Secret/{n;/value: Information/d;}' tmp_manifests/backend-deployment.yaml || true
-          BACKEND_IMG="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-backend:latest"
-          FRONTEND_IMG="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-frontend:latest"
+
+          BACKEND_IMG="${{ env.REGION }}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-backend@${{ steps.digests.outputs.backend_digest }}"
+          FRONTEND_IMG="${{ env.REGION }}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-frontend@${{ steps.digests.outputs.frontend_digest }}"
+
           for dep in tmp_manifests/*deployment*.y*ml; do
-            if grep -q 'name:[[:space:]]*backend' "$dep";   then sed -i "0,/image:/{s|image:.*|image: ${BACKEND_IMG}|}"  "$dep"; fi
-            if grep -q 'name:[[:space:]]*frontend' "$dep"; then sed -i "0,/image:/{s|image:.*|image: ${FRONTEND_IMG}|}" "$dep"; fi
+            if grep -q 'name:[[:space:]]*backend' "$dep"; then
+              sed -i "0,/image:/{s|image:.*|image: ${BACKEND_IMG}|}" "$dep"
+            fi
+            if grep -q 'name:[[:space:]]*frontend' "$dep"; then
+              sed -i "0,/image:/{s|image:.*|image: ${FRONTEND_IMG}|}" "$dep"
+            fi
           done
 
-      - name: Create Prometheus & Grafana ConfigMaps from repo
+      - name: Create/Update Prometheus & Grafana ConfigMaps from repo
         shell: bash
         run: |
           set -euo pipefail
@@ -145,19 +195,24 @@ jobs:
             echo "No Grafana dashboard JSON files found; skipping."
           fi
 
-      - name: Validate manifests
+      - name: Validate manifests (server-side) + diff
         shell: bash
         run: |
           set -euo pipefail
           for f in tmp_manifests/*.y*ml; do
-            echo "::group::Validating $f"
-            if ! kubectl apply --dry-run=server -f "$f"; then
-              echo "Invalid YAML in: $f"
-              nl -ba "$f" | sed -n '1,120p'
-              exit 1
-            fi
+            echo "::group::kubectl apply --dry-run=server $f"
+            kubectl apply --dry-run=server -f "$f"
+            echo "::endgroup::"
+            echo "::group::kubectl diff $f"
+            kubectl diff -f "$f" || true
             echo "::endgroup::"
           done
+
+      - name: Exit early on dry-run
+        if: ${{ inputs.dry_run }}
+        run: |
+          echo "Dry run requested—no changes applied."
+          exit 0
 
       - name: Wait for deleting PVCs to finish
         run: |
@@ -169,38 +224,68 @@ jobs:
             fi
           done
 
-      - name: Apply manifests + rollout
+      - name: Apply base configs + rollout (server-side apply)
+        shell: bash
         run: |
-          if ls tmp_manifests/postgres-config.y*ml >/dev/null 2>&1; then
-            echo "Applying postgres-config..."
-            kubectl apply -f tmp_manifests/postgres-config.yaml
-          fi
-          if ls tmp_manifests/grafana-configmap.y*ml >/dev/null 2>&1; then
-            echo "Applying grafana-provisioning configmap..."
-            kubectl apply -f tmp_manifests/grafana-configmap.yaml
-          fi
-          kubectl apply -f tmp_manifests/frontend-config.yaml || true
-          kubectl apply -f tmp_manifests/cert-managed.yaml || true
-          kubectl apply -f tmp_manifests/ingress.yaml || true
-          kubectl apply -f tmp_manifests/
+          set -euo pipefail
+          apply() { kubectl apply --server-side --field-manager=gha -f "$1"; }
+
+          ls tmp_manifests/postgres-config.y*ml    >/dev/null 2>&1 && apply tmp_manifests/postgres-config.yaml || true
+          ls tmp_manifests/grafana-configmap.y*ml  >/dev/null 2>&1 && apply tmp_manifests/grafana-configmap.yaml || true
+          ls tmp_manifests/frontend-config.y*ml    >/dev/null 2>&1 && apply tmp_manifests/frontend-config.yaml || true
+          ls tmp_manifests/cert-managed.y*ml       >/dev/null 2>&1 && apply tmp_manifests/cert-managed.yaml || true
+          ls tmp_manifests/ingress.y*ml            >/dev/null 2>&1 && apply tmp_manifests/ingress.yaml || true
+
+          apply tmp_manifests/
+
           kubectl annotate svc backend 'cloud.google.com/neg={"ingress": true}' --overwrite
           kubectl annotate svc backend 'cloud.google.com/backend-config={"default":"backend-config"}' --overwrite
           kubectl annotate svc grafana 'cloud.google.com/neg={"ingress": true}' --overwrite
           kubectl annotate svc grafana 'cloud.google.com/backend-config={"default":"grafana-backend-config"}' --overwrite
-          kubectl rollout restart deploy/prometheus deploy/grafana deploy/postgres || true
-          kubectl set image deploy/backend  lootvault-backend="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-backend:latest"
-          kubectl set image deploy/frontend lootvault-frontend="europe-west1-docker.pkg.dev/${GCP_PROJECT_ID}/containers/lootvault-frontend:latest"
-          kubectl rollout status deploy/backend  --timeout=180s
-          kubectl rollout status deploy/frontend --timeout=180s
-          kubectl rollout status deploy/prometheus --timeout=180s || true
-          kubectl rollout status deploy/grafana    --timeout=180s || true
-          kubectl rollout status deploy/postgres   --timeout=180s || true
+
+          kubectl set image deploy/backend  lootvault-backend="${{ env.REGION }}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-backend@${{ steps.digests.outputs.backend_digest }}"
+          kubectl set image deploy/frontend lootvault-frontend="${{ env.REGION }}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-frontend@${{ steps.digests.outputs.frontend_digest }}"
+
+      - name: Rollout status (with retries)
+        shell: bash
+        run: |
+          set -euo pipefail
+          try_wait () {
+            local what="$1"
+            local timeout="${2:-180s}"
+            for i in {1..3}; do
+              if kubectl rollout status "$what" --timeout="$timeout"; then
+                return 0
+              fi
+              echo "Retry $i for $what..."
+              sleep 5
+            done
+            echo "Rollout failed for $what"
+            return 1
+          }
+          try_wait deploy/backend  240s
+          try_wait deploy/frontend 240s
+          try_wait deploy/prometheus 180s || true
+          try_wait deploy/grafana    180s || true
+          try_wait deploy/postgres   240s || true
 
       - name: Force resync ingress
         run: |
           kubectl annotate ingress web force-sync="$(date +%s)" --overwrite
 
+      - name: Basic checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Checking pod readiness..."
+          kubectl get pods -o=custom-columns=NAME:.metadata.name,READY:.status.containerStatuses[*].ready,STATUS:.status.phase
+          echo "Checking services..."
+          kubectl get svc
+          echo "Checking ingress..."
+          kubectl get ingress -o wide || true
+
       - name: Restart backend and frontend pods
+        # if: ${{ false }}
         run: |
           kubectl rollout restart deploy/backend
           kubectl rollout restart deploy/frontend

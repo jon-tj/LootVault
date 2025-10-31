@@ -1,46 +1,88 @@
-name: Kompose Convert
+name: Kompose Convert (prod-ready)
 
 on:
   workflow_dispatch:
+    inputs:
+      namespace:
+        description: "Kubernetes namespace to set on all resources"
+        type: string
+        required: false
+        default: default
+      open_pr:
+        description: "Open a PR instead of committing directly"
+        type: boolean
+        required: false
+        default: false
+      pr_branch:
+        description: "PR branch name (only if open_pr=true)"
+        type: string
+        required: false
+        default: chore/kompose-regenerate
   push:
     paths:
       - "7project/docker-compose.yml"
 
 permissions:
   contents: write
+  pull-requests: write
+
+concurrency:
+  group: kompose-convert-${{ github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  MAILGUN_API_KEY: ${{ secrets.MAILGUN_API_KEY }}
+  MAILGUN_DOMAIN: ${{ secrets.MAILGUN_DOMAIN }}
+  JWT_Secret: ${{ secrets.JWT_SECRET }}
+  STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+  STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+  POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+  POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+  POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+  POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+  POSTGRES_DEV_DB: ${{ secrets.POSTGRES_DEV_DB }}
+  POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+  GRAFANA_ADMIN_USER: ${{ secrets.GRAFANA_ADMIN_USER }}
+  GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
 
 jobs:
   convert:
     runs-on: ubuntu-latest
 
-    env:
-      MAILGUN_API_KEY: ${{ secrets.MAILGUN_API_KEY }}
-      MAILGUN_DOMAIN: ${{ secrets.MAILGUN_DOMAIN }}
-      JWT_Secret: ${{ secrets.JWT_SECRET }}
-      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-      STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
-      POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
-      POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
-      POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
-      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-      POSTGRES_DEV_DB: ${{ secrets.POSTGRES_DEV_DB }}
-      POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
-      GRAFANA_ADMIN_USER: ${{ secrets.GRAFANA_ADMIN_USER }}
-      GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install kompose
+        shell: bash
         run: |
           set -euxo pipefail
           VER="v1.33.0"
-          curl -L "https://github.com/kubernetes/kompose/releases/download/${VER}/kompose-linux-amd64" -o /usr/local/bin/kompose
+          curl -fsSL -o /usr/local/bin/kompose \
+            "https://github.com/kubernetes/kompose/releases/download/${VER}/kompose-linux-amd64"
           chmod +x /usr/local/bin/kompose
           kompose version
 
-      - name: Verify all secrets exist
+      - name: Install yq & kubeconform
+        shell: bash
+        run: |
+          set -euo pipefail
+          # yq
+          curl -fsSL -o /usr/local/bin/yq \
+            https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64
+          chmod +x /usr/local/bin/yq
+          yq --version
+          # kubeconform
+          tmp="$(mktemp -d)"
+          curl -fsSL \
+            https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz \
+            | tar -xz -C "$tmp"
+          sudo mv "$tmp/kubeconform" /usr/local/bin/kubeconform
+          kubeconform -v
+
+      - name: Verify all required secrets exist
         shell: bash
         run: |
           set -euo pipefail
@@ -49,14 +91,15 @@ jobs:
           for k in MAILGUN_API_KEY MAILGUN_DOMAIN JWT_Secret STRIPE_SECRET_KEY STRIPE_PUBLISHABLE_KEY \
                    POSTGRES_HOST POSTGRES_PORT POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DEV_DB POSTGRES_DB \
                    GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD; do
-            if [ -n "${!k:-}" ]; then echo "✅ $k found"; else echo "❌ Missing: $k" >&2; missing=1; fi
+            if [ -n "${!k:-}" ]; then echo "✅ $k"; else echo "❌ Missing: $k" >&2; missing=1; fi
           done
           if [ "$missing" -ne 0 ]; then
-            echo "❌ Missing secrets — please add them in GitHub → Settings → Secrets → Actions"
+            echo "Missing secrets — add them in GitHub → Settings → Secrets → Actions"
             exit 1
           fi
 
-      - name: Convert docker-compose to Kubernetes
+      - name: Run kompose conversion (sanitized env)
+        id: convert
         shell: bash
         env: {}
         run: |
@@ -65,47 +108,66 @@ jobs:
           tmpdir="$(mktemp -d)"
           cp 7project/docker-compose.yml "$tmpdir/docker-compose.yml"
 
-          # Run kompose in clean env to avoid value expansion
+          # Convert with a clean environment to avoid unintentional $VAR expansion
           env -i PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin" HOME="$HOME" \
             bash -c 'cd "$0" && kompose convert -f docker-compose.yml --with-kompose-annotation=false' "$tmpdir"
 
-          # Move results back
+          # Collect outputs (skip ingress.yml)
+          mkdir -p k8s_out
+          shopt -s nullglob
           for f in "$tmpdir"/*.yaml "$tmpdir"/*.yml; do
             [ -e "$f" ] || continue
             base="$(basename "$f")"
             [ "$base" = "ingress.yml" ] && continue
-            mv -f "$f" "7project/k8s/$base"
+            cp -f "$f" "k8s_out/$base"
+          done
+          echo "outdir=k8s_out" >> "$GITHUB_OUTPUT"
+
+      - name: Patch manifests (namespace, labels, hostPort removal)
+        shell: bash
+        run: |
+          set -euo pipefail
+          outdir="${{ steps.convert.outputs.outdir }}"
+          NS="${{ inputs.namespace || 'default' }}"
+
+          shopt -s nullglob
+          files=("$outdir"/*.yml "$outdir"/*.yaml)
+          [ ${#files[@]} -gt 0 ] || { echo "No files to patch"; exit 0; }
+
+          for f in "${files[@]}"; do
+            # Ensure metadata.namespace everywhere it makes sense
+            yq -i '
+              (.metadata.namespace |= env(NS)) // . |
+              # Add standard labels if not present
+              .metadata.labels."app.kubernetes.io/managed-by" = "kompose+gha" |
+              .metadata.labels."app.kubernetes.io/part-of"    = "lootvault"
+            ' "$f"
+
+            # Remove hostPort (GKE Autopilot-friendly)
+            yq -i '(.spec.template.spec.containers[]?.ports[]? | select(has("hostPort")) | del(.hostPort)) // . ' "$f"
           done
 
-      - name: Replace env vars in manifests
+      - name: Insert placeholder env values (never real secrets)
         shell: bash
         env: {}
         run: |
           set -euo pipefail
+          outdir="${{ steps.convert.outputs.outdir }}"
           shopt -s nullglob
-          files=(7project/k8s/*.yaml 7project/k8s/*.yml)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "No manifests to patch."
-            exit 0
-          fi
+          files=("$outdir"/*.yml "$outdir"/*.yaml)
 
           patch_env_placeholder() {
             local var="$1"
             local placeholder="\${${var}}"
             for f in "${files[@]}"; do
               awk -v v="$var" -v p="$placeholder" '
-                # match exactly: - name: VAR
                 $0 ~ "^[[:space:]]*-+[[:space:]]*name:[[:space:]]*" v "[[:space:]]*$" {
-                  print;                                  # print the name line
-                  if (getline nextline) {                 # read the next line
-                    # Keep its indentation, overwrite with value: "placeholder"
-                    match(nextline, /^[[:space:]]*/)
-                    ind = substr(nextline, 1, RLENGTH)
-                    print ind "value: \"" p "\""
-                    next
+                  print;
+                  if (getline nextline) {
+                    match(nextline, /^[[:space:]]*/); ind = substr(nextline, 1, RLENGTH);
+                    print ind "value: \"" p "\""; next
                   }
-                }
-                { print }
+                } { print }
               ' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
             done
           }
@@ -117,18 +179,71 @@ jobs:
           done
           echo "✅ Placeholders inserted."
 
-      - name: Commit and push manifests
+      - name: Validate with kubeconform
         shell: bash
         run: |
           set -euo pipefail
-          git add -A -- '7project/k8s' ':!7project/k8s/ingress.yml' ':!7project/k8s/*secrets*.yaml'
+          outdir="${{ steps.convert.outputs.outdir }}"
+          # strict schema validation; skip CRDs if any sneak in
+          kubeconform -strict -summary \
+            -ignore-missing-schemas \
+            -kubernetes-version 1.29 \
+            "$outdir"/*.yml "$outdir"/*.yaml
 
+      - name: Stage into repo path
+        shell: bash
+        run: |
+          set -euo pipefail
+          outdir="${{ steps.convert.outputs.outdir }}"
+          mkdir -p 7project/k8s
+          # Do not overwrite ingress.yml and do not add any *secrets* files
+          rsync -av --delete \
+            --exclude 'ingress.yml' \
+            --exclude '*secret*.yml' --exclude '*secret*.yaml' \
+            "$outdir"/ 7project/k8s/
+
+      - name: Commit changes (if any)
+        id: commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -A -- '7project/k8s' ':!7project/k8s/ingress.yml' ':!7project/k8s/*secret*.yml' ':!7project/k8s/*secret*.yaml'
           if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "ℹ️  No changes to commit."
             exit 0
           fi
-
-          git config user.name "github-actions[bot]"
+          git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(k8s): regenerate manifests via kompose (placeholders for secrets)"
+          git commit -m "chore(k8s): regenerate manifests via kompose (placeholders, normalized, validated)"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Push or open PR
+        if: steps.commit.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: "chore(k8s): regenerate manifests via kompose (placeholders, normalized, validated)"
+          title: "chore(k8s): regenerate manifests via kompose"
+          body: |
+            - Generated by GitHub Actions/Kompose
+            - Namespace: `${{ inputs.namespace || 'default' }}`
+            - Validated with kubeconform
+          branch: ${{ inputs.pr_branch }}
+          delete-branch: true
+          author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          base: ${{ github.ref_name }}
+          draft: ${{ inputs.open_pr != true }}
+
+      - name: Direct push instead of PR (if requested)
+        if: steps.commit.outputs.changed == 'true' && inputs.open_pr == false
+        shell: bash
+        run: |
+          set -euo pipefail
           git push
+
+      - name: Upload generated manifests as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kompose-manifests
+          path: ${{ steps.convert.outputs.outdir }}/*
+          if-no-files-found: warn

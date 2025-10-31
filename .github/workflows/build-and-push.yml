@@ -7,26 +7,36 @@ on:
       - '7project/backend/**'
       - '7project/frontend/**'
   workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Optional tag (defaults to commit SHA)"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
-  id-token: write
 
 env:
   GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   REGION: europe-west1
   REPO: containers
   SHA_TAG: ${{ github.sha }}
+  INPUT_TAG: ${{ inputs.image_tag }}
 
 jobs:
   build:
+    name: Build & Push
     runs-on: ubuntu-latest
     concurrency:
-      group: build-push
+      group: build-push-${{ github.ref_name }}
       cancel-in-progress: true
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Auth to Google Cloud
         uses: google-github-actions/auth@v2
@@ -36,42 +46,110 @@ jobs:
       - name: Setup gcloud
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Compute image names
+      - name: Compute image and cache refs
+        id: refs
+        shell: bash
         run: |
-          echo "AR_HOST=${REGION}-docker.pkg.dev" >> "$GITHUB_ENV"
-          echo "BACKEND_IMG=${REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-backend" >> "$GITHUB_ENV"
-          echo "FRONTEND_IMG=${REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-frontend" >> "$GITHUB_ENV"
-          echo "SHA_TAG=${GITHUB_SHA}" >> "$GITHUB_ENV"
+          set -euo pipefail
+          AR_HOST="${REGION}-docker.pkg.dev"
+          echo "AR_HOST=${AR_HOST}" >> "$GITHUB_ENV"
+
+          BACKEND_IMG="${AR_HOST}/${GCP_PROJECT_ID}/${REPO}/lootvault-backend"
+          FRONTEND_IMG="${AR_HOST}/${GCP_PROJECT_ID}/${REPO}/lootvault-frontend"
+
+          # Choose tag: manual input takes precedence, else commit SHA
+          TAG="${INPUT_TAG:-}"
+          if [[ -z "$TAG" ]]; then TAG="${SHA_TAG}"; fi
+
+          echo "BACKEND_IMG=${BACKEND_IMG}" >> "$GITHUB_ENV"
+          echo "FRONTEND_IMG=${FRONTEND_IMG}" >> "$GITHUB_ENV"
+          echo "EFFECTIVE_TAG=${TAG}" >> "$GITHUB_ENV"
+
+          # Buildx cache refs (registry cache)
+          echo "BACKEND_CACHE=${AR_HOST}/${GCP_PROJECT_ID}/${REPO}/buildcache:backend" >> "$GITHUB_ENV"
+          echo "FRONTEND_CACHE=${AR_HOST}/${GCP_PROJECT_ID}/${REPO}/buildcache:frontend" >> "$GITHUB_ENV"
 
       - name: Configure Docker to use gcloud as credential helper
-        run: gcloud auth configure-docker "${AR_HOST}" --quiet
+        run: gcloud auth configure-docker "${{ env.AR_HOST }}" --quiet
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
       - name: Backend — Build & Push
+        id: build_backend
         uses: docker/build-push-action@v6
         with:
           context: 7project/backend/LootVault
           file: 7project/backend/LootVault/Dockerfile
           push: true
           platforms: linux/amd64
+          cache-from: type=registry,ref=${{ env.BACKEND_CACHE }}
+          cache-to: type=registry,ref=${{ env.BACKEND_CACHE }},mode=max,compression=zstd,compression-level=7
+          labels: |
+            org.opencontainers.image.source=${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.run_id }}
+          provenance: true
+          sbom: true
           tags: |
             ${{ env.BACKEND_IMG }}:latest
-            ${{ env.BACKEND_IMG }}:${{ env.SHA_TAG }}
+            ${{ env.BACKEND_IMG }}:${{ env.EFFECTIVE_TAG }}
 
       - name: Frontend — Build & Push
+        id: build_frontend
         uses: docker/build-push-action@v6
         with:
           context: 7project/frontend/lootvault-ui
           file: 7project/frontend/lootvault-ui/Dockerfile
           push: true
           platforms: linux/amd64
+          cache-from: type=registry,ref=${{ env.FRONTEND_CACHE }}
+          cache-to: type=registry,ref=${{ env.FRONTEND_CACHE }},mode=max,compression=zstd,compression-level=7
+          labels: |
+            org.opencontainers.image.source=${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.run_id }}
+          provenance: true
+          sbom: true
           tags: |
             ${{ env.FRONTEND_IMG }}:latest
-            ${{ env.FRONTEND_IMG }}:${{ env.SHA_TAG }}
+            ${{ env.FRONTEND_IMG }}:${{ env.EFFECTIVE_TAG }}
 
       - name: Verify pushed images
+        shell: bash
         run: |
+          set -euo pipefail
           echo "Verifying images in Artifact Registry..."
-          gcloud artifacts docker images list $REGION-docker.pkg.dev/$GCP_PROJECT_ID/$REPO --limit=10 --sort-by=~UPDATE_TIME
+          gcloud artifacts docker images list \
+            ${{ env.REGION }}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.REPO }} \
+            --include-tags --format="table(DOCKER_REPOSITORY, TAGS, UPDATE_TIME)" \
+            --limit=20 --sort-by=~UPDATE_TIME
+
+      - name: Save digests artifact
+        id: save_digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          BACKEND_DIGEST='${{ steps.build_backend.outputs.digest }}'
+          FRONTEND_DIGEST='${{ steps.build_frontend.outputs.digest }}'
+
+          # Buildx returns a single digest for the pushed manifest (platform set)
+          jq -n --arg backend_image "${{ env.BACKEND_IMG }}" \
+                --arg backend_digest "$BACKEND_DIGEST" \
+                --arg frontend_image "${{ env.FRONTEND_IMG }}" \
+                --arg frontend_digest "$FRONTEND_DIGEST" \
+                --arg tag "${{ env.EFFECTIVE_TAG }}" \
+                '{
+                  backend: { image: $backend_image, digest: $backend_digest, tag: $tag },
+                  frontend: { image: $frontend_image, digest: $frontend_digest, tag: $tag }
+                }' > image-digests.json
+
+          echo "Wrote image-digests.json:"
+          cat image-digests.json
+
+      - name: Upload digests artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-digests
+          path: image-digests.json
+          if-no-files-found: error
