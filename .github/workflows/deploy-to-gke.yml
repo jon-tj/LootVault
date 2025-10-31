@@ -224,6 +224,12 @@ jobs:
             fi
           done
 
+      - name: One-time takeover for SSA conflicts
+        shell: bash
+        run: |
+          set -euo pipefail
+          kubectl apply --server-side --force-conflicts --field-manager=gha -f tmp_manifests/
+
       - name: Apply base configs + rollout (server-side apply)
         shell: bash
         run: |
