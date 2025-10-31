@@ -44,26 +44,33 @@
           "legendFormat": "rps",
           "refId": "A"
         }
-      ]
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] }
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "reqps" }
+      }
     },
     {
       "type": "stat",
       "title": "Error Rate",
       "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
       "datasource": "Prometheus",
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "value"
+      },
       "targets": [
         {
-          "expr": "100 * ( sum(rate(http_requests_received_total{code=~\"5..\",pod=~\"$pod\",namespace=\"$namespace\"}[5m])) / sum(rate(http_requests_received_total{pod=~\"$pod\",namespace=\"$namespace\"}[5m])) )",
-          "legendFormat": "error %",
-          "refId": "A"
-        },
-        {
-          "expr": "100 * ( sum(rate(http_requests_received_total{code=~\"4..\",pod=~\"$pod\",namespace=\"$namespace\"}[5m])) / sum(rate(http_requests_received_total{pod=~\"$pod\",namespace=\"$namespace\"}[5m])) )",
-          "legendFormat": "error %",
-          "refId": "A"
+          "refId": "A",
+          "expr": "100 * ( sum(rate(http_requests_received_total{code=~\"4..|5..\",pod=~\"$pod\",namespace=\"$namespace\"}[5m])) / clamp_min(sum(rate(http_requests_received_total{pod=~\"$pod\",namespace=\"$namespace\"}[5m])), 1e-9) )",
+          "legendFormat": "error %"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "percent" }
+      }
     },
     {
       "type": "stat",
@@ -76,14 +83,22 @@
           "legendFormat": "in-flight",
           "refId": "A"
         }
-      ]
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] }
+      }
     },
     {
       "type": "timeseries",
       "title": "Latency (p50 / p90 / p99)",
       "gridPos": { "x": 0, "y": 4, "w": 18, "h": 8 },
       "datasource": "Prometheus",
-      "fieldConfig": { "defaults": { "custom": { "lineInterpolation": "smooth" } } },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "lineInterpolation": "smooth" }
+        }
+      },
       "targets": [
         {
           "expr": "histogram_quantile(0.5, sum(rate(http_request_duration_seconds_bucket{pod=~\"$pod\",namespace=\"$namespace\"}[5m])) by (le))",
@@ -146,19 +161,14 @@
       "title": "Top Erroring Endpoints [1h]",
       "gridPos": { "x": 9, "y": 20, "w": 9, "h": 8 },
       "datasource": "Prometheus",
+      "options": { "showHeader": true },
       "targets": [
         {
+          "refId": "A",
           "expr": "topk(10, sum by (route,method,code) (rate(http_requests_received_total{code=~\"5..\",pod=~\"$pod\",namespace=\"$namespace\"}[1h])))",
-          "legendFormat": "{{method}} {{route}} {{code}}",
-          "refId": "A"
-        },
-        {
-          "expr": "topk(10, sum by (route,method,code) (rate(http_requests_received_total{code=~\"5..\",pod=~\"$pod\",namespace=\"$namespace\"}[1h])))",
-          "legendFormat": "{{method}} {{route}} {{code}}",
-          "refId": "A"
+          "legendFormat": "{{method}} {{route}} {{code}}"
         }
-      ],
-      "options": { "showHeader": true }
+      ]
     }
   ]
 }
