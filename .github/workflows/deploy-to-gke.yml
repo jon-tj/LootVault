@@ -112,18 +112,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           get_digest () {
             local ref="$1"
             gcloud artifacts docker images describe "$ref" --format="value(image_summary.digest)" || true
           }
+
           BACK_DIGEST=$(get_digest "$BACKEND_REF")
           FRONT_DIGEST=$(get_digest "$FRONTEND_REF")
+
           if [[ -z "${BACK_DIGEST}" || -z "${FRONT_DIGEST}" ]]; then
             echo "Could not resolve image digests for tag '${IMAGE_TAG}'. Ensure images are pushed." >&2
             exit 1
           fi
-          echo "backend_digest=sha256:${BACK_DIGEST}"   >> "$GITHUB_OUTPUT"
-          echo "frontend_digest=sha256:${FRONT_DIGEST}" >> "$GITHUB_OUTPUT"
+
+          normalize() { local d="$1"; d="${d#sha256:}"; echo "sha256:${d}"; }
+
+          echo "backend_digest=$(normalize "$BACK_DIGEST")"   >> "$GITHUB_OUTPUT"
+          echo "frontend_digest=$(normalize "$FRONT_DIGEST")" >> "$GITHUB_OUTPUT"
 
       - name: Install envsubst
         run: |
