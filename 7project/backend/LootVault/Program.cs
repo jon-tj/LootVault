@@ -125,6 +125,7 @@ builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
+builder.Services.AddScoped<IReviewService, LootVault.Services.ReviewService>();
 // Add services to the container.
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter())); // For APIs
 builder.Services.AddSignalR();
