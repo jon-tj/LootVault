@@ -17,13 +17,15 @@ namespace LootVault.Controllers
     {
         private readonly IHubContext<ProductHub> _productHub;
         private readonly IProductService _products;
+        private readonly ICampaignService _campaigns;
         private readonly ILogger<ProductsController> _logger;
 
-        public ProductsController(IProductService products, ILogger<ProductsController> logger, IHubContext<ProductHub> productHub)
+        public ProductsController(IProductService products, ILogger<ProductsController> logger, IHubContext<ProductHub> productHub, ICampaignService campaigns)
         {
             _products = products;
             _logger = logger;
             _productHub = productHub;
+            _campaigns = campaigns;
         }
         private static ProductSlim ToSlim(Product p) => new(p.Id, p.Name, p.Description, p.Price, (int)p.Category, p.ImageUrl, p.CampaignPrice);
 
@@ -152,6 +154,8 @@ namespace LootVault.Controllers
 
             var updatedOk = await _products.UpdateProductAsync(product, file);
             if (!updatedOk) return BadRequest("Update failed");
+
+            await _campaigns.RecomputeNowAsync(id);
 
             var updated = await _products.GetProductByIdAsync(id);
 

@@ -18,18 +18,21 @@ namespace LootVault.Tests.Controllers
         private readonly Mock<IProductService> _mockProductService;
         private readonly Mock<ILogger<ProductsController>> _mockControllerLogger;
         private readonly Mock<IHubContext<ProductHub>> _mockHub;
+        private readonly Mock<ICampaignService> _mockCampaignService;
         private readonly ProductsController _controller;
 
         public ProductsControllerTests()
         {
             _mockProductService = new Mock<IProductService>();
             _mockControllerLogger = new Mock<ILogger<ProductsController>>();
+            _mockCampaignService = new Mock<ICampaignService>();
             _mockHub = new Mock<IHubContext<ProductHub>>();
 
             _controller = new ProductsController(
                 _mockProductService.Object,
                 _mockControllerLogger.Object,
-                _mockHub.Object
+                _mockHub.Object,
+                _mockCampaignService.Object
             );
         }
 
