@@ -40,11 +40,8 @@ namespace LootVault.Controllers
             var cachedDir = Path.Combine(basePath, "Cache");
             var dirs = new[] { compiledDir, cachedDir }.Where(Directory.Exists);
             var candidates = dirs.SelectMany(d => Directory.EnumerateFiles(d)).Where(p => AllowedExts.Contains(Path.GetExtension(p))).ToArray();
-            if (candidates.Length == 0) return NotFound("No images available in Compiled or Cached directories.");
 
-            var candidates = Directory.EnumerateFiles(sourceDir)
-                .Where(p => AllowedExts.Contains(Path.GetExtension(p)))
-                .ToArray();
+            if (candidates.Length == 0) return NotFound("No images available in Compiled or Cached directories.");
 
             var sourcePath = candidates[Random.Shared.Next(candidates.Length)];
             return ServeImage(sourcePath, width, type);
