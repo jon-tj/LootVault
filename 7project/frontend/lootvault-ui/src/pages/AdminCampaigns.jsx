@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, useContext, useCallback } from "react";
 import { AuthContext } from "../js/AuthContext";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
-import { CHART_COLORS, useAuthHeaders, useSort, formatDate, formatCurrency, slugify, openProductInNewTab } from "../admin/shared";
+import { CHART_COLORS, useAuthHeaders, useSort, formatDate, slugify, openProductInNewTab } from "../admin/shared";
+import { formatMoney } from "../services/formatMoney";
 
 const AdminCampaigns = () => {
 	const { token } = useContext(AuthContext);
@@ -221,10 +222,6 @@ const AdminCampaigns = () => {
 		}
 	}
 
-	function formatMoney(n) {
-		return formatCurrency(Number(n || 0));
-	}
-
 	function formatDiscountDisplay({ method, value }, base, discounted) {
 		const mm = normalizeMethod(method);
 		if (mm === "Percent") return `${Number(value || 0)}%`;
@@ -356,9 +353,9 @@ const AdminCampaigns = () => {
 													<td style={styles.td}>{c.productName}</td>
 													<td style={styles.td}>{c.category}</td>
 													<td style={styles.td}>{normalizeMethod(c.method)}</td>
-													<td style={{ ...styles.tdRight }}>{formatCurrency(base)}</td>
+													<td style={{ ...styles.tdRight }}>{formatMoney(base)}</td>
 													<td style={{ ...styles.tdRight }}>{formatDiscountDisplay(c, base, discounted)}</td>
-													<td style={{ ...styles.tdRight }}>{formatCurrency(discounted)}</td>
+													<td style={{ ...styles.tdRight }}>{formatMoney(discounted)}</td>
 													<td style={styles.td}>{formatDate(c.validFrom)}</td>
 													<td style={styles.td}>{formatDate(c.validUntil)}</td>
 													<td style={styles.td}>{c.isExpired ? <span style={styles.expiredBadge}>Expired</span> : <span style={styles.activeBadge}>Active</span>}</td>

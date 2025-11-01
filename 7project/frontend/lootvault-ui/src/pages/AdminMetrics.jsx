@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, useContext } from "react";
 import { AuthContext } from "../js/AuthContext";
 import { PieChart, Pie, Cell, Tooltip, Legend, BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
-import { CHART_COLORS, normalizeBuckets, formatCurrency, formatDateTime, useSort } from "../admin/shared";
+import { CHART_COLORS, normalizeBuckets, formatDateTime, useSort } from "../admin/shared";
+import { formatMoney } from "../services/formatMoney";
 
 const AdminMetrics = () => {
 	const { token } = useContext(AuthContext);
@@ -178,11 +179,11 @@ const AdminMetrics = () => {
 						</div>
 						<div style={styles.kpiCard}>
 							<div style={styles.kpiLabel}>Gross Merchandise Value</div>
-							<div style={styles.kpiValue}>{formatCurrency(analytics.grossMerchandiseValue)}</div>
+							<div style={styles.kpiValue}>{formatMoney(analytics.grossMerchandiseValue)}</div>
 						</div>
 						<div style={styles.kpiCard}>
 							<div style={styles.kpiLabel}>Average Order Value</div>
-							<div style={styles.kpiValue}>{formatCurrency(analytics.averageOrderValue)}</div>
+							<div style={styles.kpiValue}>{formatMoney(analytics.averageOrderValue)}</div>
 						</div>
 					</div>
 
@@ -347,7 +348,7 @@ const AdminMetrics = () => {
 														{o.__status}
 													</button>
 												</td>
-												<td style={{ ...styles.tdRight, whiteSpace: "nowrap" }}>{formatCurrency(o.totalAmount)}</td>
+												<td style={{ ...styles.tdRight, whiteSpace: "nowrap" }}>{formatMoney(o.totalAmount)}</td>
 												<td style={styles.td}>
 													{(o.lines || []).map((l, i) => {
 														const label = `${l.quantity}× ${l.productName}`;

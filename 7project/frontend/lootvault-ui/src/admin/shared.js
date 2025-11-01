@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, useContext } from "react";
+import { useEffect, useMemo, useRef, useState, useContext } from "react";
 import { AuthContext } from "../js/AuthContext";
 
 export const CATEGORY_NAMES = ["Unknown", "Games", "Accessories", "Consoles", "Merch", "Buffs"];
@@ -35,19 +35,6 @@ export const statusLabel = (s) => {
   if (typeof s === "string") return s;
   return STATUS_NAMES[s] ?? `Status ${s}`;
 };
-
-export function formatCurrency(v, currency = "USD") {
-  if (v === null || v === undefined || isNaN(v)) return "-";
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 2,
-    }).format(Number(v));
-  } catch {
-    return Number(v).toFixed ? Number(v).toFixed(2) : String(v);
-  }
-}
 
 export function formatDateTime(dt) {
   if (!dt) return "-";
