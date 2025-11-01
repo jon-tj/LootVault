@@ -34,6 +34,7 @@ services:
       LOG_RETAIN_DAYS: "31"
       AUTO_MIGRATE: "1"
       METRICS_ENABLED: "1"
+      LOG_SENSITIVE_DATA: "0"
       CARD_IMAGES_PATH: /app/CardImages
       USE_HTTPS_REDIRECT: "0"
     ports:

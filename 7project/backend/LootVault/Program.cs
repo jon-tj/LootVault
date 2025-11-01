@@ -159,8 +159,12 @@ builder.Services.AddDbContext<LootContext>(options =>
     if (usePostgres)
     {
         options.UseNpgsql(pgConn!, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3))
-            .EnableDetailedErrors()
-            .EnableSensitiveDataLogging(); // only in dev
+            .EnableDetailedErrors();
+
+        if (Environment.GetEnvironmentVariable("LOG_SENSITIVE_DATA") == "1")
+        {
+            options.EnableSensitiveDataLogging();
+        }
     }
     else
     {
@@ -209,8 +213,8 @@ builder.Services.AddAuthentication(options =>
     // create symmetric key, signing, issuer, audience; or use IdentityServer
     options.TokenValidationParameters = new TokenValidationParameters
     {
-        ValidateIssuer = true,
-        ValidateAudience = true,
+        ValidateIssuer = !string.IsNullOrWhiteSpace(jwtIssuer),
+        ValidateAudience = !string.IsNullOrWhiteSpace(jwtAudience),
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
         ValidIssuer = jwtIssuer,
@@ -285,12 +289,11 @@ var app = builder.Build();
 
 #region Configuration for Images
 
-var imagesRoot = Environment.GetEnvironmentVariable("CARD_IMAGES_PATH")
-                 ?? Path.Combine(AppContext.BaseDirectory, "CardImages");
+var imagesRoot = Environment.GetEnvironmentVariable("CARD_IMAGES_PATH") ?? Path.Combine(AppContext.BaseDirectory, "CardImages");
 Directory.CreateDirectory(Path.Combine(imagesRoot, "Compiled"));
 Directory.CreateDirectory(Path.Combine(imagesRoot, "Cache"));
 
-# endregion
+#endregion
 
 app.UseForwardedHeaders(new ForwardedHeadersOptions
 {

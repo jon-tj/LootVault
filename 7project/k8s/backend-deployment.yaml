@@ -112,6 +112,8 @@ spec:
               value: "1"
             - name: HUGGINGFACE_API_TOKEN
               value: "${HUGGINGFACE_API_TOKEN}"
+            - name: LOG_SENSITIVE_DATA
+              value: "0"
           livenessProbe:
             httpGet:
               path: /api/health
