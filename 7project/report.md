@@ -11,12 +11,12 @@
 
 **Group Members**:
 
-- Student number, Deividas Strungys, Ferrs88
+- 266582, Deividas Strungys, Ferrs88
 - 257052, Jon Henrik Tjemsland, jon-tj
 - 267201, Kiran Vågen, Vaakir
 
 **Brief Description**:
-LootVault is an e-commerce website for customers to find and order gaming-related products, such as franchise-specific merch and in-game buffs. 
+LootVault is an e-commerce website for customers to find and order gaming-related products, such as franchise-specific merch and in-game buffs.
 It aims to provide a complete shopping experience with fun discovery and accessible design.
 Scalability targets up to 10k concurrent users with caching, monitoring, and performance goals under 1s page load.
 
@@ -34,54 +34,54 @@ graph TD
 
 ### Components
 
-- **Testing**:  
+- **Testing**:
   Validates system functionality and performance through automated and manual tests to ensure stability before release. Includes end-to-end testing and unit tests.
 
-- **Email Service**:  
+- **Email Service**:
   Sends notifications such as order confirmations and promotional messages to users.
 
-- **Campaign and Product Services**:  
+- **Campaign and Product Services**:
   Handles CRUD for campaigns and products.
 
-- **Review Service**:  
+- **Review Service**:
   Handles CRUD for user reviews and displaying on product pages.
 
-- **User Service**:  
+- **User Service**:
   Handles CRUD for user accounts and GET-ing user-specific data.
 
-- **Auth Controller**:  
+- **Auth Controller**:
   Oversees login, registration, and access control for users and admins.
 
-- **Chatbot Controller**:  
+- **Chatbot Controller**:
   Provides automated chat assistance using DeepSeek hosted on HuggingFace.
 
-- **Metrics Controller**:  
+- **Metrics Controller**:
   Collects and exposes usage, performance, and sales metrics for monitoring and analysis.
 
-- **Stripe Controller**:  
+- **Stripe Controller**:
   Processes payments, refunds, and transactions securely.
 
-- **React Frontend**:  
+- **React Frontend**:
   Delivers a responsive and accessible user interface for browsing and shopping.
 
-- **Monitoring**:  
+- **Monitoring**:
   Tracks system performance, uptime, and errors to maintain reliability and availability.
-
 
 ### Technologies Used
 
-- **Backend**: ASP.net, 
+- **Backend**: ASP.net,
 - **Database**: PostgreSQL and SQLite for testing
-- **Cloud Services**: GitHub Actions, Google Cloud Run
+- **Cloud Services**: GitHub Actions, GKE (aka. Google Kubernetes Engine)
 - **Container Orchestration**: [e.g., Docker, Kubernetes]
-- **Other**: Prometheus, Grafana, 
+- **Other**: Prometheus, Grafana,
 
 ## Prerequisites
 
 ### System Requirements
+
 - Operating System: Compatible with Linux, macOS, and Windows 10 or later.
 - Minimum RAM: 8 GB recommended for development environments.
-- Storage: At least 4 GB of free disk space for project files, dependencies, and Docker images.
+- Storage: At least 6 GB of free disk space for project files, dependencies, and Docker images.
 
 ### Required Software
 
@@ -117,8 +117,8 @@ Docker Compose 2.0+          # Local orchestration for multi-service setup
 ### 1. Clone the Repository
 
 ```bash
-git clone [your-repository-url]
-cd [repository-name]
+git clone https://github.com/dat515-2025/Group-4.git LootVault
+cd LootVault
 ```
 
 ### 2. Install Dependencies
@@ -126,7 +126,6 @@ cd [repository-name]
 ```bash
 cd 7project/frontend/lootvault-ui/
 npm install
-npm start                    # Optional: start frontend --> open new terminal
 cd ../../../                 # Undo `cd` command
 ```
 
@@ -149,6 +148,11 @@ Stripe key
 # Grafana, HuggingFace, Postgres are stored in GitHub secrets.
 ```
 
+```bash
+# If we run this as docker --> not kubernetes:
+# Edit .env , which can be found here: 7project/.env
+```
+
 ## Deployment Instructions
 
 ### Local Deployment
@@ -157,6 +161,10 @@ Stripe key
 cd 7project/backend/LootVault/
 dotnet run
 cd ../../../                 # Undo `cd` command
+```
+
+```bash
+bash -c 'cd 7project/backend/LootVault && dotnet run & cd 7project/frontend/lootvault-ui && npm start' # Run both frontend and backend
 ```
 
 ### Cloud Deployment
@@ -177,6 +185,7 @@ curl https://lootvault.phodra.vip/api/products
 ### Unit Tests
 
 ```bash
+
 ```
 
 ### Integration Tests
@@ -255,9 +264,9 @@ curl http://localhost:3000/api/images/random --output tmp.png
 > This information is used for individual grading.
 > Link to the specific commit on GitHub for each contribution.
 
-| Task/Component                                                      | Assigned To | Status        | Time Spent | Difficulty | Notes       |
-| ------------------------------------------------------------------- | ----------- | ------------- | ---------- | ---------- | ----------- |
-| Project Setup & Repository                                          | [Name]      | ✅ Complete    | [X hours]  | Medium     | [Any notes] |
+| Task/Component                                                       | Assigned To | Status         | Time Spent | Difficulty | Notes       |
+| -------------------------------------------------------------------- | ----------- | -------------- | ---------- | ---------- | ----------- |
+| Project Setup & Repository                                           | [Name]      | ✅ Complete    | [X hours]  | Medium     | [Any notes] |
 | [Design Document](https://github.com/dat515-2025/group-name)         | [Name]      | ✅ Complete    | [X hours]  | Easy       | [Any notes] |
 | [Backend API Development](https://github.com/dat515-2025/group-name) | [Name]      | ✅ Complete    | [X hours]  | Hard       | [Any notes] |
 | [Database Setup & Models](https://github.com/dat515-2025/group-name) | [Name]      | ✅ Complete    | [X hours]  | Medium     | [Any notes] |

@@ -1,6 +1,6 @@
 # LootVault
 
-[![Kompose Convert](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml) [![Build and Push Images](https://github.com/dat515-2025/Group-4/actions/workflows/build-and-push.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/build-and-push.yml) 
+[![Kompose Convert](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml) [![Build and Push Images](https://github.com/dat515-2025/Group-4/actions/workflows/build-and-push.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/build-and-push.yml)
 [![Deploy to GKE](https://github.com/dat515-2025/Group-4/actions/workflows/deploy-to-gke.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/deploy-to-gke.yml)
 
 
@@ -64,6 +64,16 @@ docker compose up
 ```
 
 Home page: <http://localhost:8080/>
+
+#### Supporting HTTPS
+
+For simplisity we going to use kubernetes, since pretty much everything should be already in place with some minor fixes that needed to be done.\
+Inside `7project/k8s/cert-managed.yaml` change `domains`. Add correct domain(s).
+
+Kubernetes part (gke)
+[...]
+
+Next in your domain provider add
 
 ## Commands
 
