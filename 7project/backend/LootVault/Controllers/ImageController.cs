@@ -72,7 +72,8 @@ namespace LootVault.Controllers
             var safeName = Path.GetFileName(name);
             var baseName = Path.GetFileNameWithoutExtension(safeName);
 
-            var sourceDir = Path.Combine(GetImagesRoot(), "Compiled");
+            var basePath = GetImagesRoot();
+            var sourceDir = Path.Combine(basePath, "Compiled");
 
             var sourcePath = Directory.EnumerateFiles(sourceDir, baseName + ".*")
                 .FirstOrDefault(p => AllowedExts.Contains(Path.GetExtension(p)));
@@ -85,7 +86,8 @@ namespace LootVault.Controllers
 
         private IActionResult ServeImage(string sourcePath, int? width, string? type)
         {
-            var cacheDir = Path.Combine(GetImagesRoot(), "Cache");
+            var basePath = GetImagesRoot();
+            var cacheDir = Path.Combine(basePath, "Cache");
             Directory.CreateDirectory(cacheDir);
 
             // decide output format from ?type= (defaults to source ext if absent)
