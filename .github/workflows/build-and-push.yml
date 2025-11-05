@@ -19,8 +19,8 @@ permissions:
 
 env:
   GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
-  REGION: europe-west1
-  REPO: containers
+  REGION: ${{ secrets.GKE_LOCATION || 'europe-west1' }}
+  REPO: ${{ secrets.REPO || 'containers' }}
   SHA_TAG: ${{ github.sha }}
   INPUT_TAG: ${{ inputs.image_tag }}
 

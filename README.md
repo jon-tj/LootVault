@@ -1,6 +1,6 @@
 # LootVault
 
-[![Kompose Convert](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml) [![Build and Push Images](https://github.com/dat515-2025/Group-4/actions/workflows/build-and-push.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/build-and-push.yml) 
+[![Kompose Convert](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/kompose-convert.yml) [![Build and Push Images](https://github.com/dat515-2025/Group-4/actions/workflows/build-and-push.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/build-and-push.yml)
 [![Deploy to GKE](https://github.com/dat515-2025/Group-4/actions/workflows/deploy-to-gke.yml/badge.svg)](https://github.com/dat515-2025/Group-4/actions/workflows/deploy-to-gke.yml)
 
 
@@ -24,7 +24,11 @@ Before starting the application, make sure to update the configuration files:
 - Update appsettings.json and appsettings.Development.json — replace all `change_me` placeholders with valid values.
 - Update the .env file with your environment variables.
 - If you going to run it in kubernetes type of system, you are expected to have these envs in settings/secrets/action:
-```
+```bash
+REPO # default:containers
+GKE_CLUSTER # cluster name
+GKE_LOCATION #server region
+GKE_STATIC_IP #cluster ip
 FROM_EMAIL
 GCP_PROJECT_ID
 GCP_SA_KEY

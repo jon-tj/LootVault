@@ -38,12 +38,12 @@ concurrency:
 
 env:
   USE_GKE_GCLOUD_AUTH_PLUGIN: "True"
-  GKE_CLUSTER: lootvault-auto
-  GKE_LOCATION: europe-west1
-  REGION: europe-west1
-  REPO: containers
+  GKE_CLUSTER: ${{ secrets.GKE_CLUSTER }}
+  GKE_LOCATION: ${{ secrets.GKE_LOCATION || 'europe-west1' }}
+  REGION: ${{ secrets.GKE_LOCATION || 'europe-west1' }}
+  REPO: ${{ secrets.REPO || 'containers' }}
   IMAGE_TAG: ${{ inputs.image_tag || 'latest' }}
-  STATIC_IP: "34.111.138.19"
+  STATIC_IP: ${{ secrets.GKE_STATIC_IP }}
 
   GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   GMAIL_USER: ${{ secrets.GMAIL_USER }}
@@ -184,16 +184,6 @@ jobs:
               sed -i "0,/image:/{s|image:.*|image: ${FRONTEND_IMG}|}" "$dep"
             fi
           done
-
-      # - name: Pin seed-cardimages init image to backend digest
-      #   shell: bash
-      #   run: |
-      #     set -euo pipefail
-      #     BACKEND_IMG="${{ env.REGION }}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPO}/lootvault-backend@${{ steps.digests.outputs.backend_digest }}"
-
-      #     # Replace the placeholder in any deployment file that contains the seed init
-      #     find tmp_manifests -type f \( -name "*deployment*.yml" -o -name "*deployment*.yaml" \) -print0 | \
-      #       xargs -0 sed -i "s|image: __BACKEND_IMAGE_DIGEST__|image: ${BACKEND_IMG}|g"
 
       - name: Create/Update Prometheus & Grafana ConfigMaps from repo
         shell: bash
