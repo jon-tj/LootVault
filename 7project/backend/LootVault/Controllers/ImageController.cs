@@ -23,9 +23,12 @@ namespace LootVault.Controllers
         private static string GetImagesRoot()
         {
             var fromEnv = Environment.GetEnvironmentVariable("CARD_IMAGES_PATH");
-            return !string.IsNullOrWhiteSpace(fromEnv)
-                ? fromEnv
-                : Path.Combine(AppContext.BaseDirectory, "CardImages");
+            if (!string.IsNullOrWhiteSpace(fromEnv))
+                return fromEnv;
+
+            var projectRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..")); // Kind of nasty but works for now
+            var cardImagesPath = Path.Combine(projectRoot, "CardImages");
+            return cardImagesPath;
         }
 
         // GET /api/images/random
