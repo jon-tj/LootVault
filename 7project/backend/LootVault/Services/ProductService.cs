@@ -38,7 +38,7 @@ public class ProductService : IProductService
         }
         else if (!string.IsNullOrWhiteSpace(product.ImageUrl))
         {
-            _logger.LogInformation("Reusing existing image {ImageUrl} for new product.", product.ImageUrl);
+            _logger.LogInformation("Reusing existing image {@ImageUrl} for new product.", product.ImageUrl);
         }
 
         _context.Products.Add(product);
@@ -86,7 +86,7 @@ public class ProductService : IProductService
         else if (!string.IsNullOrWhiteSpace(product.ImageUrl))
         {
             existingProduct.ImageUrl = product.ImageUrl;
-            _logger.LogInformation("Updated product {Id} to reuse existing image {ImageUrl}.", product.Id, product.ImageUrl);
+            _logger.LogInformation("Updated product {@Id} to reuse existing image {@ImageUrl}.", product.Id, product.ImageUrl);
         }
 
         await _context.SaveChangesAsync();
