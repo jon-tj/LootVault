@@ -139,19 +139,58 @@ cd ../../../                 # Undo `cd` command
 
 ### 4. Configuration
 
-```bash
-# `appsettings.json` contains the variables to update, including:
-Mailgun key + domain
-GMail username + password
-JWT key
-Stripe key
-# Grafana, HuggingFace, Postgres are stored in GitHub secrets.
-```
+Required Github secrets (`settings/secrets/action`) for the GKE (Google Kubernetes Engine) deployment:
+
+| Secret Name                 | Description                                    |
+| --------------------------- | ---------------------------------------------- |
+| `FROM_EMAIL`                | Default sender email                           |
+| `GCP_PROJECT_ID`            | GCP project identifier                         |
+| `GCP_SA_KEY`                | Base64-encoded GCP service account key         |
+| `GCP_SERVICE_ACCOUNT_EMAIL` | GCP service account email                      |
+| `GMAIL_PASSWORD`            | Gmail password                                 |
+| `GMAIL_USER`                | Gmail username                                 |
+| `GRAFANA_ADMIN_PASSWORD`    | Grafana admin password                         |
+| `GRAFANA_ADMIN_USER`        | Grafana admin username                         |
+| `HUGGINGFACE_API_TOKEN`     | HuggingFace API key                            |
+| `JWT_SECRET`                | JWT signing secret                             |
+| `MAILGUN_API_KEY`           | Mailgun API key                                |
+| `MAILGUN_DOMAIN`            | Mailgun domain                                 |
+| `POSTGRES_DB`               | PostgreSQL database name                       |
+| `POSTGRES_DEV_DB`           | PostgreSQL dev database name                   |
+| `POSTGRES_HOST`             | PostgreSQL host                                |
+| `POSTGRES_PASSWORD`         | PostgreSQL password                            |
+| `POSTGRES_PORT`             | PostgreSQL port                                |
+| `POSTGRES_USER`             | PostgreSQL user                                |
+| `STRIPE_PUBLISHABLE_KEY`    | Stripe public key                              |
+| `STRIPE_SECRET_KEY`         | Stripe secret key                              |
+| `REPO`                      | GitHub repository name (default: `containers`) |
+| `GKE_CLUSTER`               | GKE cluster name                               |
+| `GKE_LOCATION`              | Cluster region (e.g., `europe-west1`)          |
+| `GKE_STATIC_IP`             | Static external IP for the cluster             |
+
+In case it's ran as a docker, it's expected for the developer to change `.env` file which can be found in `7project/` folder.
+
+Example of the .env file:
 
 ```bash
-# If we run this as docker --> not kubernetes:
-# Edit .env , which can be found here: 7project/.env
+# Avoid pushing me to the repo (with sensitive data)
+
+# PostgreSQL
+POSTGRES_HOST=postgres
+POSTGRES_PORT=5432
+POSTGRES_USER=lootvault
+POSTGRES_PASSWORD=lootvaultpass
+POSTGRES_DB=lootvault_prod_db
+POSTGRES_DEV_DB=lootvault_dev_db
+
+# Grafana
+GRAFANA_ADMIN_USER=your_admin_user
+GRAFANA_ADMIN_PASSWORD=your_admin_password
+
+# [...]
 ```
+
+In case developer is unable to run it or doesn't want to run it in docker or kubernetes, developer is expect to update `appsettings`.* which can be found in `7projects/backend/LootVault`
 
 ## Deployment Instructions
 
@@ -169,11 +208,40 @@ bash -c 'cd 7project/backend/LootVault && dotnet run & cd 7project/frontend/loot
 
 ### Cloud Deployment
 
+This setup uses Kubernetes files/manifests that can be found `7project/k8s`. It's automated through Github actions.\
+It is expected for developer to have all the secrets correctly configured in their repository Github secrets (`settings/secrets/action`).
+
+If cluster is not created yet, it can be created using something like this:
+> Note: We expect that you will change project id which is `lootvault-476208` to something else same goes for the cluster name and going to update it accordingly.
+
+```bash
+gcloud beta container --project "lootvault-476208" clusters create-auto "lootvault-auto" \
+--region "europe-west1" \
+--release-channel "regular" \
+--enable-ip-access \
+--enable-google-cloud-access \
+--network "projects/lootvault-476208/global/networks/gke-net" \
+--subnetwork "projects/lootvault-476208/regions/europe-west1/subnetworks/gke-net" \
+--scopes=https://www.googleapis.com/auth/devstorage.read_only,https://www.googleapis.com/auth/logging.write,https://www.googleapis.com/auth/monitoring,https://www.googleapis.com/auth/service.management.readonly,https://www.googleapis.com/auth/servicecontrol,https://www.googleapis.com/auth/trace.append
+```
+
+After running this command and making sure that you have a cluster, you are expected to update deploy-to-gke.yml and build-and-push.yml that can be found in `.github/workflows` folder
+
+These workflows will be triggered either by making some changes in one of these folders `7project/backend/Lootvault` ,`7project/frontend/lootvault-ui` or by triggering them manually through the github.
+
+For the automatic trigger after the changes were made you expected to run (in other words to push it to the repository):
 ```bash
 git push
 ```
 
 ### Verification
+
+> Note:
+>
+> - Grafana and postgresql work only when running via Docker or Kubernetes.
+> - In case postgresql fails it will use sqlite
+> - Backend logs are stored in `7project/backend/LootVault/logs`
+> - In case when trying to run docker compose it shows some sort of message about docker.sock, make sure that docker is running.
 
 ```bash
 # Check if services are running
