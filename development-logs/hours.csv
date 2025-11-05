@@ -81,3 +81,5 @@ Date,Name,Start,End,Tag,WorkingOn
 27.10.2025,mr_unknown,18:00,22:00,Kubernetes,Further testing and fixing on GKE deployment and related things;
 28.10.2025,mr_unknown,08:00,12:00,Multi,Implementation of swagger for backend API documentation; Random Image API endpoint for testing purposes; Fixed ingress and Caddyfile so that swagger is accessible;
 29.10.2025,mr_unknown,20:00,22:00,Multi,SignalR real-time updates for product changes;
+31.10.2025,mr_unknown,17:00,19:00,Docker & Kubernetes,Docker cleanup and optimization; Kubernetes optimizations; Cleanup of github workflows;
+05.11.2025,mr_unknown,08:00,13:00,Multi,Email confirmation and resend confirmation email feature; Login and Register design changes; Patch security issues; Fix env file issues related to bot; Fix image upload issues and design changes for admin product and edit page.
