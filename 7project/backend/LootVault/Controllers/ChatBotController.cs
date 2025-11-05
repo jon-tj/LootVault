@@ -17,10 +17,10 @@ namespace LootVault.Controllers
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly string _hfToken;
 
-        public ChatBotController(IHttpClientFactory httpClientFactory)
+        public ChatBotController(IHttpClientFactory httpClientFactory, IConfiguration configuration)
         {
             _httpClientFactory = httpClientFactory;
-            _hfToken = Environment.GetEnvironmentVariable("CHATBOT_API_TOKEN") ?? "";
+            _hfToken = Environment.GetEnvironmentVariable("HUGGINGFACE_API_TOKEN") ?? configuration["HuggingFace:ApiToken"] ?? "";
         }
 
         public class ChatRequest
