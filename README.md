@@ -23,7 +23,29 @@ Before starting the application, make sure to update the configuration files:
 
 - Update appsettings.json and appsettings.Development.json — replace all `change_me` placeholders with valid values.
 - Update the .env file with your environment variables.
-- If you going to run it in kubernetes type of system, you are expected to have these envs in settings/secrets/action: GCP_PROJECT_ID,GCP_SA_KEY,GCP_SERVICE_ACCOUNT_EMAIL,GMAIL_PASSWORD,GMAIL_USER,GRAFANA_ADMIN_PASSWORD,GRAFANA_ADMIN_USER,JWT_SECRET,MAILGUN_API_KEY,MAILGUN_DOMAIN,POSTGRES_DB,POSTGRES_DEV_DB,POSTGRES_HOST,POSTGRES_PASSWORD,POSTGRES_PORT,POSTGRES_USER,STRIPE_PUBLISHABLE_KEY,STRIPE_SECRET_KEY
+- If you going to run it in kubernetes type of system, you are expected to have these envs in settings/secrets/action:
+```
+FROM_EMAIL
+GCP_PROJECT_ID
+GCP_SA_KEY
+GCP_SERVICE_ACCOUNT_EMAIL
+GMAIL_PASSWORD
+GMAIL_USER
+GRAFANA_ADMIN_PASSWORD
+GRAFANA_ADMIN_USER
+HUGGINGFACE_API_TOKEN
+JWT_SECRET
+MAILGUN_API_KEY
+MAILGUN_DOMAIN
+POSTGRES_DB
+POSTGRES_DEV_DB
+POSTGRES_HOST
+POSTGRES_PASSWORD
+POSTGRES_PORT
+POSTGRES_USER
+STRIPE_PUBLISHABLE_KEY
+STRIPE_SECRET_KEY
+```
 
 > **Note:** If you run the project without Docker, it will default to using SQLite instead of PostgreSQL
 
