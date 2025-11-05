@@ -101,6 +101,7 @@ namespace LootVault.Controllers
                 return BadRequest();
 
             var file = form.Files.FirstOrDefault();
+            var imageUrl = form["imageUrl"].FirstOrDefault();
 
             if (!decimal.TryParse(form["price"], out var price))
                 return BadRequest("Invalid price.");
@@ -114,7 +115,8 @@ namespace LootVault.Controllers
                 Name = form["name"]!,
                 Description = form["description"]!,
                 Price = price,
-                Category = category
+                Category = category,
+                ImageUrl = imageUrl ?? string.Empty
             };
 
             var created = await _products.CreateProductAsync(product, file);
@@ -132,16 +134,14 @@ namespace LootVault.Controllers
         public async Task<IActionResult> Update(int id)
         {
             var form = await Request.ReadFormAsync();
-            if (string.IsNullOrEmpty(form["name"]) ||
-                    string.IsNullOrEmpty(form["description"]) ||
-                    string.IsNullOrEmpty(form["price"]) ||
-                    string.IsNullOrEmpty(form["category"]))
+            if (string.IsNullOrEmpty(form["name"]) || string.IsNullOrEmpty(form["description"]) || string.IsNullOrEmpty(form["price"]) || string.IsNullOrEmpty(form["category"]))
                 return BadRequest();
 
             if (!Enum.TryParse<ProductCategory>(form["category"], true, out var category))
                 return BadRequest("Invalid product category");
 
             var file = form.Files.FirstOrDefault();
+            var imageUrl = form["imageUrl"].FirstOrDefault();
 
             var product = new Product
             {
@@ -149,13 +149,14 @@ namespace LootVault.Controllers
                 Name = form["name"]!,
                 Description = form["description"]!,
                 Price = decimal.Parse(form["price"]!),
-                Category = (ProductCategory)int.Parse(form["category"]!)
+                Category = (ProductCategory)int.Parse(form["category"]!),
+                ImageUrl = imageUrl ?? string.Empty
             };
 
             var updatedOk = await _products.UpdateProductAsync(product, file);
             if (!updatedOk) return BadRequest("Update failed");
 
-            await _campaigns.RecomputeNowAsync(id);
+            await _campaigns.RecomputeNowAsync(id); // Consider campaign price updates only when the price changes
 
             var updated = await _products.GetProductByIdAsync(id);
 

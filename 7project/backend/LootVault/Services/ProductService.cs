@@ -1,5 +1,6 @@
 using LootVault.Model;
 using LootVault.Data;
+using System.Security.Cryptography;
 
 namespace LootVault.Services;
 
@@ -33,27 +34,15 @@ public class ProductService : IProductService
     {
         if (file != null)
         {
-            _logger.LogInformation("Test");
-
-            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "CardImages", "Compiled");
-            Directory.CreateDirectory(uploadsFolder);
-
-            var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
-            var filePath = Path.Combine(uploadsFolder, fileName);
-
-            _logger.LogInformation("Saving uploaded image to: {FilePath}", filePath);
-
-            using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await file.CopyToAsync(stream);
-            }
-
-            product.ImageUrl = Path.GetFileNameWithoutExtension(fileName);
+            product.ImageUrl = await SaveImageIfNewAsync(file);
+        }
+        else if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+        {
+            _logger.LogInformation("Reusing existing image {ImageUrl} for new product.", product.ImageUrl);
         }
 
         _context.Products.Add(product);
         await _context.SaveChangesAsync();
-
         return product;
     }
 
@@ -92,19 +81,12 @@ public class ProductService : IProductService
 
         if (file is not null)
         {
+            existingProduct.ImageUrl = await SaveImageIfNewAsync(file);
+        }
+        else if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+        {
             existingProduct.ImageUrl = product.ImageUrl;
-            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "CardImages", "Compiled");
-            Directory.CreateDirectory(uploadsFolder);
-
-            var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
-            var filePath = Path.Combine(uploadsFolder, fileName);
-
-            using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await file.CopyToAsync(stream);
-            }
-
-            existingProduct.ImageUrl = Path.GetFileNameWithoutExtension(fileName);
+            _logger.LogInformation("Updated product {Id} to reuse existing image {ImageUrl}.", product.Id, product.ImageUrl);
         }
 
         await _context.SaveChangesAsync();
@@ -126,6 +108,39 @@ public class ProductService : IProductService
     public List<ProductCategoryDto> GetCategories()
     {
         return Categories;
+    }
+
+    // method to save image if new and return the image URL (hash-based)
+    private async Task<string> SaveImageIfNewAsync(IFormFile file)
+    {
+        var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "CardImages", "Compiled");
+        Directory.CreateDirectory(uploadsFolder);
+
+        await using var ms = new MemoryStream();
+        await file.CopyToAsync(ms);
+        ms.Position = 0;
+
+        using var sha = SHA256.Create();
+        var hashBytes = sha.ComputeHash(ms);
+        var hash = BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
+
+        var ext = Path.GetExtension(file.FileName);
+        var fileName = $"{hash}{ext}";
+        var filePath = Path.Combine(uploadsFolder, fileName);
+
+        if (!File.Exists(filePath))
+        {
+            ms.Position = 0;
+            await using var fs = new FileStream(filePath, FileMode.CreateNew);
+            await ms.CopyToAsync(fs);
+            _logger.LogInformation("Saved new image {FilePath} for hash {Hash}", filePath, hash);
+        }
+        else
+        {
+            _logger.LogInformation("Reusing existing image file {FilePath} for hash {Hash}", filePath, hash);
+        }
+
+        return Path.GetFileNameWithoutExtension(fileName);
     }
 }
 
