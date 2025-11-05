@@ -197,6 +197,11 @@ builder.Services.AddIdentity<User, IdentityRole>()
     .AddEntityFrameworkStores<LootContext>()
     .AddDefaultTokenProviders();
 
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+{
+    options.TokenLifespan = TimeSpan.FromHours(1);
+});
+
 
 var jwtKey = Environment.GetEnvironmentVariable("JWT_Secret") ?? builder.Configuration.GetValue<string>("Jwt:Key") ?? "supersecretkey_for_dev_only_replace_in_prod_bro_bro";
 var jwtIssuer = builder.Configuration.GetValue<string>("Jwt:Issuer");

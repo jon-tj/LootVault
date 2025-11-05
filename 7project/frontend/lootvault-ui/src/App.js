@@ -18,6 +18,7 @@ import Register from "./pages/Register";
 import Success from "./pages/Success";
 import ChatBot from "./components/ChatBot";
 import PageviewTracker from "./components/PageviewTracker";
+import VerifyEmail from "./pages/VerifyEmail";
 import "./App.css";
 import "./styles/Auth.css";
 
@@ -89,6 +90,8 @@ function AppContent() {
 
 					<Route path="/product/:productName/edit" element={<EditProduct />} />
 					<Route path="/order/:id" element={<OrderPage />} />
+
+					<Route path="/verify-email" element={<VerifyEmail />} />
 				</Routes>
 			</main>
 			<ChatBot />

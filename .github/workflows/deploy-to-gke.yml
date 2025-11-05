@@ -63,6 +63,7 @@ env:
   STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
   FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
   HUGGINGFACE_API_TOKEN: ${{ secrets.HUGGINGFACE_API_TOKEN }}
+  FRONTEND_URL: ${{ secrets.FRONTEND_URL }}
 
 jobs:
   deploy:
@@ -148,7 +149,7 @@ jobs:
           VARS='$GCP_PROJECT_ID $GMAIL_USER $GMAIL_PASSWORD $GRAFANA_ADMIN_USER $GRAFANA_ADMIN_PASSWORD \
                 $JWT_Secret $MAILGUN_API_KEY $MAILGUN_DOMAIN \
                 $POSTGRES_DB $POSTGRES_DEV_DB $POSTGRES_HOST $POSTGRES_PASSWORD $POSTGRES_PORT $POSTGRES_USER \
-                $STRIPE_PUBLISHABLE_KEY $STRIPE_SECRET_KEY $STATIC_IP $FROM_EMAIL $HUGGINGFACE_API_TOKEN'
+                $STRIPE_PUBLISHABLE_KEY $STRIPE_SECRET_KEY $STATIC_IP $FROM_EMAIL $HUGGINGFACE_API_TOKEN $FRONTEND_URL'
           for f in tmp_manifests/*.yaml tmp_manifests/*.yml; do
             envsubst "$VARS" < "$f" > "$f.out" && mv "$f.out" "$f"
           done

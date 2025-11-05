@@ -8,7 +8,7 @@ using System.Security.Claims;
 using System.Text;
 using LootVault.Services;
 
-/* 
+/*
 by da way: "Protect routes with Authorize"
 
 using Microsoft.AspNetCore.Authorization;
@@ -116,6 +116,39 @@ namespace LootVault.Controllers
         }
 
         /// <summary>
+        /// Confirms a user's email using the verification token sent by email.
+        /// </summary>
+        /// <param name="userId">The user's ID.</param>
+        /// <param name="token">The email confirmation token.</param>
+        /// <returns>Status of the confirmation.</returns>
+        /// <response code="200">Email confirmed successfully.</response>
+        /// <response code="400">Invalid user or token.</response>
+        [HttpGet("confirm-email")]
+        public async Task<IActionResult> ConfirmEmail([FromQuery] string userId, [FromQuery] string token)
+        {
+            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token)) return BadRequest(new { error = "userId and token are required." });
+            var res = await _userService.ConfirmEmail(userId, token);
+            if (res.isSuccess) return Ok(new { message = res.Message });
+            return BadRequest(new { error = res.Error });
+        }
+
+        /// <summary>
+        /// Resends the email verification link to the given email if the account exists and is not yet verified.
+        /// </summary>
+        /// <param name="request">The request containing the email address.</param>
+        /// <returns>Status of the resend operation.</returns>
+        /// <response code="200">Verification email sent.</response>
+        /// <response code="400">Invalid request or email already verified.</response>
+        [HttpPost("resend-confirmation")]
+        public async Task<IActionResult> ResendConfirmation([FromBody] ResendConfirmationRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Email)) return BadRequest(new { error = "Email is required." });
+            var res = await _userService.ResendConfirmationEmail(request.Email);
+            if (res.isSuccess) return Ok(new { message = res.Message });
+            return BadRequest(new { error = res.Error });
+        }
+
+        /// <summary>
         /// Represents a registration request payload.
         /// </summary>
         public class RegisterRequest
@@ -131,6 +164,14 @@ namespace LootVault.Controllers
         {
             public string Email { get; set; } = string.Empty;
             public string Password { get; set; } = string.Empty;
+        }
+
+        /// <summary>
+        /// Represents a resend confirmation email request payload.
+        /// </summary>
+        public class ResendConfirmationRequest
+        {
+            public string Email { get; set; } = string.Empty;
         }
 
     }

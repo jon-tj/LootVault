@@ -37,6 +37,7 @@ services:
       LOG_SENSITIVE_DATA: "0"
       CARD_IMAGES_PATH: /app/CardImages
       USE_HTTPS_REDIRECT: "0"
+      FRONTEND_URL: ${FRONTEND_URL}
     ports:
       - "5000:5000"
     healthcheck:
