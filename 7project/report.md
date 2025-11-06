@@ -341,6 +341,7 @@ curl http://localhost:3000/api/images/random --output tmp.png
 Unlisted, Live since 06/11/2025 21:15
 
 **YouTube Link**: [https://youtu.be/UfBDbnXRj_k]
+**YouTube Link**: [https://www.youtube.com/watch?v=UfBDbnXRj_k]
 
 **Duration**: [11 minutes 22 seconds]
 
