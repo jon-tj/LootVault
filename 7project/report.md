@@ -338,9 +338,11 @@ curl http://localhost:3000/api/images/random --output tmp.png
 
 ## Presentation Video
 
-**YouTube Link**: [Insert your YouTube link here]
+Unlisted, Live since 06/11/2025 21:15
 
-**Duration**: [X minutes Y seconds]
+**YouTube Link**: [https://youtu.be/UfBDbnXRj_k]
+
+**Duration**: [11 minutes 22 seconds]
 
 **Video Includes**:
 
@@ -468,7 +470,7 @@ Total Hours by Contributor:
 | Name       |   Hours |   Hours per day |   Estimated final hours |
 |------------|---------|-----------------|-------------------------|
 | mr_unknown | 65.9    |        1.17679  |                 77.6679 |
-| vaakir     | 58.25   |        1.04018  |                 68.6518 |
+| vaakir (kiran)     | 58.25   |        1.04018  |                 68.6518 |
 | jon-tj     | 57.4667 |        0.883333 |                 58.3    |
 
 #### Total Hours by Tag:
