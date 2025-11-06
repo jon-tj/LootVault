@@ -536,15 +536,19 @@ curl http://localhost:5000/api/health
 
 ### What We Learned
 
-[Reflect on the key technical and collaboration skills learned during this project]
+Docker, Kubernetes, React (JS), more C# .NET, More Github Issues/Dashboard, working under intense time pressure, GPT's still make horrible mistakes in code related to cyber security. 
 
 ### Challenges Faced
 
 [Describe the main challenges and how you overcame them]
 
+Connecting Stripe, Kubernetes, Docker, Github automatic deployment, React with C# .NET, AI integration. Working under intense time pressure.
+
 ### If We Did This Again
 
 [What would you do differently? What worked well that you'd keep?]
+
+We started really early on, and pretty aggressively too, if anything we would have wished for more time or a way smaller project such that we could spend some time to reflect and do checkups on eachother instead of distributing the work load and learning independently only. Would be better if the project was smaller and we could focus on learning from eachother through code reviews, and learning more about the deployment and cloud instead of having one person primarily focus on their own parts. Also given the high demand to get a grade we want, we were forced to use GPT's more than we'd like which effectively reduced the learning to the point where certain parts of the code were not even read over in order to finish it on time. We're all extremely effective when we work (to the point where if we go to any INDØK subjects, eg IND500, IND510, IND640, we do the lectures in 2x speed and any mandatory task in 1-2 hours), but we found ourselves spending the most time in this subject compared to any other 10stp subject in data as well so we would definitely suggest to make this subject a 10stp subject. 
 
 ### Individual Growth
 
@@ -562,7 +566,12 @@ I enjoyed working on this project, and particularly working in a well functional
 
 #### Kiran
 
-[Personal reflection on growth, challenges, and learning]
+I love the fact that we got to work with technologies that are relevant for the industry (C# .NET + REACT) and that we could apply and deploy all we have learnt from webprogramming courses into something online that anyone can checkout given a link. I grew more comfortable in C#, learnt some frontent react, how to better work with a team on complicated projects with an intense deadline. 
+
+**Learning:** More C#, React frontend, how to combine the two, more github such as actions and dashboard. Learning that even GPT5 and Deepseek despite their advances still easily make simple cyber security errors both on the frontend and the backend. 
+
+**Challenges:**
+Setting up React frontend and having it work with .NET backend, getting AI integration to work (for free). Working under intense time pressure. Wish I could've learnt more of the cloud part though, but the other parts of the project also had to be done. 
 
 ---
 
