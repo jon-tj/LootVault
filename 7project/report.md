@@ -130,6 +130,9 @@ cd LootVault
 cd 7project/frontend/lootvault-ui/
 npm install
 cd ../../../                 # Undo `cd` command
+# If for any reason there is something you need to add, or wonder how was added
+# Simply take a look at https://github.com/dat515-2025/Group-4/blob/main/development-logs/commands.txt
+# Which should contain all commands we ran to add dependencies etc.
 ```
 
 ### 3. Build the Application
@@ -295,7 +298,9 @@ curl https://lootvault.phodra.vip/api/products
 ### Unit Tests
 
 ```bash
-
+cd 7project/backend/lootvault-ui/
+dotnet test -v
+# alternatively use the testing extension
 ```
 
 ### Integration Tests
@@ -339,10 +344,10 @@ curl http://localhost:3000/api/images/random --output tmp.png
 
 **Video Includes**:
 
-- [ ] Project overview and architecture
-- [ ] Live demonstration of key features
-- [ ] Code walkthrough
-- [ ] Build and deployment showcase
+- [X] Project overview and architecture
+- [X] Live demonstration of key features
+- [X] Code walkthrough
+- [X] Build and deployment showcase
 
 ## Troubleshooting
 
@@ -436,99 +441,56 @@ curl http://localhost:5000/api/health
 
 ```
 
-## Progress Table
+## Progress
 
 > Be honest and detailed in your assessments.
 > This information is used for individual grading.
 > Link to the specific commit on GitHub for each contribution.
 
-| Task/Component                                                       | Assigned To | Status         | Time Spent | Difficulty | Notes       |
-| -------------------------------------------------------------------- | ----------- | -------------- | ---------- | ---------- | ----------- |
-| Project Setup & Repository                                           | [Name]      | ✅ Complete    | [X hours]  | Medium     | [Any notes] |
-| [Design Document](https://github.com/dat515-2025/group-name)         | [Name]      | ✅ Complete    | [X hours]  | Easy       | [Any notes] |
-| [Backend API Development](https://github.com/dat515-2025/group-name) | [Name]      | ✅ Complete    | [X hours]  | Hard       | [Any notes] |
-| [Database Setup & Models](https://github.com/dat515-2025/group-name) | [Name]      | ✅ Complete    | [X hours]  | Medium     | [Any notes] |
-| [Frontend Development](https://github.com/dat515-2025/group-name)    | [Name]      | 🔄 In Progress | [X hours]  | Medium     | [Any notes] |
-| [Docker Configuration](https://github.com/dat515-2025/group-name)    | [Name]      | ✅ Complete    | [X hours]  | Easy       | [Any notes] |
-| [Cloud Deployment](https://github.com/dat515-2025/group-name)        | [Name]      | ✅ Complete    | [X hours]  | Hard       | [Any notes] |
-| [Testing Implementation](https://github.com/dat515-2025/group-name)  | [Name]      | ⏳ Pending     | [X hours]  | Medium     | [Any notes] |
-| [Documentation](https://github.com/dat515-2025/group-name)           | [Name]      | ✅ Complete    | [X hours]  | Easy       | [Any notes] |
-| [Presentation Video](https://github.com/dat515-2025/group-name)      | [Name]      | ✅ Complete    | [X hours]  | Medium     | [Any notes] |
-
-**Legend**: ✅ Complete | 🔄 In Progress | ⏳ Pending | ❌ Not Started
+Who did was is shown in the backlog, issues without an assignee has been worked on by everyone:
+https://github.com/orgs/dat515-2025/projects/5/views/1 
 
 ## Hour Sheet
 
 > Link to the specific commit on GitHub for each contribution.
 
----
+### Please refer to these links to get the most accurate data on the hour sheet.
 
-### **jon-tj**
+Hours has been logged in: https://github.com/dat515-2025/Group-4/blob/main/development-logs/hours.csv
 
-| Date       | Activity                     | Hours    | Description                                                                                                                                |
-| ---------- | ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 11.09.2025 | Design Document              | 3.0      | Setting up workflows and design specs                                                                                                      |
-| 16.09.2025 | Design Document / Reporting  | 1.5      | Working on security features in GitHub and in design document; Created summary of development hours log                                    |
-| 29.09.2025 | Review / Frontend / Backend  | 6.75     | Reviewed code and project structure; Wrote minimal frontend for backend; Hooked index page up with backend; Extended frontend with filters |
-| 30.09.2025 | Backend                      | 3.5      | Tried to set up database in Postgres (failed to retrieve products); Used SQLite instead; Set up CRUD for products                          |
-| 02.10.2025 | Testing / Backend / Frontend | 2.5      | Set up Playwright; Made table for campaigns; Updated frontend to show campaigns                                                            |
-| 09.10.2025 | Backend                      | 1.5      | Refactor                                                                                                                                   |
-| 16.10.2025 | Frontend                     | 1.5      | Stripe testing                                                                                                                             |
-| 18.10.2025 | Backend / Frontend / Review  | 4.33     | Fixed user seeding; Enhanced admin features; Refactor; Stripe testing                                                                      |
-| 19.10.2025 | Frontend                     | 6.5      | Stripe integration done; Designed cart site (confetti, quantity changes); Ordering and shipping refinements                                |
-| 21.10.2024 | Frontend                     | 5.72     | Review code and refine shipping form                                                                                                       |
-| 23.10.2024 | Frontend / Backend           | 12.67    | Fixed admin product overview dropdown; Fixed context build issues and database stuff; Product search; Product reviews                      |
-| **Total**  |                              | **49.5** |                                                                                                                                            |
+Of which the table will be generated from: https://github.com/dat515-2025/Group-4/blob/main/development-logs/summarize.py
 
----
+Example output:
+Development Hours Report
 
-### **vaakir**
+#### Example output after running summarize.py (not up to date, please re-run code)
+Total Hours by Contributor:
+| Name       |   Hours |   Hours per day |   Estimated final hours |
+|------------|---------|-----------------|-------------------------|
+| mr_unknown | 65.9    |        1.17679  |                 77.6679 |
+| vaakir     | 58.25   |        1.04018  |                 68.6518 |
+| jon-tj     | 57.4667 |        0.883333 |                 58.3    |
 
-| Date       | Activity                             | Hours    | Description                                                                                      |
-| ---------- | ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------ |
-| 07.09.2025 | Education & recap                    | 3.75     | React tutorial tic-tac-toe                                                                       |
-| 11.09.2025 | Design Document                      | 3.25     | Setting up workflows and design specs                                                            |
-| 29.09.2025 | Education & recap / Frontend         | 3.75     | C# recap (.NET v9); Added React frontend and connected to backend                                |
-| 01.10.2025 | Backend                              | 4.0      | MS Identity (Azure) setup                                                                        |
-| 02.10.2025 | Backend                              | 2.0      | MS Identity (Azure backtrack → Core)                                                             |
-| 08.10.2025 | Backend / Frontend                   | 4.5      | Debugging; Added MS Core Identity; Frontend cleanup and login/register implementation; JWT setup |
-| 09.10.2025 | Frontend / Backend / Review          | 4.67     | Debugging login/register; Styling and header updates; Role-based access; Dashboard; Discussions  |
-| 15.10.2025 | Frontend / Backend                   | 3.34     | Dashboard development                                                                            |
-| 16.10.2025 | Frontend / Backend                   | 3.34     | Dashboard and CRUD operations                                                                    |
-| 23.10.2025 | Education & recap / Backend / Review | 6.0      | AI integration (Gemini, ChatGPT, Hugging Face APIs); Backend integration; Planning and recap     |
-| 29.10.2025 | Frontend / Backend / Review          | 11.17    | Hugging Face frontend integration; API design; Unit tests; Recap and planning                    |
-| **Total**  |                                      | **49.3** |                                                                                                  |
+#### Total Hours by Tag:
+| Tag                 |    Hours |
+|---------------------|----------|
+| Backend             | 57.3333  |
+| Frontend            | 35.3333  |
+| Multi-tasking       | 17.5833  |
+| Kubernetes          | 11.65    |
+| Multi               | 11       |
+| Design Document     | 10.75    |
+| Education & recap   |  8.75    |
+| Documentation       |  8       |
+| Review              |  3.96667 |
+| Docker              |  2.5     |
+| Docker & Kubernetes |  2       |
+| backend             |  2       |
+| Prometheus/Grafana  |  1.5     |
+| Testing             |  1       |
+| Reporting           |  0.25    |
 
----
-
-### **mr_unknown**
-
-| Date       | Activity                                                  | Hours    | Description                                                                                                                    |
-| ---------- | --------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| 11.09.2025 | Design Document                                           | 3.25     | Setting up workflows and design specs                                                                                          |
-| 29.09.2025 | Docker                                                    | 2.0      | Setting up Docker for backend and frontend                                                                                     |
-| 02.10.2025 | Backend                                                   | 2.75     | Setting up Mailgun email service                                                                                               |
-| 04.10.2025 | Backend                                                   | 3.0      | Troubleshooting Mailgun and contacting support                                                                                 |
-| 06.10.2025 | Docker                                                    | 0.5      | Added Prometheus to Docker setup                                                                                               |
-| 08.10.2025 | Backend                                                   | 2.0      | Added templates for emails                                                                                                     |
-| 09.10.2025 | Multi-tasking                                             | 3.0      | Setup Grafana; Email verification; Health check                                                                                |
-| 13.10.2025 | Backend                                                   | 5.0      | Fixed Postgres, dependencies, cleanup                                                                                          |
-| 19.10.2025 | Multi-tasking                                             | 4.0      | Fixed Docker, automigrate, warnings, .env secrets                                                                              |
-| 22.10.2025 | Backend                                                   | 2.0      | Admin order controller for dashboard                                                                                           |
-| 23.10.2025 | Multi-tasking / Backend                                   | 3.5      | Admin order controller updates; Admin metrics; Added Serilog logging                                                           |
-| 24.10.2025 | Multi-tasking                                             | 4.75     | Campaigns page, bug fixes, design tweaks                                                                                       |
-| 25.10.2025 | Prometheus/Grafana / Backend / Multi-tasking / Kubernetes | 10.15    | Tracked frontend and backend metrics; Fixed DB migration; Campaign/product updates; Kompose secrets workflow; GKE deploy setup |
-| 26.10.2025 | Kubernetes                                                | 2.0      | Continued GKE deploy debugging                                                                                                 |
-| 27.10.2025 | Kubernetes                                                | 4.0      | Testing and fixing GKE deployment                                                                                              |
-| 28.10.2025 | Multi                                                     | 4.0      | Swagger API docs; ingress and Caddyfile fixes                                                                                  |
-| 29.10.2025 | Multi                                                     | 2.0      | SignalR real-time product updates                                                                                              |
-| 31.10.2025 | Docker & Kubernetes                                       | 2.0      | Docker cleanup; Kubernetes optimizations                                                                                       |
-| 05.11.2025 | Multi                                                     | 5.0      | Email confirmation; login/register fixes; security patches                                                                     |
-| **Total**  |                                                           | **65.9** |                                                                                                                                |
-
----
-
-### **Group Total: 164.7 hours**
+### **Group Total: 175+ hours**
 
 ---
 
