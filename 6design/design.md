@@ -75,67 +75,6 @@ Backend:
 ### 2.1 System diagram
 
 ```mermaid
-graph TB
-    subgraph "Frontend"
-        React[React App]
-        SignalR[SignalR Client]
-        React -.-> SignalR
-    end
-
-    subgraph "Backend"
-        subgraph "Services Layer"
-            PS[ProductService]
-            CS[CartService]
-            US[UserService]
-            PayS[PaymentService]
-            LS[LoggingService]
-        end
-
-        subgraph "Data Layer"
-            PC[LootContext]
-            CC[CartContext]
-            UC[UserContext]
-        end
-
-        SHub[SignalR Hub]
-    end
-
-    subgraph "External Services"
-        MSI[Microsoft Identity]
-        PayGW[Payment Gateway]
-    end
-
-    %% Frontend to Backend connections
-    React -->|HTTP/API| PS
-    React -->|HTTP/API| CS
-    React -->|HTTP/API| US
-    React -->|HTTP/API| PayS
-    SignalR <-->|Real-time| SHub
-
-    %% Service to Context connections
-    PS --> PC
-    CS --> CC
-    US --> UC
-    PayS --> CC
-
-    %% External service connections
-    US --> MSI
-    PayS --> PayGW
-
-    %% Logging connections
-    PS -.-> LS
-    CS -.-> LS
-    US -.-> LS
-    PayS -.-> LS
-    React -.-> LS
-
-    %% SignalR Hub connections
-    SHub --> PS
-    SHub --> CS
-
-```
-
-```mermaid
 flowchart TB
 
 %% ===========================
@@ -194,6 +133,7 @@ subgraph EXT["External Systems"]
     Mailgun["Mailgun"]
     GmailAPI["Gmail SMTP"]
     SQL["Postgres / SQLite"]
+    HuggingFace["Chatbot"]
 end
 
 
@@ -268,6 +208,14 @@ Data flow:
 5. **Checkout Flow**: React → PaymentService → Payment Gateway + CartContext → Database (processes payment, creates order)
 6. **Admin Operations Flow**: React (admin) → ProductService → LootContext → Database → SignalR Hub → All clients (CRUD operations broadcast)
 7. **Logging Flow**: All services → LoggingService → For now just console
+8. **Email Notification Flow**
+PaymentService → EmailService → Gmail/Mailgun Transport → User (send order receipts and account emails)
+9. **Campaign Management Flow**
+React (Admin) → CampaignService → Database → ProductService → SignalR Hub → React (update prices and active campaigns)
+10. **Review Flow**
+React → ReviewService → Database → ProductService (update product review stats)
+11. **Metrics/Analytics Flow**
+Backend events → MetricsService → Database → Admin (display usage metrics)
 
 State management: Stored in database context.
 
@@ -277,46 +225,60 @@ External dependencies:
 - **Payment Gateway API**: Stripe for processing credit card transactions and handling payment webhooks
 - **Email Service**: MailGun and Gmail (backup) for sending purchase receipts and notifications
 - **Database**: PostgreSQL for data persistence
-- **SignalR**: Real-time communication framework for live inventory and cart updates
+- **SignalR**: Real-time communication framework for live inventory and cart updates.
+- **HuggingFace**: Chatbot
 
 ### 2.2 Data model (if applicable)
 
-- Core entities and relationships (ER sketch or brief description):
-
+- Core entities and relationships (ER sketch or brief description): 
 - User : UserId, Username, Email, PasswordHash, Claims (role)
 - Campaign: ProductId, DiscountMethod, DiscountedValue, ValidFrom, ValidUntil
 - Product: ProductId, Name, Description, Price, StockQuantity, Category
 - ProductReview: ProductId, Author, Body, Rating, Likes, Dislikes, CreatedAt
 - Order: OrderId, UserId, Lines, CreatedAt, ReceivedAt, ShippingDetails, Status **<-- Note that user carts are also stored as orders in the database** 
 - OrderLine: OrderLineId, OrderId, ProductId, Quantity, PriceAtPurchase
+Result: A small utility type used to return success or failure from service methods. Contains: isSuccess, Message, Error. Does not map to a database table.
+- ISearchableEntity: Interface for any entity that participates in the search system. Requires: Name, Category. Used by the search algorithm to perform case-insensitive matching with optional category filtering.
 
 - Example records or schemas (link to files or include concise snippets).
-**Users**
 
-| UserId | Username | Email          | PasswordHash | Role     |
-| ------ | -------- | -------------- | ------------ | -------- |
-| 1      | kiran    | kiran@mail.com | ...hash...   | Admin    |
-| 2      | deiv     | deiv@mail.com  | ...hash...   | Customer |
+**AspNetUsers**
+| Id (GUID) | CartId | UserName | Email                                   | EmailConfirmed | PasswordHash | IsDemo | Role     |
+| --------- | ------ | -------- | --------------------------------------- | -------------- | ------------ | ------ | -------- |
+| guid | guid     | kiran    | [kiran@mail.com](mailto:kiran@mail.com) | true           | ...hash...   | false  | Admin    |
+| guid | guid     | deiv     | [deiv@mail.com](mailto:deiv@mail.com)   | true           | ...hash...   | true   | Customer |
+
 
 **Products**
 
-| ProductId | Name          | Description           | Price | Stock | Category    |
-| --------- | ------------- | --------------------- | ----- | ----- | ----------- |
-| 1         | Plush Pikachu | Soft toy from Pokémon | 19.99 | 120   | Plushies    |
-| 2         | Cheat Code X  | Unlock hidden levels  | 4.99  | 999   | Cheat Codes |
+| ProductId | Name          | Description           | Price | StockQuantity | Category    |
+| --------- | ------------- | --------------------- | ----- | ------------- | ----------- |
+| guid         | Plush Pikachu | Soft toy from Pokémon | 19.99 | 120           | Plushies    |
+| guid         | Cheat Code X  | Unlock hidden levels  | 4.99  | 999           | Cheat Codes |
+
 
 **Orders**
 
-| OrderId | UserId | CreatedAt  | TotalAmount | PaymentStatus |
-| ------- | ------ | ---------- | ----------- | ------------- |
-| 1       | 2      | 2025-09-11 | 24.98       | Paid          |
+| OrderId | UserId    | CreatedAt  | ReceivedAt | Status    | ShippingDetails |
+| ------- | --------- | ---------- | ---------- | --------- | --------------- |
+| guid      | 7d4a…-001 | 2025-09-11 | 2025-09-13 | Completed | Standard Mail   |
+| guid      | 9b12…-002 | 2025-11-02 | null       | Cart      | null            |
+
 
 **OrderLines**
 
-| OrderLineId | OrderId | ProductId | Quantity | PriceAtPurchase |
-| ----------- | ------- | --------- | -------- | --------------- |
-| 1           | 1       | 1         | 1        | 19.99           |
-| 2           | 1       | 2         | 1        | 4.99            |
+| OrderLineId | OrderId | ProductId | ProductName   | UnitPrice | Quantity |
+| ----------- | ------- | --------- | ------------- | --------- | -------- |
+| guid           | guid      | guid         | Plush Pikachu | 19.99     | 1        |
+| guid           | guid      | guid         | Cheat Code X  | 4.99      | 1        |
+| guid           | guid      | guid         | Plush Pikachu | 19.99     | 2        |
+
+**ProductReview**
+| ReviewId | ProductId | Author (UserId) | Rating | Body                         | Likes | Dislikes | CreatedAt  |
+| -------- | --------- | --------------- | ------ | ---------------------------- | ----- | -------- | ---------- |
+| guid        | guid         | 7d4a…-001       | 5      | Great plush, quick delivery. | 12    | 0        | 2025-09-05 |
+| guid        | guid         | 9b12…-002       | 4      | Works as expected.           | 3     | 1        | 2025-10-12 |
+
 
 ### 2.3 APIs (REST/gRPC/GraphQL)
 
@@ -346,6 +308,7 @@ List the cloud services, libraries, and tools you will use and why.
 | **Playwright**         | End-to-end testing framework                                    | Cross-browser, fast, supports modern web features                     | Puppeteer                             |
 | **Mailgun**            | Email delivery service                                          | Scalable, reliable, integrates easily with .NET                       | SendGrid                              |
 | **GitHub Actions**     | CI/CD for builds, tests, deployments                            | Integrated with GitHub, flexible workflows, good ecosystem            | GitLab CI/CD, Azure DevOps Pipelines  |
+| **Hugging Face**       | Hosting and serving ML models (e.g., recommendations, search)   | (free) Simple model deployment, strong community, supports many architectures | ChatGPT API, Google Vertex AI |
 
 Notes:
 
@@ -434,7 +397,7 @@ Include the sections below as applicable to your project.
 
 - Main cost drivers:
   - Hosting the website for now. In future, replicas and API keys for more chatbot usage and Stripe live environment may contribute significantly as well.
-- Cost-saving measures:
+- Cost-saving measures (rate limiting was not implemented for the final version unfortunately):
   - Chatbot cool-down after $n=3$ messages.
 - Budget estimate:
   - Using only freemium APIs for demo and lowest tier Google Cloud, <200 NOK/year.
@@ -445,3 +408,5 @@ Include the sections below as applicable to your project.
 
 - v0.1 – Initial draft
 - v1.0 – Final version reflecting delivered system
+- Commits can be found in https://github.com/dat515-2025/Group-4/commits/main/
+- Whereas work objects can be found in https://github.com/orgs/dat515-2025/projects/5
