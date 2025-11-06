@@ -1,0 +1,6 @@
+- Comprehensive reproducibility report
+- Updated design document
+- Clear build/deployment instructions
+- Troubleshooting guide
+- Completed self-assessment table
+- Hour sheets for all members
