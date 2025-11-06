@@ -17,18 +17,18 @@ LootVault is a REST-ful e-commerce website for buying plushies, cheat codes and 
 - Target users / personas: People who: enjoy games, like collecting, want to support their favorite brands. See user-stories.md for specifics.
 - Primary objectives:
   - Functional objectives:
-  - Product catalog with utility functions
-  - Checkout process with payment integration
-  - Admin management with metrics
-  - Email purchase receipt
+    - Product catalog with utility functions
+    - Checkout process with payment integration
+    - Admin management with metrics
+    - Email purchase receipt
   - Non-functional objectives:
-  - Traversable website
-  - Universal design for high accessibility
-  - Recommendation engine
-  - Product reviews
+    - Traversable website
+    - Universal design for high accessibility
+    - Recommendation engine
+    - Product reviews
 
 - Non-goals:
-  - Content streaming
+  - real time features eg. product price change by admin updating for customers immidiately without having to reload webpage.
 
 - Key features:
   - Add product to cart
@@ -44,23 +44,33 @@ LootVault is a REST-ful e-commerce website for buying plushies, cheat codes and 
 
 Frontend:
 - React
-- SignalR for streaming
+- SignalR for update live price changes
 
 Backend:
+- C# .NET
 - Context:
   - LootContext
 
 - Models:
+  - BaseEntity
+  - Campaign
+  - Category
+  - ISearchableEntity
+  - Order
   - Product
-  - Cart 
+  - ProductReview
+  - Result
   - User
 
 - Services:
+  - Email
+    - EmailService
+    - GMailTransport
+  - CampaignService
+  - OrderService
   - ProductService
-  - CartService
-  - User service uses MS Identity
-  - PaymentService
-  - LoggingService
+  - ReviewService
+  - UserService w/MS Identity
 
 ### 2.1 System diagram
 
@@ -125,12 +135,146 @@ graph TB
 
 ```
 
-Components:
+```mermaid
+graph TB
 
+%% ===========================
+%% FRONTEND
+%% ===========================
+subgraph FE["Frontend"]
+    React[React SPA]
+    SignalRClient[SignalR Client]
+end
+
+%% ===========================
+%% BACKEND
+%% ===========================
+subgraph BE["Backend (.NET)"]
+
+    %% Controllers
+    subgraph Controllers
+        AuthC[AuthController]
+        ProductsC[ProductsController]
+        CampaignC[CampaignController]
+        OrdersC[AdminOrdersController]
+        ReviewsC[ReviewsController]
+        UserC[UserController]
+        ImageC[ImageController]
+        MetricsC[MetricsController]
+        StripeC[StripeController]
+        ChatBotC[ChatBotController]
+    end
+
+    %% Services
+    subgraph Services
+        ProductService
+        CampaignService
+        OrderService
+        ReviewService
+        UserService
+        EmailService
+        MailgunTransport
+        GmailTransport
+    end
+
+    %% Data Layer
+    subgraph DataLayer
+        LootContext[(LootContext - EF Core)]
+        Redis[(Redis - Sessions/Cache)]
+        Postgres[(Postgres / SQLite)]
+    end
+
+    %% Realtime
+    subgraph SignalR
+        ProductHub[ProductHub]
+    end
+
+    %% Monitoring / Logging
+    subgraph Monitoring
+        Prometheus[Prometheus Metrics]
+        Serilog[Serilog Logging]
+    end
+end
+
+%% ===========================
+%% EXTERNAL SERVICES
+%% ===========================
+subgraph External
+    StripeAPI[Stripe API]
+    MailgunAPI[Mailgun API]
+    GmailSMTP[Gmail SMTP]
+    Identity[Microsoft Identity]
+end
+
+%% ===========================
+%% CONNECTIONS
+%% ===========================
+
+React -->|HTTP| AuthC
+React -->|HTTP| ProductsC
+React -->|HTTP| CampaignC
+React -->|HTTP| ReviewsC
+React -->|HTTP| UserC
+React -->|HTTP| StripeC
+React -->|HTTP| MetricsC
+React -->|HTTP| ChatBotC
+
+React --> SignalRClient
+SignalRClient <--> ProductHub
+
+%% Service Flow
+AuthC --> UserService
+ProductsC --> ProductService
+CampaignC --> CampaignService
+OrdersC --> OrderService
+ReviewsC --> ReviewService
+StripeC --> OrderService
+ImageC --> LootContext
+UserC --> UserService
+
+%% Data Connections
+ProductService --> LootContext
+CampaignService --> LootContext
+OrderService --> LootContext
+ReviewService --> LootContext
+UserService --> LootContext
+
+LootContext --> Postgres
+LootContext --> Redis
+
+%% Email
+EmailService --> MailgunTransport
+EmailService --> GmailTransport
+MailgunTransport --> MailgunAPI
+GmailTransport --> GmailSMTP
+
+%% Authentication
+UserService --> Identity
+
+%% Payment
+OrderService --> StripeAPI
+
+%% Monitoring / Logging
+Serilog <-.-> AuthC
+Serilog <-.-> ProductsC
+Serilog <-.-> CampaignC
+Serilog <-.-> OrderService
+Serilog <-.-> LootContext
+
+Prometheus <-.-> MetricsC
+Prometheus <-.-> BE
+
+```
+
+Components:
+- EmailService: Loads templates, fills placeholders, chooses a working transport (Mailgun or Gmail), measures send metrics, email transaction verification.
+- GmailTransport: SMTP transport implementation using Gmail. Builds MIME messages, connects via TLS, authenticates, and sends mail. Used only if configured.
+- CampaignService: Campaign CRUD management, supports admin and public queries through search. 
 - ProductService: Manages product catalog operations (CRUD), inventory tracking, and product search/filtering functionality
-- CartService: Handles shopping cart operations - adding/removing items, updating quantities, cart persistence, and cart validation
+- OrderService: Handles shopping cart operations - adding/removing items, updating quantities, cart persistence, and cart validation
 - UserService: Manages user authentication and authorization through Microsoft Identity, user profiles, and role-based access control
-- PaymentService: Processes payment transactions, integrates with payment gateways, handles order completion and receipt generation
+- ReviewService: Handles product reviews, create, fetch by product, fetch by id, delete reviews, and update like/dislike counters.
+- PaymentController: Processes payment transactions, integrates with payment gateways, handles order completion and receipt generation
 - React App: Frontend user interface providing product browsing, cart management, checkout flow, and admin dashboard for managing the e-commerce site
 
 Data flow:
