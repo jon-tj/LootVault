@@ -58,6 +58,13 @@ Date,Name,Start,End,Tag,WorkingOn
 29.10.2025,vaakir,14:00,16:30,Backend,API design
 29.10.2025,vaakir,16:30,20:10,Backend,Unit tests
 29.10.2025,vaakir,20:10,20:40,Review,Recap of score for project - planning with a margin of error
+06.10.2025,vaakir,11:00,14:00,Documentation,Working on documentation/report/design/finalizing any missing parts
+06.10.2025,vaakir,14:00,14:30,Backend,Bug fixes for the ChatBot
+06.10.2025,vaakir,14:30,15:00,Backend,Testing PlayWright for end-to-end tests
+06.10.2025,vaakir,15:00,16:30,Documentation,Recording Video
+06.10.2025,vaakir,17:00,19:30,Documentation,Video editing
+06.10.2025,vaakir,19:30,20:30,Documentation,Report and design document
+06.10.2025,vaakir,20:30,21:30,Documentation,Report and video upload
 
 11.09.2025,mr_unknown,12:15,15:30,Design Document,Setting up workflows and design specs
 29.09.2025,mr_unknown,10:30,12:30,Docker,Setting up Docker for backend and frontend
