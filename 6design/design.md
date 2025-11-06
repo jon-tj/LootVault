@@ -136,134 +136,116 @@ graph TB
 ```
 
 ```mermaid
-graph TB
+flowchart TB
 
 %% ===========================
 %% FRONTEND
 %% ===========================
-subgraph FE["Frontend"]
-    React[React SPA]
-    SignalRClient[SignalR Client]
+subgraph FE["Frontend (React SPA)"]
+    FE_React["React App"]
+    FE_SignalR["SignalR Client"]
 end
 
 %% ===========================
-%% BACKEND
+%% BACKEND API
 %% ===========================
-subgraph BE["Backend (.NET)"]
-
-    %% Controllers
+subgraph API["Backend (.NET Web API)"]
+    
     subgraph Controllers
-        AuthC[AuthController]
-        ProductsC[ProductsController]
-        CampaignC[CampaignController]
-        OrdersC[AdminOrdersController]
-        ReviewsC[ReviewsController]
-        UserC[UserController]
-        ImageC[ImageController]
-        MetricsC[MetricsController]
-        StripeC[StripeController]
-        ChatBotC[ChatBotController]
+        C_Auth["AuthController"]
+        C_Products["ProductsController"]
+        C_Campaigns["CampaignController"]
+        C_Orders["AdminOrdersController"]
+        C_Reviews["ReviewsController"]
+        C_User["UserController"]
+        C_Image["ImageController"]
+        C_Stripe["StripeController"]
+        C_Metrics["MetricsController"]
+        C_Chat["ChatBotController"]
     end
 
-    %% Services
     subgraph Services
-        ProductService
-        CampaignService
-        OrderService
-        ReviewService
-        UserService
-        EmailService
-        MailgunTransport
-        GmailTransport
+        S_User["UserService"]
+        S_Product["ProductService"]
+        S_Campaign["CampaignService"]
+        S_Order["OrderService"]
+        S_Review["ReviewService"]
+        S_Email["EmailService"]
     end
 
-    %% Data Layer
-    subgraph DataLayer
-        LootContext[(LootContext - EF Core)]
-        Redis[(Redis - Sessions/Cache)]
-        Postgres[(Postgres / SQLite)]
+    subgraph Core["Core Components"]
+        DB["LootContext (EF Core)"]
+        Cache["Redis (Session/Cache)"]
+        Hub["ProductHub (SignalR)"]
     end
 
-    %% Realtime
-    subgraph SignalR
-        ProductHub[ProductHub]
-    end
-
-    %% Monitoring / Logging
-    subgraph Monitoring
-        Prometheus[Prometheus Metrics]
-        Serilog[Serilog Logging]
+    subgraph Observability
+        Logs["Serilog"]
+        Metrics["Prometheus"]
     end
 end
 
 %% ===========================
 %% EXTERNAL SERVICES
 %% ===========================
-subgraph External
-    StripeAPI[Stripe API]
-    MailgunAPI[Mailgun API]
-    GmailSMTP[Gmail SMTP]
-    Identity[Microsoft Identity]
+subgraph EXT["External Systems"]
+    Identity["Microsoft Identity"]
+    StripeAPI["Stripe API"]
+    Mailgun["Mailgun"]
+    GmailAPI["Gmail SMTP"]
+    SQL["Postgres / SQLite"]
 end
 
+
 %% ===========================
-%% CONNECTIONS
+%% CONNECTIONS (CLEAN)
 %% ===========================
 
-React -->|HTTP| AuthC
-React -->|HTTP| ProductsC
-React -->|HTTP| CampaignC
-React -->|HTTP| ReviewsC
-React -->|HTTP| UserC
-React -->|HTTP| StripeC
-React -->|HTTP| MetricsC
-React -->|HTTP| ChatBotC
+%% Frontend
+FE_React --> C_Auth
+FE_React --> C_Products
+FE_React --> C_Campaigns
+FE_React --> C_Orders
+FE_React --> C_Reviews
+FE_React --> C_User
+FE_React --> C_Image
+FE_React --> C_Stripe
+FE_React --> C_Metrics
+FE_React --> C_Chat
+FE_SignalR <--> Hub
 
-React --> SignalRClient
-SignalRClient <--> ProductHub
+%% Controllers -> Services
+C_Auth --> S_User
+C_Products --> S_Product
+C_Campaigns --> S_Campaign
+C_Orders --> S_Order
+C_Reviews --> S_Review
+C_User --> S_User
+C_Image --> DB
+C_Stripe --> S_Order
 
-%% Service Flow
-AuthC --> UserService
-ProductsC --> ProductService
-CampaignC --> CampaignService
-OrdersC --> OrderService
-ReviewsC --> ReviewService
-StripeC --> OrderService
-ImageC --> LootContext
-UserC --> UserService
-
-%% Data Connections
-ProductService --> LootContext
-CampaignService --> LootContext
-OrderService --> LootContext
-ReviewService --> LootContext
-UserService --> LootContext
-
-LootContext --> Postgres
-LootContext --> Redis
+%% Services -> Core
+S_Product --> DB
+S_Campaign --> DB
+S_Order --> DB
+S_Review --> DB
+S_User --> DB
+DB --> SQL
+DB --> Cache
 
 %% Email
-EmailService --> MailgunTransport
-EmailService --> GmailTransport
-MailgunTransport --> MailgunAPI
-GmailTransport --> GmailSMTP
+S_Email --> Mailgun
+S_Email --> GmailAPI
 
-%% Authentication
-UserService --> Identity
+%% Identity
+S_User --> Identity
 
-%% Payment
-OrderService --> StripeAPI
+%% Payments
+S_Order --> StripeAPI
 
-%% Monitoring / Logging
-Serilog <-.-> AuthC
-Serilog <-.-> ProductsC
-Serilog <-.-> CampaignC
-Serilog <-.-> OrderService
-Serilog <-.-> LootContext
-
-Prometheus <-.-> MetricsC
-Prometheus <-.-> BE
-
+%% Observability
+API --> Logs
+API --> Metrics
 ```
 
 Components:
