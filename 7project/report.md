@@ -418,7 +418,7 @@ curl http://localhost:3000/api/images/random --output tmp.png
 
 ---
 
-### **Group Total: 165.9 hours**
+### **Group Total: 164.7 hours**
 
 
 ---
@@ -439,15 +439,19 @@ curl http://localhost:3000/api/images/random --output tmp.png
 
 ### Individual Growth
 
-#### [Team Member 1 Name]
+#### Jon Henrik
+
+I enjoyed working on this project, and particularly working in a well functional team with fast iterations. I have been intending to make an e-commerce website for some time, and this was a good excuse to force myself to do it. It’s definitely something I’ll be showcasing in my portfolio :)
+
+**Learning:** I learned to work with new libraries such as `Stripe.js`, and gotten more in-depth understanding of cloud technologies and providers, such as Google Cloud. 
+
+**Challenges:** The hardest aspects were integrating Stripe for payment processing and configuring cloud deployments. These required some research and troubleshooting, but after overcoming these obstacles there was mainly smooth sailing.
+
+#### Deividas
 
 [Personal reflection on growth, challenges, and learning]
 
-#### [Team Member 2 Name]
-
-[Personal reflection on growth, challenges, and learning]
-
-#### [Team Member 3 Name] (if applicable)
+#### Kiran
 
 [Personal reflection on growth, challenges, and learning]
 
