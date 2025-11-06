@@ -17,7 +17,7 @@ export default function ChatBot() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/huggingface/chat", {
+      const res = await fetch("/api/chatbot/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message }),

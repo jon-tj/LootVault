@@ -95,7 +95,7 @@ namespace LootVault.Controllers
                 var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
 
                 var response = await client.PostAsync(
-                    "https://router.chatbot.co/v1/chat/completions",
+                    "https://router.huggingface.co/v1/chat/completions",
                     content
                 );
 
