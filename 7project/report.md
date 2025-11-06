@@ -69,24 +69,27 @@ graph TD
 
 ### Technologies Used
 
-- **Backend**: ASP.net,
-- **Database**: PostgreSQL and SQLite for testing
-- **Cloud Services**: GitHub Actions, GKE (aka. Google Kubernetes Engine)
-- **Container Orchestration**: [e.g., Docker, Kubernetes]
-- **Other**: Prometheus, Grafana,
+- **Backend**: ASP.NET Core (.NET 8/9), Entity Framework Core, SignalR, Serilog
+- **Frontend**: React, Caddy
+- **Database**: PostgreSQL (primary), SQLite (fallback)
+- **Cache**: Redis
+- **Cloud Services**: GitHub Actions, GKE (Google Kubernetes Engine)
+- **Container Orchestration**: Docker Compose, Kubernetes
+- **Monitoring**: Prometheus, Grafana
+- **Other**: Stripe, Mailgun, Gmail SMTP, HuggingFace (DeepSeek)
 
 ## Prerequisites
 
 ### System Requirements
 
-- Operating System: Compatible with Linux, macOS, and Windows 10 or later.
+- Operating System: Linux, macOS, or Windows 10+
 - Minimum RAM: 8 GB recommended for development environments.
 - Storage: At least 6 GB of free disk space for project files, dependencies, and Docker images.
 
 ### Required Software
 
-- Dotnet SDK (version 8.0 or higher) — to build and run the backend services.
-- Node.js (version 20.x or higher) — required for running the React frontend.
+- Dotnet SDK (version 8.0 or higher) — to build and run the backend
+- Node.js (version 20.x or higher) — for the React frontend and Playwright tests
 - Docker (latest stable release) — for containerized development and deployment.
 - Git (version 2.40 or higher) — for cloning and managing the repository.
 - PostgreSQL (version 15 or higher) — for local database setup if not using Docker.
@@ -168,9 +171,11 @@ Required Github secrets (`settings/secrets/action`) for the GKE (Google Kubernet
 | `GKE_LOCATION`              | Cluster region (e.g., `europe-west1`)          |
 | `GKE_STATIC_IP`             | Static external IP for the cluster             |
 
-In case it's ran as a docker, it's expected for the developer to change `.env` file which can be found in `7project/` folder.
+These are consumed by the GitHub Actions workflows `build-and-push.yml` and `deploy-to-gke.yml` and injected into the Kubernetes manifests.
 
-Example of the .env file:
+If the project is run as Docker, the developer is expected to configure the `.env` file located in the `7project/` folder. It is used by `docker-compose.yml` for the backend, frontend, Postgres, Grafana, etc.
+
+Example of the `.env` file:
 
 ```bash
 # Avoid pushing me to the repo (with sensitive data)
@@ -190,20 +195,55 @@ GRAFANA_ADMIN_PASSWORD=your_admin_password
 # [...]
 ```
 
-In case developer is unable to run it or doesn't want to run it in docker or kubernetes, developer is expect to update `appsettings`.\* which can be found in `7projects/backend/LootVault`
+In Docker, these values end up as environment variables in the containers and are read in `Program.cs`.
+
+If the developer does not use Docker or Kubernetes, they are expected to update the `appsettings*.json` files, which can be found in:
+
+```bash
+7project/backend/LootVault/appsettings.json
+7project/backend/LootVault/appsettings.Development.json
+```
+
+These hold defaults for:
+
+- JWT issuer/audience
+- Stripe, Mailgun, etc. (used when environment variables are not provided)
 
 ## Deployment Instructions
 
+There are effectively three ways to run LootVault:
+
+- *Local manual* – multiple terminals with `dotnet run` and `npm start`
+- *Docker Compose* – full stack in containers
+- *GKE/Kubernetes* – cloud deployment via GitHub Actions
+
 ### Local Deployment
+
+This is the simplest setup and uses SQLite by default if Postgres env vars are not set.
 
 ```bash
 cd 7project/backend/LootVault/
 dotnet run
-cd ../../../                 # Undo `cd` command
 ```
 
 ```bash
+cd 7project/frontend/lootvault-ui/
+npm start
+```
+
+Or run both with one shell command:
+
+```bash
 bash -c 'cd 7project/backend/LootVault && dotnet run & cd 7project/frontend/lootvault-ui && npm start' # Run both frontend and backend
+```
+
+- Backend: `http://localhost:5015` (e.g.`http://localhost:5015/api/health`)
+- Frontend: `http://localhost:3000`
+
+Backend logs in this mode are stored in (as long as LOG_PATH is not overridden):
+
+```bash
+7project/backend/LootVault/logs
 ```
 
 ### Cloud Deployment
