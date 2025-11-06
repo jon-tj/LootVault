@@ -190,7 +190,7 @@ GRAFANA_ADMIN_PASSWORD=your_admin_password
 # [...]
 ```
 
-In case developer is unable to run it or doesn't want to run it in docker or kubernetes, developer is expect to update `appsettings`.* which can be found in `7projects/backend/LootVault`
+In case developer is unable to run it or doesn't want to run it in docker or kubernetes, developer is expect to update `appsettings`.\* which can be found in `7projects/backend/LootVault`
 
 ## Deployment Instructions
 
@@ -212,6 +212,7 @@ This setup uses Kubernetes files/manifests that can be found `7project/k8s`. It'
 It is expected for developer to have all the secrets correctly configured in their repository Github secrets (`settings/secrets/action`).
 
 If cluster is not created yet, it can be created using something like this:
+
 > Note: We expect that you will change project id which is `lootvault-476208` to something else same goes for the cluster name and going to update it accordingly.
 
 ```bash
@@ -230,6 +231,7 @@ After running this command and making sure that you have a cluster, you are expe
 These workflows will be triggered either by making some changes in one of these folders `7project/backend/Lootvault` ,`7project/frontend/lootvault-ui` or by triggering them manually through the github.
 
 For the automatic trigger after the changes were made you expected to run (in other words to push it to the repository):
+
 ```bash
 git push
 ```
@@ -304,27 +306,95 @@ curl http://localhost:3000/api/images/random --output tmp.png
 
 ## Troubleshooting
 
-### Common Issues
+<details>
+  <summary>
+    Docker Compose fails with `Cannot connect to the Docker daemon` / `docker.sock` errors
+  </summary>
 
-#### Issue 1: [Common problem]
+  ---
 
-**Symptoms**: [What the user sees]
-**Solution**: [Step-by-step fix]
+  **Symptoms**: `docker-compose up` exits immediately with an error mentioning `docker.sock` or "daemon not running".
 
-#### Issue 2: [Another common problem]
+  **Solution**:
 
-**Symptoms**: [What the user sees]
-**Solution**: [Step-by-step fix]
+  1. Start Docker Desktop (Windows/macOS) or the Docker service (Linux).
+  2. Re-run: `cd 7project && docker-compose up --build`
 
-### Debug Commands
+  ---
+
+</details>
+
+<details>
+  <summary>Backend falls back to SQLite when you expected PostgreSQL</summary>
+
+  ---
+
+  **Symptoms**: Logs contain a warning like PostgreSQL connection details not fully provided, causing the app to fall back to SQLite.
+
+  **Solution**:
+
+  1. Ensure the following environment variables are set (Docker `.env` or Kubernetes secrets):
+     ```bash
+     POSTGRES_HOST, POSTGRES_PORT, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB / POSTGRES_DEV_DB
+     ```
+  2. For local non-Docker runs, you can either:
+     - Start Postgres locally and set env vars before `dotnet run`, or
+     - Accept SQLite for simple testing.
+
+  ---
+</details>
+
+<details>
+  <summary>Frontend cannot reach the backend (CORS or network error)</summary>
+
+  ---
+
+  **Symptoms**: Browser console shows CORS errors or `Network Error` when calling the API.
+
+  **Solution**:
+
+  - For local manual development, ensure backend is running on `http://localhost:5015`.
+  - CORS is configured to allow `http://localhost:3000` by default. If you change the frontend URL, update CORS in `Program.cs` or set it to match the actual origin.
+  - In Docker, the frontend communicates with the backend via service names; the published ports are `8080` (frontend) and `5000` (backend).
+
+  ---
+</details>
+
+<details>
+  <summary>No metrics in Grafana</summary>
+
+  ---
+
+  **Symptoms**: Grafana loads but no Prometheus data is visible.
+
+  **Solution**:
+
+  - Ensure you are running via Docker or Kubernetes (Prometheus/Grafana are not used in plain local mode).
+  - Check that `METRICS_ENABLED=1` is set in the backend environment.
+  - Verify Prometheus is up: `http://localhost:9090` in Docker.
+  - Check that the Prometheus target for the backend shows as “UP”.
+
+  ---
+</details>
+
+
+### Debug Commands:
 
 ```bash
-# Useful commands for debugging
-# Log viewing commands
-# Service status checks
-```
+# Tail backend logs (local)
+cd 7project/backend/LootVault/
+tail -n 100 logs/log-*.txt
 
----
+# Check running Docker containers
+docker ps
+
+# Inspect backend container logs
+docker logs lootvault-backend
+
+# Test backend health directly
+curl http://localhost:5000/api/health
+
+```
 
 ## Progress Table
 
@@ -355,71 +425,70 @@ curl http://localhost:3000/api/images/random --output tmp.png
 
 ### **jon-tj**
 
-| Date       | Activity | Hours | Description |
-| ----------- | -------- | ------ | ------------ |
-| 11.09.2025 | Design Document | 3.0 | Setting up workflows and design specs |
-| 16.09.2025 | Design Document / Reporting | 1.5 | Working on security features in GitHub and in design document; Created summary of development hours log |
-| 29.09.2025 | Review / Frontend / Backend | 6.75 | Reviewed code and project structure; Wrote minimal frontend for backend; Hooked index page up with backend; Extended frontend with filters |
-| 30.09.2025 | Backend | 3.5 | Tried to set up database in Postgres (failed to retrieve products); Used SQLite instead; Set up CRUD for products |
-| 02.10.2025 | Testing / Backend / Frontend | 2.5 | Set up Playwright; Made table for campaigns; Updated frontend to show campaigns |
-| 09.10.2025 | Backend | 1.5 | Refactor |
-| 16.10.2025 | Frontend | 1.5 | Stripe testing |
-| 18.10.2025 | Backend / Frontend / Review | 4.33 | Fixed user seeding; Enhanced admin features; Refactor; Stripe testing |
-| 19.10.2025 | Frontend | 6.5 | Stripe integration done; Designed cart site (confetti, quantity changes); Ordering and shipping refinements |
-| 21.10.2024 | Frontend | 5.72 | Review code and refine shipping form |
-| 23.10.2024 | Frontend / Backend | 12.67 | Fixed admin product overview dropdown; Fixed context build issues and database stuff; Product search; Product reviews |
-| **Total** |  | **49.5** |  |
+| Date       | Activity                     | Hours    | Description                                                                                                                                |
+| ---------- | ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 11.09.2025 | Design Document              | 3.0      | Setting up workflows and design specs                                                                                                      |
+| 16.09.2025 | Design Document / Reporting  | 1.5      | Working on security features in GitHub and in design document; Created summary of development hours log                                    |
+| 29.09.2025 | Review / Frontend / Backend  | 6.75     | Reviewed code and project structure; Wrote minimal frontend for backend; Hooked index page up with backend; Extended frontend with filters |
+| 30.09.2025 | Backend                      | 3.5      | Tried to set up database in Postgres (failed to retrieve products); Used SQLite instead; Set up CRUD for products                          |
+| 02.10.2025 | Testing / Backend / Frontend | 2.5      | Set up Playwright; Made table for campaigns; Updated frontend to show campaigns                                                            |
+| 09.10.2025 | Backend                      | 1.5      | Refactor                                                                                                                                   |
+| 16.10.2025 | Frontend                     | 1.5      | Stripe testing                                                                                                                             |
+| 18.10.2025 | Backend / Frontend / Review  | 4.33     | Fixed user seeding; Enhanced admin features; Refactor; Stripe testing                                                                      |
+| 19.10.2025 | Frontend                     | 6.5      | Stripe integration done; Designed cart site (confetti, quantity changes); Ordering and shipping refinements                                |
+| 21.10.2024 | Frontend                     | 5.72     | Review code and refine shipping form                                                                                                       |
+| 23.10.2024 | Frontend / Backend           | 12.67    | Fixed admin product overview dropdown; Fixed context build issues and database stuff; Product search; Product reviews                      |
+| **Total**  |                              | **49.5** |                                                                                                                                            |
 
 ---
 
 ### **vaakir**
 
-| Date       | Activity | Hours | Description |
-| ----------- | -------- | ------ | ------------ |
-| 07.09.2025 | Education & recap | 3.75 | React tutorial tic-tac-toe |
-| 11.09.2025 | Design Document | 3.25 | Setting up workflows and design specs |
-| 29.09.2025 | Education & recap / Frontend | 3.75 | C# recap (.NET v9); Added React frontend and connected to backend |
-| 01.10.2025 | Backend | 4.0 | MS Identity (Azure) setup |
-| 02.10.2025 | Backend | 2.0 | MS Identity (Azure backtrack → Core) |
-| 08.10.2025 | Backend / Frontend | 4.5 | Debugging; Added MS Core Identity; Frontend cleanup and login/register implementation; JWT setup |
-| 09.10.2025 | Frontend / Backend / Review | 4.67 | Debugging login/register; Styling and header updates; Role-based access; Dashboard; Discussions |
-| 15.10.2025 | Frontend / Backend | 3.34 | Dashboard development |
-| 16.10.2025 | Frontend / Backend | 3.34 | Dashboard and CRUD operations |
-| 23.10.2025 | Education & recap / Backend / Review | 6.0 | AI integration (Gemini, ChatGPT, Hugging Face APIs); Backend integration; Planning and recap |
-| 29.10.2025 | Frontend / Backend / Review | 11.17 | Hugging Face frontend integration; API design; Unit tests; Recap and planning |
-| **Total** |  | **49.3** |  |
+| Date       | Activity                             | Hours    | Description                                                                                      |
+| ---------- | ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------ |
+| 07.09.2025 | Education & recap                    | 3.75     | React tutorial tic-tac-toe                                                                       |
+| 11.09.2025 | Design Document                      | 3.25     | Setting up workflows and design specs                                                            |
+| 29.09.2025 | Education & recap / Frontend         | 3.75     | C# recap (.NET v9); Added React frontend and connected to backend                                |
+| 01.10.2025 | Backend                              | 4.0      | MS Identity (Azure) setup                                                                        |
+| 02.10.2025 | Backend                              | 2.0      | MS Identity (Azure backtrack → Core)                                                             |
+| 08.10.2025 | Backend / Frontend                   | 4.5      | Debugging; Added MS Core Identity; Frontend cleanup and login/register implementation; JWT setup |
+| 09.10.2025 | Frontend / Backend / Review          | 4.67     | Debugging login/register; Styling and header updates; Role-based access; Dashboard; Discussions  |
+| 15.10.2025 | Frontend / Backend                   | 3.34     | Dashboard development                                                                            |
+| 16.10.2025 | Frontend / Backend                   | 3.34     | Dashboard and CRUD operations                                                                    |
+| 23.10.2025 | Education & recap / Backend / Review | 6.0      | AI integration (Gemini, ChatGPT, Hugging Face APIs); Backend integration; Planning and recap     |
+| 29.10.2025 | Frontend / Backend / Review          | 11.17    | Hugging Face frontend integration; API design; Unit tests; Recap and planning                    |
+| **Total**  |                                      | **49.3** |                                                                                                  |
 
 ---
 
 ### **mr_unknown**
 
-| Date       | Activity | Hours | Description |
-| ----------- | -------- | ------ | ------------ |
-| 11.09.2025 | Design Document | 3.25 | Setting up workflows and design specs |
-| 29.09.2025 | Docker | 2.0 | Setting up Docker for backend and frontend |
-| 02.10.2025 | Backend | 2.75 | Setting up Mailgun email service |
-| 04.10.2025 | Backend | 3.0 | Troubleshooting Mailgun and contacting support |
-| 06.10.2025 | Docker | 0.5 | Added Prometheus to Docker setup |
-| 08.10.2025 | Backend | 2.0 | Added templates for emails |
-| 09.10.2025 | Multi-tasking | 3.0 | Setup Grafana; Email verification; Health check |
-| 13.10.2025 | Backend | 5.0 | Fixed Postgres, dependencies, cleanup |
-| 19.10.2025 | Multi-tasking | 4.0 | Fixed Docker, automigrate, warnings, .env secrets |
-| 22.10.2025 | Backend | 2.0 | Admin order controller for dashboard |
-| 23.10.2025 | Multi-tasking / Backend | 3.5 | Admin order controller updates; Admin metrics; Added Serilog logging |
-| 24.10.2025 | Multi-tasking | 4.75 | Campaigns page, bug fixes, design tweaks |
-| 25.10.2025 | Prometheus/Grafana / Backend / Multi-tasking / Kubernetes | 10.15 | Tracked frontend and backend metrics; Fixed DB migration; Campaign/product updates; Kompose secrets workflow; GKE deploy setup |
-| 26.10.2025 | Kubernetes | 2.0 | Continued GKE deploy debugging |
-| 27.10.2025 | Kubernetes | 4.0 | Testing and fixing GKE deployment |
-| 28.10.2025 | Multi | 4.0 | Swagger API docs; ingress and Caddyfile fixes |
-| 29.10.2025 | Multi | 2.0 | SignalR real-time product updates |
-| 31.10.2025 | Docker & Kubernetes | 2.0 | Docker cleanup; Kubernetes optimizations |
-| 05.11.2025 | Multi | 5.0 | Email confirmation; login/register fixes; security patches |
-| **Total** |  | **65.9** |  |
+| Date       | Activity                                                  | Hours    | Description                                                                                                                    |
+| ---------- | --------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 11.09.2025 | Design Document                                           | 3.25     | Setting up workflows and design specs                                                                                          |
+| 29.09.2025 | Docker                                                    | 2.0      | Setting up Docker for backend and frontend                                                                                     |
+| 02.10.2025 | Backend                                                   | 2.75     | Setting up Mailgun email service                                                                                               |
+| 04.10.2025 | Backend                                                   | 3.0      | Troubleshooting Mailgun and contacting support                                                                                 |
+| 06.10.2025 | Docker                                                    | 0.5      | Added Prometheus to Docker setup                                                                                               |
+| 08.10.2025 | Backend                                                   | 2.0      | Added templates for emails                                                                                                     |
+| 09.10.2025 | Multi-tasking                                             | 3.0      | Setup Grafana; Email verification; Health check                                                                                |
+| 13.10.2025 | Backend                                                   | 5.0      | Fixed Postgres, dependencies, cleanup                                                                                          |
+| 19.10.2025 | Multi-tasking                                             | 4.0      | Fixed Docker, automigrate, warnings, .env secrets                                                                              |
+| 22.10.2025 | Backend                                                   | 2.0      | Admin order controller for dashboard                                                                                           |
+| 23.10.2025 | Multi-tasking / Backend                                   | 3.5      | Admin order controller updates; Admin metrics; Added Serilog logging                                                           |
+| 24.10.2025 | Multi-tasking                                             | 4.75     | Campaigns page, bug fixes, design tweaks                                                                                       |
+| 25.10.2025 | Prometheus/Grafana / Backend / Multi-tasking / Kubernetes | 10.15    | Tracked frontend and backend metrics; Fixed DB migration; Campaign/product updates; Kompose secrets workflow; GKE deploy setup |
+| 26.10.2025 | Kubernetes                                                | 2.0      | Continued GKE deploy debugging                                                                                                 |
+| 27.10.2025 | Kubernetes                                                | 4.0      | Testing and fixing GKE deployment                                                                                              |
+| 28.10.2025 | Multi                                                     | 4.0      | Swagger API docs; ingress and Caddyfile fixes                                                                                  |
+| 29.10.2025 | Multi                                                     | 2.0      | SignalR real-time product updates                                                                                              |
+| 31.10.2025 | Docker & Kubernetes                                       | 2.0      | Docker cleanup; Kubernetes optimizations                                                                                       |
+| 05.11.2025 | Multi                                                     | 5.0      | Email confirmation; login/register fixes; security patches                                                                     |
+| **Total**  |                                                           | **65.9** |                                                                                                                                |
 
 ---
 
 ### **Group Total: 164.7 hours**
-
 
 ---
 
@@ -443,7 +512,7 @@ curl http://localhost:3000/api/images/random --output tmp.png
 
 I enjoyed working on this project, and particularly working in a well functional team with fast iterations. I have been intending to make an e-commerce website for some time, and this was a good excuse to force myself to do it. It’s definitely something I’ll be showcasing in my portfolio :)
 
-**Learning:** I learned to work with new libraries such as `Stripe.js`, and gotten more in-depth understanding of cloud technologies and providers, such as Google Cloud. 
+**Learning:** I learned to work with new libraries such as `Stripe.js`, and gotten more in-depth understanding of cloud technologies and providers, such as Google Cloud.
 
 **Challenges:** The hardest aspects were integrating Stripe for payment processing and configuring cloud deployments. These required some research and troubleshooting, but after overcoming these obstacles there was mainly smooth sailing.
 
@@ -458,4 +527,4 @@ I enjoyed working on this project, and particularly working in a well functional
 ---
 
 **Report Completion Date**: [Date]
-**Last Updated**: [Date]
+**Last Updated**: Nov 6, 2025
