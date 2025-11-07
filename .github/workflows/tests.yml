@@ -1,0 +1,121 @@
+name: Test Backend & Frontend
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '7project/backend/**'
+      - '7project/frontend/**'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - '7project/backend/**'
+      - '7project/frontend/**'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  frontend-tests:
+    name: Frontend — Playwright Tests
+    runs-on: ubuntu-latest
+    concurrency:
+      group: frontend-tests-${{ github.ref_name }}
+      cancel-in-progress: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Start backend
+        working-directory: 7project/backend/LootVault
+        run: |
+          dotnet restore
+          # Start backend in background
+          dotnet run --urls http://localhost:5015 > backend.log 2>&1 &
+
+          echo "Waiting for backend to be ready..."
+          for i in {1..30}; do
+            if curl -sSf http://localhost:5015/health || curl -sSf http://localhost:5015; then
+              echo "Backend is up!"
+              break
+            fi
+            echo "Still waiting for backend..."
+            sleep 2
+          done
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: |
+            7project/frontend/lootvault-ui/package-lock.json
+            7project/frontend/lootvault-ui/package.json
+
+      - name: Install frontend deps
+        working-directory: 7project/frontend/lootvault-ui
+        run: npm ci
+
+      - name: Install Playwright browsers
+        working-directory: 7project/frontend/lootvault-ui
+        run: npx playwright install --with-deps
+
+      - name: Run Playwright tests
+        working-directory: 7project/frontend/lootvault-ui
+        run: npx playwright test
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: 7project/frontend/lootvault-ui/playwright-report
+          if-no-files-found: ignore
+
+
+  backend-build:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: backend-build-${{ github.ref_name }}
+      cancel-in-progress: true
+
+    env:
+      MSBUILDTERMINALLOGGER: off
+
+    defaults:
+      run:
+        working-directory: 7project/backend/LootVault
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build (diagnostic verbosity)
+        run: dotnet build -v diag
+
+      - name: Upload build logs (if build failed)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dotnet-build-logs
+          path: '**/*.binlog'
+          if-no-files-found: ignore
