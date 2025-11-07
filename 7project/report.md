@@ -27,9 +27,158 @@ Scalability targets up to 10k concurrent users with caching, monitoring, and per
 [Describe the overall system architecture. Consider including a diagram using mermaid or linking to an image]
 
 ```mermaid
-graph TD
-    A[Component A] --> B[Component B]
-    B --> C[Component C]
+graph TB
+    subgraph "Client Layer"
+        UI[React Frontend<br/>SignalR Client]
+    end
+
+    subgraph "Load Balancer & Reverse Proxy"
+        Caddy[Caddy Server]
+    end
+
+    subgraph "API Gateway & Controllers"
+        Auth[Auth Controller<br/>Login/Register/Access]
+        Chat[Chatbot Controller<br/>AI Assistant]
+        Metrics[Metrics Controller<br/>Analytics/Performance]
+        Stripe[Stripe Controller<br/>Payment Processing]
+        API[API Endpoints<br/>CRUD Operations]
+    end
+
+    subgraph "SignalR Hub"
+        SignalR[SignalR Hub<br/>Real-time Price Updates]
+    end
+
+    subgraph "Business Logic Layer"
+        subgraph "Core Services"
+            CampaignSvc[Campaign Service<br/>CRUD Operations]
+            ProductSvc[Product Service<br/>CRUD Operations]
+            ReviewSvc[Review Service<br/>CRUD Operations]
+            OrderSvc[Order Service<br/>Order Management]
+            UserSvc[User Service<br/>MS Identity/CRUD]
+        end
+
+        subgraph "Email Services"
+            EmailSvc[Email Service<br/>Notification Handler]
+            Gmail[Gmail Transport<br/>SMTP]
+        end
+    end
+
+    subgraph "Data Access Layer"
+        EF[Entity Framework Core]
+
+        subgraph "Domain Models"
+            Models[BaseEntity<br/>Campaign<br/>Category<br/>Order<br/>Product<br/>ProductReview<br/>User<br/>ISearchableEntity<br/>Result]
+        end
+
+        Context[LootContext<br/>DbContext]
+    end
+
+    subgraph "Data Storage"
+        PG[(PostgreSQL<br/>Primary DB)]
+        SQLite[(SQLite<br/>Fallback DB)]
+        Redis[(Redis<br/>Cache Layer)]
+    end
+
+    subgraph "External Services"
+        StripeAPI[Stripe API<br/>Payment Gateway]
+        Mailgun[Mailgun<br/>Email Delivery]
+        HF[HuggingFace<br/>DeepSeek AI]
+    end
+
+    subgraph "DevOps & Monitoring"
+        subgraph "CI/CD"
+            GHA[GitHub Actions<br/>Automation]
+        end
+
+        subgraph "Container Orchestration"
+            Docker[Docker Compose/Image<br/>Local Dev]
+            K8s[Kubernetes/GKE<br/>Production]
+        end
+
+        subgraph "Observability"
+            Prom[Prometheus<br/>Metrics Collection]
+            Graf[Grafana<br/>Visualization]
+            Serilog[Serilog<br/>Logging]
+        end
+
+        subgraph "Testing"
+            Tests[E2E Tests<br/>Unit Tests]
+        end
+    end
+
+    %% Client connections
+    UI --> Caddy
+
+    %% Caddy routing
+    Caddy --> Auth
+    Caddy --> Chat
+    Caddy --> Metrics
+    Caddy --> Stripe
+    Caddy --> API
+    Caddy --> SignalR
+
+    %% SignalR real-time updates
+    SignalR -.->|Real-time Updates| UI
+    ProductSvc --> SignalR
+
+    %% Controller to Service connections
+    Auth --> UserSvc
+    Chat -.->|API Call| HF
+    API --> CampaignSvc
+    API --> ProductSvc
+    API --> ReviewSvc
+    API --> OrderSvc
+    API --> UserSvc
+    Stripe -.->|API Call| StripeAPI
+
+    %% Service layer connections
+    OrderSvc --> EmailSvc
+    CampaignSvc --> EmailSvc
+    EmailSvc --> Gmail
+    EmailSvc -.->|API Call| Mailgun
+
+    %% Data access
+    CampaignSvc --> EF
+    ProductSvc --> EF
+    ReviewSvc --> EF
+    OrderSvc --> EF
+    UserSvc --> EF
+
+    EF --> Models
+    EF --> Context
+    Context --> PG
+    Context --> SQLite
+
+    %% Caching
+    ProductSvc -.->|Cache| Redis
+    CampaignSvc -.->|Cache| Redis
+    OrderSvc -.->|Cache| Redis
+
+    %% Monitoring connections
+    API --> Serilog
+    CampaignSvc --> Serilog
+    ProductSvc --> Serilog
+    OrderSvc --> Serilog
+    Metrics --> Prom
+    Prom --> Graf
+
+    %% DevOps flow
+    GHA -->|Builds| Docker
+    Docker -->|Images for| K8s
+    Tests -.->|Validates| API
+    K8s -.->|Orchestrates| Caddy
+
+    classDef frontend fill:#61dafb,stroke:#333,stroke-width:2px,color:#000
+    classDef backend fill:#512bd4,stroke:#333,stroke-width:2px,color:#fff
+    classDef data fill:#336791,stroke:#333,stroke-width:2px,color:#fff
+    classDef external fill:#ff9900,stroke:#333,stroke-width:2px,color:#000
+    classDef devops fill:#2496ed,stroke:#333,stroke-width:2px,color:#fff
+
+    class UI,Mobile frontend
+    class Auth,Chat,Metrics,Stripe,API,SignalR,CampaignSvc,ProductSvc,ReviewSvc,OrderSvc,UserSvc,EmailSvc,Gmail,EF,Context,Models backend
+    class PG,SQLite,Redis data
+    class StripeAPI,Mailgun,HF external
+    class GHA,Docker,K8s,Prom,Graf,Serilog,Tests,Caddy devops
 ```
 
 ### Components
@@ -88,7 +237,7 @@ graph TD
 
 ### Required Software
 
-- Dotnet SDK (version 8.0 or higher) — to build and run the backend
+- Dotnet SDK (version 9.0 or higher) — to build and run the backend
 - Node.js (version 20.x or higher) — for the React frontend and Playwright tests
 - Docker (latest stable release) — for containerized development and deployment.
 - Git (version 2.40 or higher) — for cloning and managing the repository.
@@ -100,7 +249,7 @@ graph TD
 # Core dependencies required for LootVault
 
 # Backend
-Dotnet SDK 8.0+              # Required for building and running the ASP.NET Core backend
+Dotnet SDK 9.0+              # Required for building and running the ASP.NET Core backend
 ASP.NET Core Runtime 8.0+    # Backend runtime environment
 
 # Frontend
