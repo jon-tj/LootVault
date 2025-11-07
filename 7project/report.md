@@ -117,31 +117,66 @@ Docker Compose 2.0+          # Local orchestration for multi-service setup
 
 ## Build Instructions
 
+To clone this repository, you’ll need to have [Git](https://git-scm.com/) installed. Without Git, certain features, such as automatic deployment on push will not function properly if you don’t have permission to push or run actions. Below, we provide an example of how a team member would typically set up the project.  If you wish to deploy it on your own, you should **fork** this repository instead. This allows you to configure your own GitHub secrets and use the automatic deployment properly. You’ll also need to install other required software for the project to function properly. Make sure all the softwares are installed and that you’re using at least the minimum versions specified above (if defined).
+
 ### 1. Clone the Repository
+
+To clone the repository, use the following command:
 
 ```bash
 git clone https://github.com/dat515-2025/Group-4.git LootVault
 cd LootVault
 ```
 
-### 2. Install Dependencies
+If the previous command didn't work, try the following instead:
 
 ```bash
-cd 7project/frontend/lootvault-ui/
-npm install
-cd ../../../                 # Undo `cd` command
-# If for any reason there is something you need to add, or wonder how was added
-# Simply take a look at https://github.com/dat515-2025/Group-4/blob/main/development-logs/commands.txt
-# Which should contain all commands we ran to add dependencies etc.
+git clone git@github.com:dat515-2025/Group-4.git LootVault
+cd LootVault
 ```
+
+### 2. Install Dependencies
+
+Next, we’ll install the required dependencies for both the frontend and backend:
+
+- **Frontend**:
+
+  ```bash
+  cd 7project/frontend/lootvault-ui/
+  npm install
+  cd ../../../
+  # If for any reason there is something you need to add, or wonder how was added
+  # Simply take a look at https://github.com/dat515-2025/Group-4/blob/main/development-logs/commands.txt
+  # Which should contain all commands we ran to add dependencies etc.
+  ```
+
+- **Backend**:
+
+  ```bash
+  cd 7project/backend/LootVault/
+  dotnet run
+  # Click ctrl+c (win) or control + c (mac)
+  dotnet restore
+  cd ../../../
+  ```
 
 ### 3. Build the Application
 
-```bash
-cd 7project/backend/LootVault/
-dotnet build
-cd ../../../                 # Undo `cd` command
-```
+- **Frontend**:
+
+  ```bash
+  cd 7project/frontend/lootvault-ui/
+  cd ../../../
+  npm build
+  ```
+
+- **Backend**:
+
+  ```bash
+  cd 7project/backend/LootVault/
+  dotnet build
+  cd ../../../
+  ```
 
 ### 4. Configuration
 
@@ -174,7 +209,7 @@ Required Github secrets (`settings/secrets/action`) for the GKE (Google Kubernet
 | `GKE_LOCATION`              | Cluster region (e.g., `europe-west1`)          |
 | `GKE_STATIC_IP`             | Static external IP for the cluster             |
 
-These are consumed by the GitHub Actions workflows `build-and-push.yml` and `deploy-to-gke.yml` and injected into the Kubernetes manifests.
+These are used by the GitHub Actions workflows `build-and-push.yml` and `deploy-to-gke.yml` and injected into the Kubernetes manifests.
 
 If the project is run as Docker, the developer is expected to configure the `.env` file located in the `7project/` folder. It is used by `docker-compose.yml` for the backend, frontend, Postgres, Grafana, etc.
 
@@ -198,7 +233,7 @@ GRAFANA_ADMIN_PASSWORD=your_admin_password
 # [...]
 ```
 
-In Docker, these values end up as environment variables in the containers and are read in `Program.cs`.
+In Docker, these values end up as environment variables in the containers and are read in the `Program.cs`.
 
 If the developer does not use Docker or Kubernetes, they are expected to update the `appsettings*.json` files, which can be found in:
 
@@ -207,10 +242,12 @@ If the developer does not use Docker or Kubernetes, they are expected to update 
 7project/backend/LootVault/appsettings.Development.json
 ```
 
-These hold defaults for:
+These should hold values for:
 
 - JWT issuer/audience
-- Stripe, Mailgun, etc. (used when environment variables are not provided)
+- Stripe, Mailgun, etc.
+
+> Used when environment variables are not provided.
 
 ## Deployment Instructions
 
@@ -234,10 +271,10 @@ cd 7project/frontend/lootvault-ui/
 npm start
 ```
 
-Or run both with one shell command:
+Or run both of them with just one simple shell command:
 
 ```bash
-bash -c 'cd 7project/backend/LootVault && dotnet run & cd 7project/frontend/lootvault-ui && npm start' # Run both frontend and backend
+bash -c 'cd 7project/backend/LootVault && dotnet run & cd 7project/frontend/lootvault-ui && npm start'
 ```
 
 - Backend: `http://localhost:5015` (e.g.`http://localhost:5015/api/health`)
@@ -249,14 +286,37 @@ Backend logs in this mode are stored in (as long as LOG_PATH is not overridden):
 7project/backend/LootVault/logs
 ```
 
+### Docker Compose
+
+If you prefer to run the project using Docker, make sure Docker is installed and running on your system before proceeding.
+Docker kind of simplifies deployment by handling both the backend, frontend, PostgreSQL, and grafana through Docker Compose.
+
+```bash
+cd 7project/
+docker compose up
+```
+
+To run it in the background, use:
+
+```bash
+cd 7project/
+docker compose up -d
+```
+
+To stop the containers, use:
+
+```bash
+docker compose down
+```
+
 ### Cloud Deployment
 
-This setup uses Kubernetes files/manifests that can be found `7project/k8s`. It's automated through Github actions.\
-It is expected for developer to have all the secrets correctly configured in their repository Github secrets (`settings/secrets/action`).
+This setup uses Kubernetes manifests located in `7project/k8s` and is automated via GitHub Actions.
+Developers are expected to have all necessary secrets correctly configured in their repository’s GitHub Secrets (`settings/secrets/action`).
 
-If cluster is not created yet, it can be created using something like this:
+If the cluster hasn’t been created yet, you can create one using a command similar to the example below.
 
-> Note: We expect that you will change project id which is `lootvault-476208` to something else same goes for the cluster name and going to update it accordingly.
+> **Note:** Make sure to replace the sample project ID (`lootvault-476208`) and cluster name with your own values, and update all related configurations accordingly.
 
 ```bash
 gcloud beta container --project "lootvault-476208" clusters create-auto "lootvault-auto" \
@@ -269,11 +329,16 @@ gcloud beta container --project "lootvault-476208" clusters create-auto "lootvau
 --scopes=https://www.googleapis.com/auth/devstorage.read_only,https://www.googleapis.com/auth/logging.write,https://www.googleapis.com/auth/monitoring,https://www.googleapis.com/auth/service.management.readonly,https://www.googleapis.com/auth/servicecontrol,https://www.googleapis.com/auth/trace.append
 ```
 
-After running this command and making sure that you have a cluster, you are expected to update deploy-to-gke.yml and build-and-push.yml that can be found in `.github/workflows` folder
+After creating and verifying your Kubernetes cluster, ensure that your GitHub Secrets are properly configured. The deployment and build workflows rely on them. Workflows that can be found in `.github/workflows` (`deploy-to-gke.yml` and `build-and-push.yml`), will handle the deployment and building part for the cloud.
 
-These workflows will be triggered either by making some changes in one of these folders `7project/backend/Lootvault` ,`7project/frontend/lootvault-ui` or by triggering them manually through the github.
+These workflows are automatically triggered when changes are made in either of the following directories:
 
-For the automatic trigger after the changes were made you expected to run (in other words to push it to the repository):
+- `7project/backend/LootVault`
+- `7project/frontend/lootvault-ui`
+
+You can also trigger them manually through GitHub’s Actions tab.
+
+To trigger an automatic deployment after making changes, simply push your updates to the repository:
 
 ```bash
 git push
@@ -283,14 +348,27 @@ git push
 
 > Note:
 >
-> - Grafana and postgresql work only when running via Docker or Kubernetes.
-> - In case postgresql fails it will use sqlite
-> - Backend logs are stored in `7project/backend/LootVault/logs`
-> - In case when trying to run docker compose it shows some sort of message about docker.sock, make sure that docker is running.
+> - Grafana and PostgreSQL work only when running via Docker or Kubernetes.
+> - In case PostgreSQL fails it will use SQLite
+> - Backend logs are stored in `7project/backend/LootVault/logs` (when it's ran "manually")
 
 ```bash
 # Check if services are running
 curl https://lootvault.phodra.vip/api/products
+```
+
+When running the project with Docker, you can verify that all containers are up and running using:
+
+```bash
+docker ps
+```
+
+To monitor logs, verify requests, inspect database activity, or debug specific services:
+
+```bash
+docker logs -f lootvault-backend # backend
+docker logs -f lootvault-frontend # frontend
+docker logs -f postgres # postgres
 ```
 
 ## Testing Instructions
@@ -316,7 +394,7 @@ dotnet test -v
 cd 7project/frontend/lootvault-ui/
 npx playwright install
 npx playwright test
-cd ../../../                 # Undo `cd` command
+cd ../../../
 ```
 
 ## Usage Examples
@@ -331,7 +409,7 @@ curl http://localhost:3000/api/images/random --output tmp.png
 ### Advanced Features
 
 ```bash
-# Examples showcasing advanced functionality
+Advanced features are showcased in the video. Advanced features like AI chat bot, "product recommendation", product review and rating, email notification for the user verification, and real time product changes
 ```
 
 ---
@@ -450,8 +528,8 @@ curl http://localhost:5000/api/health
 > This information is used for individual grading.
 > Link to the specific commit on GitHub for each contribution.
 
-Who did was is shown in the backlog, issues without an assignee has been worked on by everyone:
-https://github.com/orgs/dat515-2025/projects/5/views/1 
+Who did what is shown in the backlog, issues without an assignee has been worked on by everyone:
+https://github.com/orgs/dat515-2025/projects/5/views/1
 
 ## Hour Sheet
 
@@ -501,19 +579,22 @@ Total Hours by Contributor:
 
 ### What We Learned
 
-Docker, Kubernetes, React (JS), more C# .NET, More Github Issues/Dashboard, working under intense time pressure, GPT's still make horrible mistakes in code related to cyber security. 
+We expanded our knowledge in Docker, Kubernetes, React (JS), C# .NET, and various Github features such like as Issues,Dashboard, and Actions. We also improved about ability to work effectively under intense time pressure and learned that we should not fully rely on GPT models or fully trust them, as they can sometimes produce vulnerable code that may lead to cybersecurity risks.
 
 ### Challenges Faced
 
 [Describe the main challenges and how you overcame them]
 
-Connecting Stripe, Kubernetes, Docker, Github automatic deployment, React with C# .NET, AI integration. Working under intense time pressure.
+We encountered several challenges while setting up Google Kubernetes Engine (GKE) and configuring GitHub automatic deployments. The builds frequently failed due to various issues, but we managed to overcome these problems through persistence and troubleshooting. Some of our initial fixes didn’t work, so we had to experiment with different approaches until we found the right solutions. At one point, we also faced issues with Docker or more specifically, the frontend failing to run `npm ci`. The cause was that there was mismatch between `package-lock.json` and `package.json` files. We resolved this by running `rm -rf node_modules package-lock.json` and reinstalling the dependencies, while at the same time checking the error messages until the problem(s) were fixed. Another hurdle that we had was time management. We in a way handles it by creating Issues on the GitHub, and choosing whichever looked best / wanted to work on. While it wasn't perfect and not every issue in the end was done, it gaves us a sense of progress and that helped with keeping the project moving forward.
+
+Other things that could be mentioned would be:
+Connecting Stripe, React with C# .NET, AI integration.
 
 ### If We Did This Again
 
 [What would you do differently? What worked well that you'd keep?]
 
-We started really early on, and pretty aggressively too, if anything we would have wished for more time or a way smaller project such that we could spend some time to reflect and do checkups on eachother instead of distributing the work load and learning independently only. Would be better if the project was smaller and we could focus on learning from eachother through code reviews, and learning more about the deployment and cloud instead of having one person primarily focus on their own parts. Also given the high demand to get a grade we want, we were forced to use GPT's more than we'd like which effectively reduced the learning to the point where certain parts of the code were not even read over in order to finish it on time. We're all extremely effective when we work (to the point where if we go to any INDØK subjects, eg IND500, IND510, IND640, we do the lectures in 2x speed and any mandatory task in 1-2 hours), but we found ourselves spending the most time in this subject compared to any other 10stp subject in data as well so we would definitely suggest to make this subject a 10stp subject. 
+We started really early on, and pretty aggressively too, if anything we would have wished for more time or a way smaller project such that we could spend some time to reflect and do checkups on eachother instead of distributing the work load and learning independently only. Would be better if the project was smaller and we could focus on learning from eachother through code reviews (perhaps have a ruleset on the GitHub so that pushes would need to be appoved before they are pushed to the main), and learning more about the deployment and cloud instead of having one person primarily focus on their own parts. Also given the high demand to get a grade we want, we were forced to use GPT's more than we'd like which effectively reduced the learning to the point where certain parts of the code were not even read over in order to finish it on time. We're all extremely effective when we work (to the point where if we go to any INDØK subjects, eg IND500, IND510, IND640, we do the lectures in 2x speed and any mandatory task in 1-2 hours), but we found ourselves spending the most time in this subject compared to any other 10stp subject in data as well so we would definitely suggest to make this subject a 10stp subject.
 
 ### Individual Growth
 
@@ -527,18 +608,22 @@ I enjoyed working on this project, and particularly working in a well functional
 
 #### Deividas
 
-[Personal reflection on growth, challenges, and learning]
+It was awesome experience working with two awesome and dedicated team members. Thanks to that, we managed to complete this project in an interesting way. While it might not fully be a production like workflow, where we would have push approvals and/or strict review processes, which in a way would slow down development... In the end I think we made some sacrifices and compromises due to time constraints in order to reach our goal. I'm really happy that I had the opportunity to work on this project with this team. We end up successfully deploying a website on GKE with a (HTTPS) domain.
+
+**Learning:** I expanded my knowledge of GKE, Docker, and various GitHub related features
+
+**Challenges:** The biggest challenge I faced was ensuring that the auto deploy and build worked correctly and that everything deployed properly on the GKE.
 
 #### Kiran
 
-I love the fact that we got to work with technologies that are relevant for the industry (C# .NET + REACT) and that we could apply and deploy all we have learnt from webprogramming courses into something online that anyone can checkout given a link. I grew more comfortable in C#, learnt some frontent react, how to better work with a team on complicated projects with an intense deadline. 
+I love the fact that we got to work with technologies that are relevant for the industry (C# .NET + REACT) and that we could apply and deploy all we have learnt from webprogramming courses into something online that anyone can checkout given a link. I grew more comfortable in C#, learnt some frontent react, how to better work with a team on complicated projects with an intense deadline.
 
-**Learning:** More C#, React frontend, how to combine the two, more github such as actions and dashboard. Learning that even GPT5 and Deepseek despite their advances still easily make simple cyber security errors both on the frontend and the backend. 
+**Learning:** More C#, React frontend, how to combine the two, more github such as actions and dashboard. Learning that even GPT5 and Deepseek despite their advances still easily make simple cyber security errors both on the frontend and the backend.
 
 **Challenges:**
-Setting up React frontend and having it work with .NET backend, getting AI integration to work (for free). Working under intense time pressure. Wish I could've learnt more of the cloud part though, but the other parts of the project also had to be done. 
+Setting up React frontend and having it work with .NET backend, getting AI integration to work (for free). Working under intense time pressure. Wish I could've learnt more of the cloud part though, but the other parts of the project also had to be done.
 
 ---
 
 **Report Completion Date**: [Date]
-**Last Updated**: Nov 6, 2025
+**Last Updated**: Nov 7, 2025
