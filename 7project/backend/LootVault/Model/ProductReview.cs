@@ -9,5 +9,5 @@ public class ProductReview : BaseEntity
     public float Rating { get; set; }
     public int Likes { get; set; } = 0;
     public int Dislikes { get; set; } = 0;
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
