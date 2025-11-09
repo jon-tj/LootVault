@@ -19,6 +19,8 @@ import Success from "./pages/Success";
 import ChatBot from "./components/ChatBot";
 import PageviewTracker from "./components/PageviewTracker";
 import VerifyEmail from "./pages/VerifyEmail";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import ErrorPage from "./components/ErrorPage";
 import "./App.css";
 import "./styles/Auth.css";
 
@@ -92,6 +94,8 @@ function AppContent() {
 					<Route path="/order/:id" element={<OrderPage />} />
 
 					<Route path="/verify-email" element={<VerifyEmail />} />
+
+					<Route path="*" element={<ErrorPage statusCode={404} />} />
 				</Routes>
 			</main>
 			<ChatBot />
@@ -105,7 +109,9 @@ function App() {
 			<AuthProvider>
 				<Router>
 					<PageviewTracker />
-					<AppContent />
+					<ErrorBoundary>
+						<AppContent />
+					</ErrorBoundary>
 				</Router>
 			</AuthProvider>
 		</>
