@@ -11,5 +11,9 @@ public class User : IdentityUser
 
 public enum UserRoles
 {
-    Admin, Guest
+    Admin,
+    Moderator,
+    Contributor,
+    User,
+    Guest
 }
