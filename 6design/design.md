@@ -7,7 +7,7 @@
 | Repository URL | github.com/dat515-2025/Group-4/ |
 | Hosted URL     | https://lootvault.phodra.vip    |
 | Version        | v1.0                            |
-| Last Updated   | 2025-09-11                      |
+| Last Updated   | 2025-11-07                      |
 
 ## 1. Overview
 
@@ -89,7 +89,7 @@ end
 %% BACKEND API
 %% ===========================
 subgraph API["Backend (.NET Web API)"]
-    
+
     subgraph Controllers
         C_Auth["AuthController"]
         C_Products["ProductsController"]
@@ -191,7 +191,7 @@ API --> Metrics
 Components:
 - EmailService: Loads templates, fills placeholders, chooses a working transport (Mailgun or Gmail), measures send metrics, email transaction verification.
 - GmailTransport: SMTP transport implementation using Gmail. Builds MIME messages, connects via TLS, authenticates, and sends mail. Used only if configured.
-- CampaignService: Campaign CRUD management, supports admin and public queries through search. 
+- CampaignService: Campaign CRUD management, supports admin and public queries through search.
 - ProductService: Manages product catalog operations (CRUD), inventory tracking, and product search/filtering functionality
 - OrderService: Handles shopping cart operations - adding/removing items, updating quantities, cart persistence, and cart validation
 - UserService: Manages user authentication and authorization through Microsoft Identity, user profiles, and role-based access control
@@ -230,12 +230,12 @@ External dependencies:
 
 ### 2.2 Data model (if applicable)
 
-- Core entities and relationships (ER sketch or brief description): 
+- Core entities and relationships (ER sketch or brief description):
 - User : UserId, Username, Email, PasswordHash, Claims (role)
 - Campaign: ProductId, DiscountMethod, DiscountedValue, ValidFrom, ValidUntil
 - Product: ProductId, Name, Description, Price, StockQuantity, Category
 - ProductReview: ProductId, Author, Body, Rating, Likes, Dislikes, CreatedAt
-- Order: OrderId, UserId, Lines, CreatedAt, ReceivedAt, ShippingDetails, Status **<-- Note that user carts are also stored as orders in the database** 
+- Order: OrderId, UserId, Lines, CreatedAt, ReceivedAt, ShippingDetails, Status **<-- Note that user carts are also stored as orders in the database**
 - OrderLine: OrderLineId, OrderId, ProductId, Quantity, PriceAtPurchase
 Result: A small utility type used to return success or failure from service methods. Contains: isSuccess, Message, Error. Does not map to a database table.
 - ISearchableEntity: Interface for any entity that participates in the search system. Requires: Name, Category. Used by the search algorithm to perform case-insensitive matching with optional category filtering.
