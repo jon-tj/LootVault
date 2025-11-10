@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using LootVault.Monitoring;
+using LootVault.Swagger;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -48,14 +49,16 @@ builder.Services.AddSwaggerGen(c =>
         }
     };
     c.AddSecurityDefinition(JwtBearerDefaults.AuthenticationScheme, securityScheme);
-    c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
-    {
-        { securityScheme, Array.Empty<string>() }
-    });
+    // c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    // {
+    //     { securityScheme, Array.Empty<string>() }
+    // });
+
 
     var xml = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xml);
     if (System.IO.File.Exists(xmlPath)) c.IncludeXmlComments(xmlPath);
+    c.OperationFilter<AuthOperationFilter>();
 });
 
 #endregion
@@ -400,11 +403,6 @@ app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/swagger"), // /swagger/
     });
 
 app.UseSwagger();
-app.UseSwaggerUI(c =>
-{
-    c.SwaggerEndpoint("/swagger/v1/swagger.json", "LootVault API v1");
-    c.RoutePrefix = "swagger";
-});
 
 #endregion
 

@@ -14,8 +14,10 @@ export default function AdminSwagger() {
         return req;
       }}
       persistAuthorization
-      docExpansion="list"
+      docExpansion="none"
       defaultModelsExpandDepth={-1}
+      filter={true}
+      displayRequestDuration={true}
     />
   );
 }

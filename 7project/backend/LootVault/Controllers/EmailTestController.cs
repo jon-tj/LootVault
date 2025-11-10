@@ -1,6 +1,6 @@
 using LootVault.Services.Email;
-using LootVault.Model;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace LootVault.Controllers
 {
@@ -9,6 +9,7 @@ namespace LootVault.Controllers
     /// </summary>
     [ApiController]
     [Route("api/email")]
+    [Authorize(Roles = "Admin")]
     public class EmailTestController : ControllerBase
     {
         private readonly IEmailService _emailService;
@@ -23,7 +24,7 @@ namespace LootVault.Controllers
         /// Sends a sample order confirmation email to a test recipient.
         /// </summary>
         /// <remarks>
-        /// This endpoint is intended for testing the email service.  
+        /// This endpoint is intended for testing the email service.
         /// It generates a mock order with demo items and sends a confirmation email.
         /// </remarks>
         /// <returns>A confirmation message when the email is sent successfully.</returns>
