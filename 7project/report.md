@@ -22,6 +22,8 @@ Scalability targets up to 10k concurrent users with caching, monitoring, and per
 
 ## Architecture Overview
 
+(Consider checking out [design.md](../6design/design.md))
+
 ### High-Level Architecture
 
 [Describe the overall system architecture. Consider including a diagram using mermaid or linking to an image]
@@ -358,9 +360,9 @@ Required Github secrets (`settings/secrets/action`) for the GKE (Google Kubernet
 | `GKE_LOCATION`              | Cluster region (e.g., `europe-west1`)          |
 | `GKE_STATIC_IP`             | Static external IP for the cluster             |
 
-These are used by the GitHub Actions workflows `build-and-push.yml` and `deploy-to-gke.yml` and injected into the Kubernetes manifests.
+These are used by the GitHub Actions workflows [`build-and-push.yml`](../.github/workflows/build-and-push.yml) and [`deploy-to-gke.yml`](../.github/workflows/deploy-to-gke.yml) and insert into the [Kubernetes manifests](./k8s/). Consider changing
 
-If the project is run as Docker, the developer is expected to configure the `.env` file located in the `7project/` folder. It is used by `docker-compose.yml` for the backend, frontend, Postgres, Grafana, etc.
+If the project is run as Docker, the developer is expected to configure the [`.env`](./.env) file located in the `7project/` folder. It is used by [`docker-compose.yml`](./docker-compose.yml) for the backend, frontend, Postgres, Grafana, etc.
 
 Example of the `.env` file:
 
@@ -386,10 +388,9 @@ In Docker, these values end up as environment variables in the containers and ar
 
 If the developer does not use Docker or Kubernetes, they are expected to update the `appsettings*.json` files, which can be found in:
 
-```bash
-7project/backend/LootVault/appsettings.json
-7project/backend/LootVault/appsettings.Development.json
-```
+- [7project/backend/LootVault/appsettings.json](./backend/LootVault/appsettings.json)
+- [7project/backend/LootVault/appsettings.Development.json](./backend/LootVault/appsettings.Development.json)
+
 
 These should hold values for:
 
@@ -405,6 +406,27 @@ There are effectively three ways to run LootVault:
 - *Local manual* – multiple terminals with `dotnet run` and `npm start`
 - *Docker Compose* – full stack in containers
 - *GKE/Kubernetes* – cloud deployment via GitHub Actions
+
+> Note:
+> As it is right now we don't have replicas.
+
+In order to add replicas (docker), in docker-compose add this to relevant container(s):
+
+ ```yaml
+  deploy:
+    replicas: 3
+    restart_policy:
+      condition: on-failure
+```
+
+after those changes, run this in your terminal once:
+
+```bash
+docker swarm init
+docker stack deploy -c docker-compose.yml lootvault
+```
+
+When it comes to kubernetes, consider changing `*-deployment.yaml` files.
 
 ### Local Deployment
 
@@ -431,9 +453,7 @@ bash -c 'cd 7project/backend/LootVault && dotnet run & cd 7project/frontend/loot
 
 Backend logs in this mode are stored in (as long as LOG_PATH is not overridden):
 
-```bash
-7project/backend/LootVault/logs
-```
+- [7project/backend/LootVault/logs](./backend/LootVault/logs/)
 
 ### Docker Compose
 
