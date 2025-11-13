@@ -1,4 +1,4 @@
-export const PriceTag = ({ price, priceBeforeCampaign = -1, currency = "kr", bold = true }) => {
+export const PriceTag = ({ price, priceBeforeCampaign = -1, currency = "USD", bold = true }) => {
   const styles = {
     beforePrice: {
       textDecoration: "line-through",
