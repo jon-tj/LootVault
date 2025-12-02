@@ -148,7 +148,7 @@ jobs:
           cat image-digests.json
 
       - name: Upload digests artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: image-digests
           path: image-digests.json
